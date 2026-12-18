@@ -96,7 +96,7 @@ export function operatorCopy(op: unknown): string {
   return OPERATOR_SYMBOLS[key] ?? key.replace(/_/g, " ");
 }
 
-function ConditionPreview({ config }: PreviewProps) {
+function ConditionPreview({ config, picklists }: PreviewProps) {
   const rules = list(isRecord(config) ? config["rules"] : undefined);
   const match = isRecord(config) && config["match"] === "any" ? "Any of" : "All of";
   if (rules.length === 0) {
@@ -106,12 +106,22 @@ function ConditionPreview({ config }: PreviewProps) {
     <>
       <p className="font-medium">{match}</p>
       <ul>
-        {rules.slice(0, 2).map((rule, index) => (
-          <li key={index}>
-            {String(rule["key"] || rule["source"] || "?")} {operatorCopy(rule["op"])}{" "}
-            {rule["value"] === undefined ? "" : String(rule["value"])}
-          </li>
-        ))}
+        {rules.slice(0, 2).map((rule, index) => {
+          const source = String(rule["source"] ?? "");
+          const key = String(rule["key"] || source || "?");
+          const options = {
+            custom_field: picklists.custom_fields,
+            tag: picklists.tags,
+            sequence: picklists.sequences,
+          }[source as "custom_field" | "tag" | "sequence"];
+          const label = options?.find((option) => option.id === key)?.label ?? key;
+          return (
+            <li key={index}>
+              {label} {operatorCopy(rule["op"])}{" "}
+              {rule["value"] === undefined ? "" : String(rule["value"])}
+            </li>
+          );
+        })}
       </ul>
       {rules.length > 2 ? <Empty>+{rules.length - 2} more</Empty> : null}
     </>

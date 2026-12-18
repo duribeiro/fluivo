@@ -11,6 +11,14 @@
 .env
 .env.*
 !.env.example
+.editor-hml-login
+compose.homologacao.yml
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+brightbean-pepeto.png
+brightbean-recuperador.png
 
 # Python caches and virtualenvs
 __pycache__/
