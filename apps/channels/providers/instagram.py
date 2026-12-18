@@ -62,8 +62,10 @@ reaches a proxy access log. Nothing in this module logs a token or a URL;
 """
 
 import logging
+import re
 import secrets
 import threading
+import unicodedata
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -248,6 +250,7 @@ def call(
     method: str = "POST",
     params: dict[str, Any] | None = None,
     timeout: float | None = None,
+    classify_privacy_refusal: bool = False,
 ) -> dict[str, Any]:
     """One Graph call. Returns the decoded body.
 
@@ -262,6 +265,7 @@ def call(
     """
     if not token:
         raise APIError("This Instagram connection has no access token stored.")
+    options = {"classify_error": _private_reply_error} if classify_privacy_refusal else {}
     return request_json(
         method,
         f"{API_ROOT}/{API_VERSION}/{path}",
@@ -270,7 +274,33 @@ def call(
         headers={"Authorization": f"Bearer {token}"},
         client=_client(),
         timeout=timeout,
+        **options,
     )
+
+
+def _private_reply_error(response: httpx.Response) -> str:
+    """Return only a safe category for the legacy explicit-refusal rule."""
+    if response.status_code != 400:
+        return ""
+    try:
+        body = response.json()
+    except ValueError:
+        return ""
+    error = body.get("error") if isinstance(body, dict) else None
+    if not isinstance(error, dict):
+        return ""
+    text = " ".join(str(error.get(key, "")) for key in ("message", "error_user_title", "error_user_msg"))
+    text = unicodedata.normalize("NFKD", text.casefold())
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    text = re.sub(r"(\w)\1+", r"\1", text)
+    matches = re.search(
+        r"nao (?:aceita|permite|recebe|pode receber).{0,70}solicitacoes|"
+        r"(?:does not|doesn.t|cannot|can.t|not accepting|chosen not to)\s*.{0,35}"
+        r"(?:accept|receive|alow)?.{0,20}mesage requests|"
+        r"can.t mesage this acount unles (?:it|they) folow",
+        text,
+    )
+    return "private_reply_refused" if matches else ""
 
 
 def follows_business(connection: ChannelConnection, identity: "ContactChannelIdentity") -> bool | None:
@@ -1583,6 +1613,7 @@ def _pending_private_reply(connection: ChannelConnection, identity: Any) -> Any:
                 channel_connection=connection,
                 commenter_ref=address,
                 private_reply_sent_at__isnull=True,
+                external_dispatch__isnull=True,
             )
             .order_by("-commented_at")[:5]
         )

@@ -507,6 +507,50 @@ def send_as_agent(
     )
 
 
+def record_confirmed_comment_reply(
+    *, channel: Any, recipient: str, source: str, outbound: OutboundMessage, message_id: str, confirmed_at: datetime
+) -> Message:
+    """File the acknowledged one-off private reply without opening a DM window."""
+    from apps.messaging.identities import resolve_identity
+
+    if not transaction.get_connection().in_atomic_block:
+        raise ValueError("Comment receipt projection requires a transaction.")
+    if not _complete_provider_receipt(message_id, recipient, confirmed_at):
+        raise ValueError("Incomplete comment acknowledgement.")
+    identity = resolve_identity(channel, recipient, occurred_at=confirmed_at)
+    conversation = open_conversation(workspace=channel.workspace, contact=identity.contact, connection=channel)
+    key = f"external-comment:{source}"
+    existing = (
+        Message.objects.for_workspace(channel.workspace_id)
+        .filter(
+            conversation=conversation,
+            idempotency_key=key,
+        )
+        .first()
+    )
+    if existing is not None:
+        if existing.provider_message_id != message_id or existing.provider_recipient_id != recipient:
+            raise ValueError("Comment receipt conflicts with existing message.")
+        return existing
+    message = Message.objects.create(
+        conversation=conversation,
+        direction=MessageDirection.OUT,
+        source=MessageSource.AUTOMATION,
+        status=MessageStatus.SENT,
+        body=outbound.to_body(),
+        idempotency_key=key,
+        send_attempts=1,
+        dispatched_at=confirmed_at,
+        provider_message_id=message_id,
+        provider_recipient_id=recipient,
+        provider_confirmed_at=confirmed_at,
+    )
+    analytics.record_status(message, previous=MessageStatus.QUEUED, current=MessageStatus.SENT)
+    _touch(conversation)
+    _mark_plan_contact_reached(identity.contact)
+    return message
+
+
 def send_via_api(
     *,
     workspace: Any,

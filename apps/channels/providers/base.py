@@ -29,6 +29,7 @@ nothing in the webhook path calls it.
 
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Literal
 
 import httpx
@@ -65,6 +66,7 @@ def request_json(
     *,
     timeout: float | httpx.Timeout | None = None,
     client: httpx.Client | None = None,
+    classify_error: Callable[[httpx.Response], str] | None = None,
     **kwargs: Any,
 ) -> dict[str, Any]:
     """One HTTP call to a platform API, with this project's error policy.
@@ -112,6 +114,7 @@ def request_json(
             f"{method} {_host(url)} was rejected",
             status_code=response.status_code,
             code=_error_code(response) if response.status_code >= httpx.codes.BAD_REQUEST else "",
+            category=classify_error(response) if classify_error is not None else "",
         )
 
     try:

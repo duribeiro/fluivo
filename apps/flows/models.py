@@ -640,6 +640,69 @@ class HandledComment(WorkspaceScopedModel):
         return f"comment {self.comment_id} on post {self.post_id}"
 
 
+class ExternalCommentState(models.TextChoices):
+    PREPARED = "prepared", "Prepared"
+    PROCESSING = "processing", "Processing"
+    CONFIRMED = "confirmed", "Confirmed"
+    REFUSED = "refused", "Refused"
+    AMBIGUOUS = "ambiguous", "Ambiguous"
+
+
+class ExternalCampaignComment(WorkspaceScopedModel):
+    """One explicitly delegated private and public reply, bound to its comment guard."""
+
+    comment = models.OneToOneField(HandledComment, on_delete=models.CASCADE, related_name="external_dispatch")
+    source_job_id = models.CharField(max_length=64)
+    fingerprint = models.CharField(max_length=64)
+    private_state = models.CharField(
+        max_length=16, choices=ExternalCommentState.choices, default=ExternalCommentState.PREPARED
+    )
+    public_state = models.CharField(
+        max_length=16, choices=ExternalCommentState.choices, default=ExternalCommentState.PREPARED
+    )
+    provider_message_id = models.CharField(max_length=1024, blank=True)
+    provider_recipient_id = models.CharField(max_length=30, blank=True)
+    provider_public_reply_id = models.CharField(max_length=30, blank=True)
+    inbox_projected_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["workspace", "source_job_id"], name="flows_external_comment_source_unique"),
+            models.CheckConstraint(
+                condition=models.Q(source_job_id__regex=r"^[a-f0-9]{64}$"), name="flows_external_comment_source_hex"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(fingerprint__regex=r"^[a-f0-9]{64}$"), name="flows_external_comment_fingerprint_hex"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(private_state__in=ExternalCommentState.values),
+                name="flows_external_comment_private_state",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    public_state__in=[
+                        ExternalCommentState.PREPARED,
+                        ExternalCommentState.PROCESSING,
+                        ExternalCommentState.CONFIRMED,
+                        ExternalCommentState.AMBIGUOUS,
+                    ]
+                ),
+                name="flows_external_comment_public_state",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(public_state=ExternalCommentState.PREPARED)
+                | models.Q(private_state__in=[ExternalCommentState.CONFIRMED, ExternalCommentState.REFUSED]),
+                name="flows_external_comment_public_after_private",
+            ),
+        ]
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        self.workspace_id = self.comment.workspace_id
+        if kwargs.get("update_fields"):
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"workspace"}
+        super().save(*args, **kwargs)
+
+
 class DefaultReplyState(WorkspaceScopedModel):
     """SPEC §10's fixed 24-hour default-reply guard, per contact per channel.
 
