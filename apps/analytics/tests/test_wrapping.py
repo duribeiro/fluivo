@@ -45,6 +45,33 @@ def wrapped_target(url: str) -> str:
 
 
 class TestButtons:
+    def test_external_tracking_prefix_preserves_the_exact_link(self, execution: Any, settings: Any) -> None:
+        settings.EXTERNAL_TRACKED_URL_PREFIXES = ["https://tracking.example.test/redirect/"]
+        tracked = "https://tracking.example.test/redirect/opaque-code?source=ig%20dm"
+        near_matches = (
+            "https://tracking.example.test/redirect-other/opaque-code",
+            "https://tracking.example.test.evil.test/redirect/opaque-code",
+            "http://tracking.example.test/redirect/opaque-code",
+            "https://tracking.example.test/redirect/../other",
+            "https://tracking.example.test/redirect/%2e%2e/other",
+            "https://tracking.example.test/redirect/..\\other",
+        )
+        message = wrap(execution, OutboundMessage(buttons=(Button(id="b1", label="Material", url=tracked),)))
+        assert message.buttons[0].url == tracked
+        for url in near_matches:
+            message = wrap(execution, OutboundMessage(buttons=(Button(id="b1", label="Material", url=url),)))
+            assert wrapped_target(message.buttons[0].url) == url
+
+    def test_incomplete_external_prefix_is_not_a_bypass(self, execution: Any, settings: Any) -> None:
+        settings.EXTERNAL_TRACKED_URL_PREFIXES = [
+            "https://tracking.example.test",
+            "https://",
+            "http://tracking.example.test/",
+        ]
+        target = "https://tracking.example.test/redirect/opaque-code"
+        message = wrap(execution, OutboundMessage(buttons=(Button(id="b1", label="Material", url=target),)))
+        assert wrapped_target(message.buttons[0].url) == target
+
     def test_a_url_button_is_wrapped(self, execution: Any) -> None:
         message = wrap(execution, OutboundMessage(buttons=(Button(id="b1", label="Pricing", url=TARGET),)))
 

@@ -46,7 +46,7 @@ export function StepList() {
               </span>
               {broken ? (
                 <span className="fb-step-flag" title="Esta etapa precisa de ajustes antes da publicação">
-                  Needs a fix
+                  A corrigir
                 </span>
               ) : null}
             </button>

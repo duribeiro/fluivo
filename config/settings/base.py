@@ -558,6 +558,10 @@ USE_TZ = True
 # Set this to the published commit or release URL for the installed version.
 SOURCE_CODE_URL = env.str("SOURCE_CODE_URL", default="https://github.com/duribeiro/fluivo")
 
+# Preserve existing external tracking links whose exact HTTPS prefix is
+# configured by the deployment operator (including its trailing slash).
+EXTERNAL_TRACKED_URL_PREFIXES = env.list("EXTERNAL_TRACKED_URL_PREFIXES", default=[])
+
 # Static files
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"

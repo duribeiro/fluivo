@@ -80,7 +80,7 @@ import re
 from dataclasses import dataclass, replace
 from html import unescape
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from django.conf import settings
 from django.urls import reverse
@@ -301,6 +301,10 @@ def _wrapped(url: str, *, flow_id: Any, node_id: str, budget: int) -> str:
     """
     if not is_renderable_url(url) or len(url) > MAX_TARGET_CHARS:
         return url
+    # Existing campaign links may encode attribution on a separate collector.
+    # Keep the exact approved external URL, not an extra Fluivo redirect.
+    if _preserve_external_tracking_url(url):
+        return url
     wrapped = click_url(flow_id=flow_id, node_id=node_id, target=url)
     if len(wrapped) > budget:
         logger.info(
@@ -311,6 +315,33 @@ def _wrapped(url: str, *, flow_id: Any, node_id: str, budget: int) -> str:
         )
         return url
     return wrapped
+
+
+def _preserve_external_tracking_url(url: str) -> bool:
+    # Do not let a browser normalize an encoded or relative path out of the
+    # operator's configured route. Opaque tracking tokens use plain paths;
+    # query strings can still carry any URL-encoded attribution fields.
+    path = urlsplit(url).path
+    if "%" in path or "\\" in path or any(part in {".", ".."} for part in path.split("/")):
+        return False
+    for raw_prefix in getattr(settings, "EXTERNAL_TRACKED_URL_PREFIXES", ()):
+        prefix = raw_prefix.strip()
+        try:
+            parsed = urlsplit(prefix)
+        except ValueError:
+            continue
+        if (
+            parsed.scheme == "https"
+            and parsed.hostname
+            and not parsed.username
+            and not parsed.password
+            and not parsed.query
+            and not parsed.fragment
+            and parsed.path.endswith("/")
+            and url.startswith(prefix)
+        ):
+            return True
+    return False
 
 
 def _button(button: Button, wrap: Any) -> Button:
