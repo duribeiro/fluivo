@@ -356,6 +356,8 @@ class OutboundMessage:
     #: The original campaign's explicit postback, bound by a privileged receipt.
     #: Never serialized as author-controlled message data.
     instagram_campaign_postback_payload: str = ""
+    #: Runtime-only, authenticated external keyword response.
+    instagram_campaign_direct: bool = False
 
     def to_body(self) -> dict[str, Any]:
         """The SPEC §7.2 ``message.body`` json.

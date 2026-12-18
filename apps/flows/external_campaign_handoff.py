@@ -24,7 +24,7 @@ from uuid import UUID
 from django.db import transaction
 from django.utils import timezone
 
-from apps.channels.events import EventType, NormalizedEvent
+from apps.channels.events import Button, EventType, NormalizedEvent, OutboundMessage, TextBlock
 from apps.channels.models import ChannelConnection, ConnectionStatus, WebhookEventLog, WebhookEventStatus
 from apps.channels.providers.instagram import _messaging_events
 from apps.channels.providers.meta_common import is_echo
@@ -51,7 +51,15 @@ from apps.flows.models import (
 from apps.flows.schema.nodes import DEFAULT_EXTERNAL_TRACKING_OUTPUT
 from apps.flows.services import locked_status
 from apps.messaging.ingest import inbound_idempotency_key
-from apps.messaging.models import ContactChannelIdentity, Message, MessageDirection, MessageStatus, OptInSource
+from apps.messaging.models import (
+    ContactChannelIdentity,
+    Message,
+    MessageDirection,
+    MessageSource,
+    MessageStatus,
+    OptInSource,
+)
+from apps.messaging.services import has_confirmed_external_send, send_outbound
 from apps.queueing.locks import advisory_lock, contact_lock
 from apps.queueing.models import ActionStatus, ActionType, ScheduledAction
 from apps.queueing.registry import register_handler, schedule
@@ -366,6 +374,61 @@ def resolve(payload: Any) -> dict[str, str]:
         raise HandoffRejectedError("Comprovação de entrada não corresponde à origem.")
     _identity(workspace, connection, proofs[0], recipient, timezone.now())
     return {"source_message_id": str(proofs[0].pk)}
+
+
+def send_direct(payload: Any) -> dict[str, Any]:
+    """Send one keyword reply using the native inbox, policy and idempotent provider transport."""
+    if not isinstance(payload, dict) or payload.keys() != RESOLVE_KEYS | {"source_job_id", "text", "buttons"}:
+        raise HandoffRejectedError("Campos da resposta inválidos.")
+    source_job = _source(payload["source_job_id"])
+    text, raw_buttons = payload["text"], payload["buttons"]
+    if not isinstance(raw_buttons, list) or len(raw_buttons) > 3 or not isinstance(text, str):
+        raise HandoffRejectedError("Resposta inválida.")
+    if not text.strip() or "\0" in text or len(text.encode("utf-8")) > (640 if raw_buttons else 1000):
+        raise HandoffRejectedError("Texto da resposta inválido.")
+    buttons = []
+    for item in raw_buttons:
+        if (
+            not isinstance(item, dict)
+            or item.keys() != {"title", "payload"}
+            or not isinstance(item["title"], str)
+            or not item["title"].strip()
+            or len(item["title"]) > 20
+            or not isinstance(item["payload"], str)
+            or re.fullmatch(rf"IGR:[a-f0-9]{{16}}:{source_job}", item["payload"]) is None
+        ):
+            raise HandoffRejectedError("Opção inválida.")
+        buttons.append(Button(id=item["payload"], label=item["title"]))
+    if len({button.id for button in buttons}) != len(buttons):
+        raise HandoffRejectedError("Opção duplicada.")
+    workspace = _uuid(payload["workspace_id"])
+    connection = _connection(workspace, _uuid(payload["connection_id"]))
+    source = resolve({key: payload[key] for key in RESOLVE_KEYS})
+    proof = _message(workspace, source["source_message_id"])
+    outbound = OutboundMessage(blocks=(TextBlock(text=text),), buttons=tuple(buttons))
+    key = f"external-direct:{proof.pk}:{payload['recipient_id']}"
+    previous = (
+        Message.objects.for_workspace(workspace).filter(conversation=proof.conversation, idempotency_key=key).first()
+    )
+    if previous is not None and previous.body != outbound.to_body():
+        raise HandoffRejectedError("A origem já possui outra resposta.")
+    message = send_outbound(
+        workspace=connection.workspace,
+        contact=proof.conversation.contact,
+        connection=connection,
+        outbound=outbound,
+        source=MessageSource.AUTOMATION,
+        idempotency_key=key,
+        blocking=True,
+    )
+    if has_confirmed_external_send(message, connection):
+        return {
+            "state": "confirmed",
+            "message_id": message.provider_message_id,
+            "recipient_id": message.provider_recipient_id,
+            "confirmed_at": message.provider_confirmed_at.isoformat(),
+        }
+    return {"state": "pending" if message.status == MessageStatus.QUEUED else "held"}
 
 
 def _flow_graph(workspace: Any, flow_id: Any, version_id: Any) -> tuple[FlowVersion, Graph, str]:

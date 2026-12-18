@@ -13,6 +13,7 @@ from apps.flows.external_campaign_handoff import (
     prepare,
     prepare_resume,
     resolve,
+    send_direct,
     unique_json_fields,
 )
 
@@ -24,7 +25,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: Any) -> None:
         parser.add_argument(
-            "operation", choices=("resolve", "prepare", "arm", "prepare_resume", "arm_resume", "inspect")
+            "operation", choices=("resolve", "prepare", "arm", "prepare_resume", "arm_resume", "inspect", "send_direct")
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
@@ -40,6 +41,7 @@ class Command(BaseCommand):
                 "prepare_resume": prepare_resume,
                 "arm_resume": arm_resume,
                 "inspect": inspect,
+                "send_direct": send_direct,
             }[options["operation"]]
             result = operation(payload)
         except Exception:  # noqa: BLE001 - privileged CLI boundary must not expose input/provider or DB exception details.

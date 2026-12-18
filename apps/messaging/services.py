@@ -127,6 +127,7 @@ _EXECUTION_SEND_KEY = re.compile(
     r"exec:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):node:[A-Za-z0-9_-]{1,64}:([0-9]+)"
 )
 _HANDOFF_SOURCE = re.compile(r"[a-f0-9]{64}")
+_EXTERNAL_DIRECT_KEY = re.compile(r"external-direct:([0-9a-f-]{36}):([0-9]{1,30})")
 
 
 # ---------------------------------------------------------------------------
@@ -473,6 +474,12 @@ def send_outbound(
 
     on_the_wire = decision.apply(outbound)
     message, created = _record(conversation, on_the_wire, source, idempotency_key)
+    if (
+        source == MessageSource.AUTOMATION
+        and _EXTERNAL_DIRECT_KEY.fullmatch(idempotency_key)
+        and message.body != on_the_wire.to_body()
+    ):
+        raise ValueError("A origem já possui outra resposta.")
     if not created and message.status != MessageStatus.QUEUED:
         # Somebody already sent (or failed) this exact message. SPEC §9.4:
         # "on unique violation, skip the call".
@@ -732,14 +739,47 @@ def _failed(
 
 
 def is_external_handoff_message(message: Message, connection: Any | None = None) -> bool:
-    """Only proven Instagram handoff executions have the no-retry send policy.
+    """External campaign replies retain the no-retry send policy.
 
     A node's idempotency key names the execution but does not prove it. Check
     the persisted handoff and the same workspace, contact and connection. Do
     not depend on the current pilot setting: pausing it must not re-enable
-    retries for an already transferred contact.
+    retries for an already transferred contact. A privileged direct-reply key
+    also keeps retries disabled if that reply loses its original proof.
     """
-    return _external_handoff_postback(message, connection) is not None
+    return _external_handoff_postback(message, connection) is not None or _external_direct_key(message) is not None
+
+
+def _external_direct_key(message: Message) -> re.Match[str] | None:
+    if message.source == MessageSource.AUTOMATION and message.direction == MessageDirection.OUT and not message.internal:
+        return _EXTERNAL_DIRECT_KEY.fullmatch(message.idempotency_key)
+    return None
+
+
+def _external_direct_recipient(message: Message, connection: Any | None = None) -> str | None:
+    """The privileged keyword operation binds a single reply to a persisted inbound row."""
+    match = _external_direct_key(message)
+    if match is None:
+        return None
+    connection = connection if connection is not None else message.channel_connection
+    if connection.platform != Platform.INSTAGRAM or connection.pk != message.channel_connection_id:
+        return None
+    try:
+        proof_id = UUID(match[1])
+    except ValueError:
+        return None
+    exists = (
+        Message.objects.for_workspace(message.workspace_id)
+        .filter(
+            pk=proof_id,
+            conversation=message.conversation,
+            channel_connection=connection,
+            direction=MessageDirection.IN,
+            internal=False,
+        )
+        .exists()
+    )
+    return match[2] if exists else None
 
 
 def _external_handoff_postback(message: Message, connection: Any | None = None) -> str | None:
@@ -934,8 +974,11 @@ def _dispatch(
         return finalized or _reread(message)
 
     continuation_payload = _external_handoff_postback(message, connection)
-    strict_confirmation = continuation_payload is not None
-    if strict_confirmation and not _external_bucket_processing(message):
+    direct_recipient = _external_direct_recipient(message, connection)
+    strict_confirmation = continuation_payload is not None or direct_recipient is not None
+    if _external_direct_key(message) is not None and direct_recipient is None:
+        return _finalize_if_queued(message, status=MessageStatus.FAILED, error=Denial.NO_IDENTITY.value) or _reread(message)
+    if continuation_payload is not None and not _external_bucket_processing(message):
         return _finalize_if_queued(
             message,
             status=MessageStatus.FAILED,
@@ -953,6 +996,10 @@ def _dispatch(
         ) or _reread(message)
 
     if strict_confirmation and _external_recipient(message, connection) != identity.platform_user_id:
+        return _finalize_if_queued(message, status=MessageStatus.FAILED, error=Denial.NO_IDENTITY.value) or _reread(
+            message
+        )
+    if direct_recipient is not None and direct_recipient != identity.platform_user_id:
         return _finalize_if_queued(message, status=MessageStatus.FAILED, error=Denial.NO_IDENTITY.value) or _reread(
             message
         )
@@ -1001,7 +1048,9 @@ def _dispatch(
     _touch(message.conversation)
 
     try:
-        if strict_confirmation:
+        if direct_recipient is not None:
+            outbound = replace(outbound, instagram_campaign_direct=True)
+        elif strict_confirmation:
             outbound = replace(
                 outbound,
                 instagram_campaign_template=True,

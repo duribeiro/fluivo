@@ -475,6 +475,35 @@ def _campaign_button_template(recipient_id: str, outbound: OutboundMessage) -> l
     return [_body({"id": recipient_id}, {"attachment": attachment}, None)]
 
 
+def _campaign_direct_message(recipient_id: str, outbound: OutboundMessage) -> list[dict[str, Any]]:
+    """One authenticated keyword response, preserving the original selection payloads."""
+    if (
+        len(outbound.blocks) != 1
+        or not isinstance(outbound.blocks[0], TextBlock)
+        or outbound.quick_replies
+        or outbound.tag
+        or outbound.template_ref
+        or len(outbound.buttons) > MAX_TEMPLATE_BUTTONS
+    ):
+        return []
+    text = outbound.blocks[0].text
+    if not text.strip() or len(text.encode("utf-8")) > (640 if outbound.buttons else MAX_TEXT_BYTES):
+        return []
+    if not outbound.buttons:
+        return [_body({"id": recipient_id}, {"text": text}, None)]
+    if any(
+        button.is_url
+        or not button.label.strip()
+        or len(button.label) > MAX_LABEL_CHARS
+        or re.fullmatch(r"IGR:[a-f0-9]{16}:[a-f0-9]{64}", button.id) is None
+        for button in outbound.buttons
+    ):
+        return []
+    buttons = [{"type": "postback", "title": button.label, "payload": button.id} for button in outbound.buttons]
+    attachment = {"type": "template", "payload": {"template_type": "button", "text": text, "buttons": buttons}}
+    return [_body({"id": recipient_id}, {"attachment": attachment}, None)]
+
+
 def _flush_elements(elements: list[dict[str, Any]], parts: list[dict[str, Any]]) -> None:
     """Turn accumulated card elements into generic-template messages."""
     while elements:
@@ -927,7 +956,9 @@ class InstagramAdapter(Adapter):
 
         token = access_token(connection)
         claimed = None
-        if outbound.instagram_campaign_template:
+        if outbound.instagram_campaign_direct:
+            bodies = _campaign_direct_message(recipient_id, outbound)
+        elif outbound.instagram_campaign_template:
             # The verified handoff follows a genuine inbound DM, so always
             # address this one template directly, even if comment state exists.
             bodies = _campaign_button_template(recipient_id, outbound)

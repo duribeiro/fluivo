@@ -582,6 +582,62 @@ def test_resolve_requires_exact_processed_raw_and_never_dispatches(pilot, monkey
     assert actual.last_inbound_at == identity.last_inbound_at
     assert actual.window_expires_at == identity.window_expires_at
     assert Message.objects.for_workspace(workspace).count() == 1
+
+
+@pytest.mark.parametrize("buttons,confirmed", [(True, True), (False, True), (True, False)])
+def test_external_keyword_response_uses_original_payload_and_one_provider_attempt(
+    pilot, monkeypatch, buttons, confirmed
+):
+    workspace, channel, _, proof, _ = pilot
+    raw = json.dumps(WebhookEventLog.objects.get(connection=channel).raw)
+    response_buttons = (
+        [
+            {"title": "Guia do sono", "payload": f"IGR:{'b' * 16}:{SOURCE}"},
+            {"title": "Falar sobre a rotina", "payload": f"IGR:{'c' * 16}:{SOURCE}"},
+        ]
+        if buttons
+        else []
+    )
+    payload = {
+        "workspace_id": str(workspace.pk),
+        "connection_id": str(channel.pk),
+        "account_id": ACCOUNT,
+        "recipient_id": RECIPIENT,
+        "source_job_id": SOURCE,
+        "raw_json": raw,
+        "raw_sha256": hashlib.sha256(raw.encode()).hexdigest(),
+        "text": "Qual dessas opções você estava buscando?",
+        "buttons": response_buttons,
+    }
+    calls = []
+
+    def provider(_token, endpoint, body):
+        calls.append((endpoint, body))
+        return (
+            {"recipient_id": RECIPIENT, "message_id": "synthetic-menu-mid"}
+            if confirmed
+            else {"message_id": "incomplete"}
+        )
+
+    monkeypatch.setattr("apps.channels.providers.instagram.access_token", lambda _: "synthetic")
+    monkeypatch.setattr("apps.channels.providers.instagram.call", provider)
+    result = handoff.send_direct(payload)
+    assert result["state"] == ("confirmed" if confirmed else "held")
+    assert handoff.send_direct(payload) == result
+    assert len(calls) == 1
+    endpoint, body = calls[0]
+    assert endpoint == "me/messages" and body["recipient"] == {"id": RECIPIENT}
+    if buttons:
+        assert body["message"]["attachment"]["payload"]["buttons"] == [
+            {"type": "postback", **item} for item in response_buttons
+        ]
+    else:
+        assert body["message"] == {"text": payload["text"]}
+    stored = Message.objects.for_workspace(workspace).get(idempotency_key=f"external-direct:{proof.pk}:{RECIPIENT}")
+    assert stored.send_attempts == 1
+    with pytest.raises(handoff.HandoffRejectedError):
+        handoff.send_direct({**payload, "text": "Outra mensagem"})
+    assert len(calls) == 1
     assert not ExternalCampaignHandoff.objects.for_workspace(workspace).exists()
     assert (
         not ScheduledAction.objects.for_workspace(workspace).filter(type=ActionType.EXTERNAL_CAMPAIGN_HANDOFF).exists()
