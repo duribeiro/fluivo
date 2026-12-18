@@ -654,6 +654,14 @@ class ExternalCommentState(models.TextChoices):
     AMBIGUOUS = "ambiguous", "Ambiguous"
 
 
+class ExternalCommentRecoveryState(models.TextChoices):
+    PREPARED = "prepared", "Prepared"
+    PROCESSING = "processing", "Processing"
+    CONFIRMED = "confirmed", "Confirmed"
+    EXCLUDED = "excluded", "Excluded"
+    AMBIGUOUS = "ambiguous", "Ambiguous"
+
+
 class ExternalCampaignComment(WorkspaceScopedModel):
     """One explicitly delegated private and public reply, bound to its comment guard."""
 
@@ -670,6 +678,11 @@ class ExternalCampaignComment(WorkspaceScopedModel):
     provider_recipient_id = models.CharField(max_length=30, blank=True)
     provider_public_reply_id = models.CharField(max_length=30, blank=True)
     inbox_projected_at = models.DateTimeField(null=True, blank=True)
+    recovery_state = models.CharField(
+        max_length=16, choices=ExternalCommentRecoveryState.choices, default=ExternalCommentRecoveryState.PREPARED
+    )
+    provider_recovery_reply_id = models.CharField(max_length=30, blank=True)
+    recovery_confirmed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -699,6 +712,29 @@ class ExternalCampaignComment(WorkspaceScopedModel):
                 condition=models.Q(public_state=ExternalCommentState.PREPARED)
                 | models.Q(private_state__in=[ExternalCommentState.CONFIRMED, ExternalCommentState.REFUSED]),
                 name="flows_external_comment_public_after_private",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(recovery_state__in=ExternalCommentRecoveryState.values),
+                name="flows_external_comment_recovery_state",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(recovery_state=ExternalCommentRecoveryState.PREPARED)
+                | models.Q(private_state=ExternalCommentState.CONFIRMED),
+                name="flows_external_comment_recovery_after_private",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        recovery_state=ExternalCommentRecoveryState.CONFIRMED,
+                        recovery_confirmed_at__isnull=False,
+                        provider_recovery_reply_id__regex=r"^[0-9]{1,30}$",
+                    )
+                    | (
+                        ~models.Q(recovery_state=ExternalCommentRecoveryState.CONFIRMED)
+                        & models.Q(recovery_confirmed_at__isnull=True, provider_recovery_reply_id="")
+                    )
+                ),
+                name="flows_external_comment_recovery_ack",
             ),
         ]
 

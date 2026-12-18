@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -94,6 +95,64 @@ def test_exact_private_reply_then_public_reply_and_replay(campaign):
     assert message.status == MessageStatus.SENT and message.provider_message_id == "synthetic-mid"
     identity = ContactChannelIdentity.objects.for_workspace(channel.workspace_id).get(platform_user_id="876")
     assert identity.last_inbound_at is None and identity.window_expires_at is None
+
+
+@pytest.mark.parametrize(
+    "activity,expected",
+    [(None, "confirmed"), ("read", "excluded"), ("inbound", "excluded"), ("uncertain", "ambiguous")],
+)
+def test_recovery_uses_only_public_comment_and_durable_result(campaign, monkeypatch, activity, expected):
+    channel, payload, send = campaign
+    dispatch.prepare(payload)
+    initial = dispatch.dispatch(payload)
+    recovery = {
+        key: payload[key] for key in ("workspace_id", "connection_id", "source_job_id", "account_id", "comment_id")
+    }
+    recovery.update(recipient_id=initial["recipient_id"], message_id=initial["message_id"])
+    row = HandledComment.objects.for_workspace(channel.workspace_id).get()
+    due = row.private_reply_sent_at + timedelta(hours=24)
+    monkeypatch.setattr(dispatch.timezone, "now", lambda: due - timedelta(milliseconds=1))
+    with pytest.raises(HandoffRejectedError):
+        dispatch.recover(recovery)
+    assert send.call_count == 2
+    if activity == "read":
+        Message.objects.for_workspace(channel.workspace_id).update(status=MessageStatus.READ)
+    if activity == "inbound":
+        ContactChannelIdentity.objects.for_workspace(channel.workspace_id).update(
+            last_inbound_at=due - timedelta(minutes=1)
+        )
+    monkeypatch.setattr(dispatch.timezone, "now", lambda: due)
+    send.side_effect = None
+    send.return_value = {} if activity == "uncertain" else {"id": "678"}
+    with pytest.raises(HandoffRejectedError):
+        dispatch.recover({**recovery, "recipient_id": "987"})
+    result = dispatch.recover(recovery)
+    assert result["state"] == expected
+    assert dispatch.inspect_recovery(recovery) == dispatch.recover(recovery) == result
+    assert send.call_count == (2 if expected == "excluded" else 3)
+    if expected != "excluded":
+        assert send.call_args.args == ("synthetic-token", "345/replies", {"message": dispatch.RECOVERY_TEXT})
+    assert Message.objects.for_workspace(channel.workspace_id).count() == 1
+    assert ContactChannelIdentity.objects.for_workspace(channel.workspace_id).get().window_expires_at is None
+
+
+def test_recovery_process_loss_never_repeats_public_send(campaign, monkeypatch):
+    channel, payload, send = campaign
+    dispatch.prepare(payload)
+    initial = dispatch.dispatch(payload)
+    recovery = {
+        key: payload[key] for key in ("workspace_id", "connection_id", "source_job_id", "account_id", "comment_id")
+    }
+    recovery.update(recipient_id=initial["recipient_id"], message_id=initial["message_id"])
+    row = HandledComment.objects.for_workspace(channel.workspace_id).get()
+    due = row.private_reply_sent_at + timedelta(hours=24)
+    monkeypatch.setattr(dispatch.timezone, "now", lambda: due)
+    send.side_effect = KeyboardInterrupt()
+    with pytest.raises(KeyboardInterrupt):
+        dispatch.recover(recovery)
+    assert dispatch.inspect_recovery(recovery) == {"state": "processing"}
+    assert dispatch.recover(recovery) == {"state": "processing"}
+    assert send.call_count == 3
 
 
 def test_plain_reply_matches_conversation_campaign(campaign):

@@ -8,10 +8,13 @@ a process loss after that reservation can never cause a second send.
 import hashlib
 import hmac
 import json
+import re
+from datetime import timedelta
 from typing import Any
 
 from django.db import connection as database
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.channels.events import Button, OutboundMessage, TextBlock
@@ -20,6 +23,7 @@ from apps.channels.providers import instagram
 from apps.channels.providers.exceptions import APIError
 from apps.channels.views_webhooks import MAX_RAW_BYTES, _dedup_id
 from apps.common.platforms import Platform
+from apps.contacts.models import ContactStatus
 from apps.flows.external_campaign_handoff import (
     SKEW,
     WINDOW,
@@ -32,8 +36,9 @@ from apps.flows.external_campaign_handoff import (
     _uuid,
     unique_json_fields,
 )
-from apps.flows.models import ExternalCampaignComment, ExternalCommentState
+from apps.flows.models import ExternalCampaignComment, ExternalCommentRecoveryState, ExternalCommentState
 from apps.flows.triggers import guards
+from apps.messaging.models import ContactChannelIdentity, Message, MessageDirection, MessageStatus
 from apps.messaging.services import record_confirmed_comment_reply
 from apps.queueing.locks import advisory_lock
 
@@ -52,6 +57,18 @@ KEYS = {
     "refusal_public_text",
     "button",
 }
+
+RECOVERY_KEYS = {
+    "workspace_id",
+    "connection_id",
+    "source_job_id",
+    "account_id",
+    "recipient_id",
+    "comment_id",
+    "message_id",
+}
+RECOVERY_TEXT = "Te enviei no Direct. Se não apareceu, dá uma olhada em Solicitações."
+RECOVERY_DEADLINE = timedelta(days=7)
 
 
 def _payload(value: Any) -> dict[str, Any]:
@@ -325,3 +342,142 @@ def _project_inbox(receipt: ExternalCampaignComment, data: dict[str, Any]) -> No
         current.comment.save(update_fields=["contact", "updated_at"])
         current.inbox_projected_at = timezone.now()
         current.save(update_fields=["inbox_projected_at", "updated_at"])
+
+
+def _recovery_context(payload: Any) -> tuple[Any, ExternalCampaignComment]:
+    if not isinstance(payload, dict) or payload.keys() != RECOVERY_KEYS:
+        raise HandoffRejectedError("Campos da recuperação inválidos.")
+    workspace = _uuid(payload["workspace_id"])
+    channel = _connection(workspace, _uuid(payload["connection_id"]))
+    source = _source(payload["source_job_id"])
+    account, recipient, comment_id = (_ig_id(payload[key]) for key in ("account_id", "recipient_id", "comment_id"))
+    mid = payload["message_id"]
+    if (
+        channel.external_id != account
+        or account == recipient
+        or not isinstance(mid, str)
+        or not re.fullmatch(r"[!-~]{1,200}", mid)
+    ):
+        raise HandoffRejectedError("Recuperação incompatível com a conta.")
+    receipt = (
+        ExternalCampaignComment.objects.for_workspace(workspace)
+        .filter(
+            source_job_id=source,
+            comment__channel_connection=channel,
+            comment__comment_id=comment_id,
+            provider_message_id=mid,
+            provider_recipient_id=recipient,
+            private_state=ExternalCommentState.CONFIRMED,
+            inbox_projected_at__isnull=False,
+            comment__private_reply_sent_at__isnull=False,
+        )
+        .select_related("comment", "comment__contact")
+        .first()
+    )
+    if receipt is None:
+        raise HandoffRejectedError("Confirmação inicial indisponível.")
+    return channel, receipt
+
+
+def _recovery_result(receipt: ExternalCampaignComment) -> dict[str, Any]:
+    result = {"state": str(receipt.recovery_state)}
+    if receipt.recovery_state == ExternalCommentRecoveryState.CONFIRMED:
+        result.update(
+            reply_id=receipt.provider_recovery_reply_id, confirmed_at=receipt.recovery_confirmed_at.isoformat()
+        )
+    return result
+
+
+def inspect_recovery(payload: Any) -> dict[str, Any]:
+    """Read the durable result without ever contacting Meta."""
+    _, receipt = _recovery_context(payload)
+    return _recovery_result(receipt)
+
+
+def _silent_for_recovery(channel: Any, receipt: ExternalCampaignComment, now: Any) -> bool:
+    comment = receipt.comment
+    if comment.contact is None or comment.contact.status != ContactStatus.ACTIVE:
+        return False
+    if not now - RECOVERY_DEADLINE <= comment.private_reply_sent_at <= now - WINDOW:
+        return False
+    message = (
+        Message.objects.for_workspace(receipt.workspace_id)
+        .filter(
+            idempotency_key=f"external-comment:{receipt.source_job_id}",
+            channel_connection=channel,
+            conversation__contact=comment.contact,
+            direction=MessageDirection.OUT,
+            provider_message_id=receipt.provider_message_id,
+            provider_recipient_id=receipt.provider_recipient_id,
+            provider_confirmed_at=comment.private_reply_sent_at,
+            status__in=(MessageStatus.SENT, MessageStatus.DELIVERED),
+        )
+        .select_related("conversation")
+        .first()
+    )
+    if message is None or (
+        message.conversation.automation_paused_until and message.conversation.automation_paused_until > now
+    ):
+        return False
+    identities = list(
+        ContactChannelIdentity.objects.for_workspace(receipt.workspace_id).filter(
+            contact=comment.contact,
+            channel_connection=channel,
+        )[:2]
+    )
+    if len(identities) != 1 or identities[0].platform_user_id != receipt.provider_recipient_id:
+        return False
+    identity = identities[0]
+    if identity.opted_out_at or (identity.last_inbound_at and identity.last_inbound_at >= comment.commented_at):
+        return False
+    return (
+        not WebhookEventLog.objects.filter(
+            connection=channel,
+            received_at__gte=comment.commented_at,
+            status=WebhookEventStatus.PROCESSED,
+            raw__sender__id=receipt.provider_recipient_id,
+        )
+        .filter(Q(raw__has_key="read") | Q(raw__has_key="reaction"))
+        .exists()
+    )
+
+
+def recover(payload: Any) -> dict[str, Any]:
+    """At most one public reminder after an acknowledged, unread private reply."""
+    if database.in_atomic_block:
+        raise HandoffRejectedError("A recuperação exige uma transação própria.")
+    channel, receipt = _recovery_context(payload)
+    if receipt.recovery_state != ExternalCommentRecoveryState.PREPARED:
+        return _recovery_result(receipt)
+    if timezone.now() < receipt.comment.private_reply_sent_at + WINDOW:
+        raise HandoffRejectedError("A recuperação ainda não venceu.")
+    token = instagram.access_token(channel)
+    with transaction.atomic(), advisory_lock(f"external-comment:{channel.pk}:{receipt.comment.comment_id}"):
+        channel, receipt = _recovery_context(payload)
+        if receipt.recovery_state != ExternalCommentRecoveryState.PREPARED:
+            return _recovery_result(receipt)
+        if not _silent_for_recovery(channel, receipt, timezone.now()):
+            receipt.recovery_state = ExternalCommentRecoveryState.EXCLUDED
+            receipt.save(update_fields=["recovery_state", "updated_at"])
+            return _recovery_result(receipt)
+        receipt.recovery_state = ExternalCommentRecoveryState.PROCESSING
+        receipt.save(update_fields=["recovery_state", "updated_at"])
+    reply = None
+    try:
+        reply = instagram.call(token, f"{receipt.comment.comment_id}/replies", {"message": RECOVERY_TEXT})
+    except Exception:  # A timeout or exception cannot prove the public reminder was not posted.
+        reply = None
+    reply_id = reply.get("id") if isinstance(reply, dict) and "error" not in reply else None
+    if (
+        isinstance(reply_id, str)
+        and re.fullmatch(r"[0-9]{1,30}", reply_id)
+        and reply_id.lstrip("0")
+        and reply_id != receipt.provider_public_reply_id
+    ):
+        receipt.recovery_state = ExternalCommentRecoveryState.CONFIRMED
+        receipt.provider_recovery_reply_id = reply_id
+        receipt.recovery_confirmed_at = timezone.now()
+    else:
+        receipt.recovery_state = ExternalCommentRecoveryState.AMBIGUOUS
+    receipt.save(update_fields=["recovery_state", "provider_recovery_reply_id", "recovery_confirmed_at", "updated_at"])
+    return _recovery_result(receipt)
