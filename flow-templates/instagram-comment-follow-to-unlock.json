@@ -7,10 +7,34 @@
       "graph": {
         "edges": [
           {
-            "id": "ask-qr-followed-deliver",
+            "id": "ask-qr-followed-check_follow",
             "source": "ask",
             "sourceHandle": "qr:followed",
+            "target": "check_follow"
+          },
+          {
+            "id": "check_follow-cond-true-deliver",
+            "source": "check_follow",
+            "sourceHandle": "cond:true",
             "target": "deliver"
+          },
+          {
+            "id": "check_follow-cond-false-recheck",
+            "source": "check_follow",
+            "sourceHandle": "cond:false",
+            "target": "recheck"
+          },
+          {
+            "id": "check_follow-error-recheck",
+            "source": "check_follow",
+            "sourceHandle": "error",
+            "target": "recheck"
+          },
+          {
+            "id": "recheck-qr-followed-check_follow",
+            "source": "recheck",
+            "sourceHandle": "qr:followed",
+            "target": "check_follow"
           },
           {
             "id": "ask-qr-later-later",
@@ -30,18 +54,18 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Hey {{first_name}}! Happy to send this over, and it goes out to followers first. Give the account a follow and tap below.",
+                  "text": "Oi, {{first_name}}! Preparei este material para quem segue o perfil. Siga e toque no botão abaixo para receber.",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "followed",
-                  "label": "Done, I followed"
+                  "label": "Já estou seguindo"
                 },
                 {
                   "id": "later",
-                  "label": "Maybe later"
+                  "label": "Talvez depois"
                 }
               ]
             },
@@ -53,18 +77,49 @@
             "type": "send_message"
           },
           {
+            "config": {},
+            "id": "check_follow",
+            "position": {
+              "x": 300,
+              "y": 0
+            },
+            "type": "instagram_follow"
+          },
+          {
             "config": {
               "blocks": [
                 {
-                  "text": "Amazing, here it is. Enjoy!",
+                  "text": "Ainda não consegui confirmar que você segue o perfil. Siga e toque novamente.",
+                  "type": "text"
+                }
+              ],
+              "quick_replies": [
+                {
+                  "id": "followed",
+                  "label": "Já estou seguindo"
+                }
+              ]
+            },
+            "id": "recheck",
+            "position": {
+              "x": 600,
+              "y": 0
+            },
+            "type": "send_message"
+          },
+          {
+            "config": {
+              "blocks": [
+                {
+                  "text": "Pronto! Aqui está o seu material. Aproveite!",
                   "type": "text"
                 },
                 {
-                  "subtitle": "Yours to keep.",
-                  "title": "The thing you asked for",
+                  "subtitle": "O acesso é seu.",
+                  "title": "Seu material",
                   "type": "card",
                   "url_button": {
-                    "label": "Open it",
+                    "label": "Abrir material",
                     "url": "https://example.com/unlock"
                   }
                 }
@@ -72,7 +127,7 @@
             },
             "id": "deliver",
             "position": {
-              "x": 300,
+              "x": 900,
               "y": 0
             },
             "type": "send_message"
@@ -81,14 +136,14 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Follow unlock",
+                  "tag": "Seguidor confirmado",
                   "verb": "add_tag"
                 }
               ]
             },
             "id": "tag_follower",
             "position": {
-              "x": 600,
+              "x": 1200,
               "y": 0
             },
             "type": "action"
@@ -97,7 +152,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "No problem. The link stays here whenever you want it.",
+                  "text": "Tudo bem! Quando quiser receber o material, siga o perfil e volte aqui.",
                   "type": "text"
                 }
               ]
@@ -111,11 +166,11 @@
           },
           {
             "config": {
-              "text": "This asks people to confirm the follow rather than checking it. Instagram with Instagram Login publishes no follow webhook, so nothing can verify it. There is no 'is a follower' condition to branch on. The tag is what you segment on later.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "O Fluivo consulta o estado de seguidor pela API do Instagram após a confirmação. A entrega exige a confirmação da Meta. Se a consulta falhar ou a pessoa ainda não seguir o perfil, ela recebe uma nova oportunidade de confirmar. A etiqueta permite segmentar os seguidores depois.\n\nAntes de publicar, substitua o link de exemplo, adapte a etiqueta e revise as mensagens."
             },
-            "id": "why_honour_system",
+            "id": "follow_check",
             "position": {
-              "x": 900,
+              "x": 1500,
               "y": 0
             },
             "type": "note"
@@ -124,11 +179,14 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Follow to unlock",
+      "name": "Siga o perfil para receber o material",
       "triggers": [
         {
           "config": {
             "include_keywords": [
+              "quero",
+              "liberar",
+              "manda",
               "unlock",
               "want it",
               "send it"
@@ -139,8 +197,8 @@
             "public_reply": {
               "mode": "random",
               "texts": [
-                "Check your DMs!",
-                "Just sent it over."
+                "Confira seu Direct!",
+                "Acabei de enviar."
               ]
             },
             "top_level_only": true
@@ -174,8 +232,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "follow unlock",
-        "name": "Follow unlock",
+        "key": "seguidor confirmado",
+        "name": "Seguidor confirmado",
         "used_by": [
           "flow-1:tag_follower"
         ]

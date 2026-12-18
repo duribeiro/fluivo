@@ -262,7 +262,7 @@ _REPLACE = "Before you publish: swap every example.com link for your own, rename
 
 _FOLLOW_TO_UNLOCK = TemplateSource(
     filename="instagram-comment-follow-to-unlock.json",
-    name="Follow to unlock",
+    name="Siga o perfil para receber o material",
     folder="Grow",
     nodes=[
         _node(
@@ -273,50 +273,80 @@ _FOLLOW_TO_UNLOCK = TemplateSource(
                     {
                         "type": "text",
                         "text": (
-                            "Hey {{first_name}}! Happy to send this over, and it goes out to followers first. "
-                            "Give the account a follow and tap below."
+                            "Oi, {{first_name}}! Preparei este material para quem segue o perfil. "
+                            "Siga e toque no botão abaixo para receber."
                         ),
                     }
                 ],
                 "quick_replies": [
-                    {"id": "followed", "label": "Done, I followed"},
-                    {"id": "later", "label": "Maybe later"},
+                    {"id": "followed", "label": "Já estou seguindo"},
+                    {"id": "later", "label": "Talvez depois"},
                 ],
             },
             x=0,
+        ),
+        _node("check_follow", "instagram_follow", x=300),
+        _node(
+            "recheck",
+            "send_message",
+            {
+                "blocks": [
+                    {
+                        "type": "text",
+                        "text": "Ainda não consegui confirmar que você segue o perfil. Siga e toque novamente.",
+                    }
+                ],
+                "quick_replies": [{"id": "followed", "label": "Já estou seguindo"}],
+            },
+            x=600,
         ),
         _node(
             "deliver",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Amazing, here it is. Enjoy!"},
-                    _card("The thing you asked for", "Yours to keep.", "Open it", "https://example.com/unlock"),
+                    {"type": "text", "text": "Pronto! Aqui está o seu material. Aproveite!"},
+                    _card("Seu material", "O acesso é seu.", "Abrir material", "https://example.com/unlock"),
                 ]
             },
-            x=300,
+            x=900,
         ),
-        _node("tag_follower", "action", {"actions": [{"verb": "add_tag", "tag": "Follow unlock"}]}, x=600),
+        _node("tag_follower", "action", {"actions": [{"verb": "add_tag", "tag": "Seguidor confirmado"}]}, x=1200),
         _node(
             "later",
             "send_message",
-            _text("No problem. The link stays here whenever you want it."),
+            _text("Tudo bem! Quando quiser receber o material, siga o perfil e volte aqui."),
             x=300,
         ),
         _note(
-            "why_honour_system",
-            "This asks people to confirm the follow rather than checking it. Instagram with Instagram "
-            "Login publishes no follow webhook, so nothing can verify it. There is no 'is a follower' "
-            "condition to branch on. The tag is what you segment on later.\n\n" + _REPLACE,
-            900,
+            "follow_check",
+            "O Fluivo consulta o estado de seguidor pela API do Instagram após a confirmação. "
+            "A entrega exige a confirmação da Meta. Se a consulta falhar ou a pessoa ainda não seguir o perfil, "
+            "ela recebe uma nova oportunidade de confirmar. A etiqueta permite segmentar os seguidores depois.\n\n"
+            "Antes de publicar, substitua o link de exemplo, adapte a etiqueta e revise as mensagens.",
+            1500,
         ),
     ],
     edges=[
-        _edge("ask", "qr:followed", "deliver"),
+        _edge("ask", "qr:followed", "check_follow"),
+        _edge("check_follow", "cond:true", "deliver"),
+        _edge("check_follow", "cond:false", "recheck"),
+        _edge("check_follow", "error", "recheck"),
+        _edge("recheck", "qr:followed", "check_follow"),
         _edge("ask", "qr:later", "later"),
         _edge("deliver", "default", "tag_follower"),
     ],
-    triggers=[_comment("unlock", "want it", "send it", replies=("Check your DMs!", "Just sent it over."))],
+    triggers=[
+        _comment(
+            "quero",
+            "liberar",
+            "manda",
+            "unlock",
+            "want it",
+            "send it",
+            replies=("Confira seu Direct!", "Acabei de enviar."),
+        )
+    ],
 )
 
 
