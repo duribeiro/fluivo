@@ -151,7 +151,7 @@ class TestWizard:
             {"connection_id": str(connection.pk)},
         )
 
-        assert b"Who receives this?" in response.content
+        assert "Quem receberá esta mensagem?".encode() in response.content
 
     def test_saving_the_audience_stores_the_document_and_moves_on(self, tenancy, client_for, connection, make_contacts):
         make_contacts(2, connection=connection)
@@ -166,7 +166,7 @@ class TestWizard:
 
         broadcast.refresh_from_db()
         assert broadcast.target_filter_json == EVERYONE
-        assert b"Message" in response.content
+        assert b"Mensagem" in response.content
 
     def test_a_segment_is_copied_rather_than_linked(self, tenancy, client_for, connection, make_contacts):
         """A segment edited after a broadcast was scheduled must not change who
@@ -209,7 +209,7 @@ class TestWizard:
         broadcast.refresh_from_db()
         assert broadcast.status == BroadcastStatus.DRAFT
         assert broadcast.scheduled_at is None
-        assert b"Send broadcast" in response.content
+        assert b"Enviar agora" in response.content
         assert not (
             ScheduledAction.objects.for_workspace(tenancy.workspace).filter(type=ActionType.BROADCAST_FANOUT).exists()
         )
@@ -244,8 +244,8 @@ class TestWizard:
             {"when": "later", "scheduled_at": "2099-06-01 09:00"},
         )
 
-        assert b"Schedule broadcast" in response.content
-        assert b"Send broadcast" not in response.content
+        assert b"Agendar envio" in response.content
+        assert b"Enviar agora" not in response.content
 
     def test_sending_before_the_schedule_step_is_answered_is_refused(
         self, tenancy, client_for, connection, make_contacts, make_broadcast
@@ -258,7 +258,7 @@ class TestWizard:
 
         broadcast.refresh_from_db()
         assert broadcast.status == BroadcastStatus.DRAFT
-        assert b"Finish the steps" in response.content
+        assert b"Conclua as etapas" in response.content
 
     @pytest.mark.parametrize("answer", [{"when": "now"}, {"when": "later", "scheduled_at": "2099-06-01 09:00"}])
     def test_a_draft_reopened_after_choosing_a_time_opens_on_review(
@@ -329,7 +329,7 @@ class TestWizard:
         )
 
         assert "HX-Redirect" not in response.headers
-        assert b"already passed" in response.content
+        assert "já passou".encode() in response.content
 
     def test_every_saving_step_is_marked_for_save_and_exit(self, tenancy, client_for, connection, make_broadcast):
         broadcast = make_broadcast(connection=connection)
@@ -354,7 +354,7 @@ class TestWizard:
 
         broadcast.refresh_from_db()
         assert broadcast.status == BroadcastStatus.DRAFT
-        assert b"has passed" in response.content
+        assert "já passou".encode() in response.content
 
     def test_the_summary_panel_checks_what_has_been_decided(
         self, tenancy, client_for, connection, make_contacts, make_broadcast
@@ -410,7 +410,7 @@ class TestWizard:
             {"when": "later", "scheduled_at": "2001-01-01 09:00"},
         )
 
-        assert b"already passed" in response.content
+        assert "já passou".encode() in response.content
         broadcast.refresh_from_db()
         assert broadcast.status == BroadcastStatus.DRAFT
 
@@ -535,14 +535,14 @@ class TestListTruncation:
 
         body = client_for(tenancy.owner).get(_url("broadcasts:rows", tenancy)).content.decode()
 
-        assert "Showing the 2 most recent" in body
+        assert "Exibindo os 2 mais recentes" in body
 
     def test_it_stays_quiet_when_everything_fits(self, tenancy, client_for, connection, make_broadcast):
         make_broadcast(connection=connection)
 
         body = client_for(tenancy.owner).get(_url("broadcasts:rows", tenancy)).content.decode()
 
-        assert "most recent" not in body
+        assert "mais recentes" not in body
 
 
 @pytest.mark.django_db

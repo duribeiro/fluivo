@@ -110,7 +110,7 @@ class TestChannelSelector:
             replace(channel_policy.POLICIES[Platform.INSTAGRAM], broadcast_allowed=False),
         )
 
-        with pytest.raises(services.BroadcastError, match="does not allow broadcasts"):
+        with pytest.raises(services.BroadcastError, match="não permite envios em massa"):
             services.create_broadcast(
                 workspace=tenancy.workspace, name="Nope", connection=instagram, user=tenancy.owner
             )
@@ -269,7 +269,7 @@ class TestScheduleGates:
         with pytest.raises(services.BroadcastError) as caught:
             services.schedule_broadcast(broadcast)
 
-        assert "message tag" in str(caught.value)
+        assert "etiqueta de mensagem" in str(caught.value)
         assert outside.allowed_use_text in str(caught.value)
 
     def test_the_same_audience_is_accepted_once_a_tag_is_chosen(
@@ -289,7 +289,7 @@ class TestScheduleGates:
         make_contacts(2, connection=whatsapp_connection, window=-timedelta(hours=1))
         broadcast = make_broadcast(connection=whatsapp_connection)
 
-        with pytest.raises(services.BroadcastError, match="approved template"):
+        with pytest.raises(services.BroadcastError, match="modelo aprovado"):
             services.schedule_broadcast(broadcast)
 
     def test_a_template_with_an_unfilled_slot_is_refused(self, tenancy, whatsapp_connection, make_contacts):
@@ -339,7 +339,7 @@ class TestScheduleGates:
             workspace=tenancy.workspace, name="Wrong number", connection=whatsapp_connection, user=tenancy.owner
         )
 
-        with pytest.raises(services.BroadcastError, match="not approved for use on this channel"):
+        with pytest.raises(services.BroadcastError, match="não está aprovado para este canal"):
             services.save_template(broadcast, template, {})
 
     def test_a_tag_the_platform_does_not_accept_is_refused_on_the_way_in(self, make_broadcast, messenger_connection):
@@ -350,7 +350,7 @@ class TestScheduleGates:
         """
         broadcast = make_broadcast(connection=messenger_connection)
 
-        with pytest.raises(services.BroadcastError, match="not one this channel accepts"):
+        with pytest.raises(services.BroadcastError, match="não aceita essa etiqueta"):
             services.set_tag(broadcast, "HUMAN_AGENT")
 
     def test_the_human_agent_tag_cannot_be_smuggled_in(self, make_broadcast, messenger_connection):
@@ -468,7 +468,7 @@ class TestWizardEndpoints:
         )
 
         assert response.status_code == 200
-        assert b"too large" in response.content
+        assert b"grande demais" in response.content
 
     def test_the_step_parameter_cannot_name_an_arbitrary_template(
         self, tenancy, client_for, make_broadcast, connection
@@ -612,7 +612,7 @@ class TestTheWindowNoticeReachesThePage:
         assert review.status_code == 200
         assert composer.window_notice(connection) == ""
         assert would_have_said.encode() not in review.content
-        assert b"no way to reopen a messaging window" not in review.content
+        assert "Os demais são excluídos.".encode() not in review.content
 
 
 class TestNoPlatformBranches:
@@ -695,7 +695,7 @@ class TestNoAudienceYet:
         )
 
         assert response.status_code == 200
-        assert b"Add a rule" in response.content
+        assert b"Adicione uma regra" in response.content
 
     def test_the_composer_page_opens_on_a_draft_with_no_audience(self, tenancy, client_for, connection):
         broadcast = services.create_broadcast(
@@ -715,7 +715,7 @@ class TestNoAudienceYet:
             _url("broadcasts:save_audience", tenancy, broadcast_id=broadcast.pk), {"filter": ""}
         )
 
-        assert b"Add at least one rule" in response.content
+        assert b"Adicione pelo menos uma regra" in response.content
         broadcast.refresh_from_db()
         assert broadcast.target_filter_json == {}
 
@@ -727,7 +727,7 @@ class TestNoAudienceYet:
         )
         services.save_content(broadcast, {"blocks": [{"type": "text", "text": "Hi"}]})
 
-        with pytest.raises(services.BroadcastError, match="Choose who"):
+        with pytest.raises(services.BroadcastError, match="Escolha quem"):
             services.schedule_broadcast(broadcast)
 
 
@@ -777,7 +777,7 @@ class TestTemplateStaysUsable:
             status=WhatsAppTemplateStatus.REJECTED
         )
 
-        with pytest.raises(services.BroadcastError, match="no longer approved"):
+        with pytest.raises(services.BroadcastError, match="deixou de ser aprovado"):
             services.schedule_broadcast(broadcast)
 
         broadcast.refresh_from_db()

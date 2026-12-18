@@ -152,7 +152,7 @@ def create_broadcast(*, workspace: Any, name: str, connection: Any, user: Any = 
     and which policy the audience preview is computed against.
     """
     if not _may_broadcast(connection):
-        raise BroadcastError("This channel does not allow broadcasts.")
+        raise BroadcastError("Este canal não permite envios em massa.")
     broadcast = Broadcast(workspace=workspace, name=name.strip()[:200], channel_connection=connection, created_by=user)
     broadcast.save()
     return broadcast
@@ -173,7 +173,7 @@ def set_channel(broadcast: Broadcast, connection: Any) -> Broadcast:
     """
     _require_draft(broadcast)
     if not _may_broadcast(connection):
-        raise BroadcastError("This channel does not allow broadcasts.")
+        raise BroadcastError("Este canal não permite envios em massa.")
     broadcast.channel_connection = connection
     broadcast.message_tag = ""
     broadcast.whatsapp_template = None
@@ -198,7 +198,7 @@ def set_audience(broadcast: Broadcast, *, filter_json: Any, segment: Any = None)
         # nobody, and the condition engine cannot compile one. "Everyone" has a
         # spelling — ``{"match": "all", "rules": []}`` — and choosing it is an
         # act the composer makes somebody perform, count in hand.
-        raise BroadcastError("Add at least one rule, or pick a saved segment.")
+        raise BroadcastError("Adicione pelo menos uma regra ou selecione um segmento salvo.")
     try:
         conditions.validate(broadcast.workspace_id, filter_json)
     except conditions.ConditionError as exc:
@@ -284,7 +284,7 @@ def save_template(broadcast: Broadcast, template: Any, variables: dict[str, str]
     # offers approved ones, but the endpoint takes a template id and a
     # hand-crafted POST is not obliged to pick from the list.
     if whatsapp_templates.sendable(template.pk, broadcast.channel_connection) is None:
-        raise BroadcastError("That template is not approved for use on this channel.")
+        raise BroadcastError("Este modelo não está aprovado para este canal.")
 
     # Exactly the slots this template declares — no more, no fewer.
     #
@@ -303,7 +303,7 @@ def save_template(broadcast: Broadcast, template: Any, variables: dict[str, str]
     supplied = {str(k): str(v) for k, v in (variables or {}).items()}
     missing = [slot for slot in declared if not supplied.get(slot, "").strip()]
     if missing:
-        raise BroadcastError(f"This template needs a value for {', '.join(missing)}.")
+        raise BroadcastError(f"Preencha os valores do modelo: {', '.join(missing)}.")
     values = {slot: supplied[slot] for slot in declared}
 
     with transaction.atomic():
@@ -328,7 +328,7 @@ def set_tag(broadcast: Broadcast, tag: str) -> Broadcast:
     outside = channel_policy.policy_for(broadcast.platform).outside_window
     allowed = outside.tags if isinstance(outside, channel_policy.NeedsTag) else ()
     if tag and tag not in allowed:
-        raise BroadcastError("That message tag is not one this channel accepts.")
+        raise BroadcastError("Este canal não aceita essa etiqueta de mensagem.")
     broadcast.message_tag = tag
     broadcast.save(update_fields=["message_tag", "updated_at"])
     return broadcast
@@ -421,7 +421,7 @@ def delete_broadcast(broadcast: Broadcast) -> None:
     of what was sent.
     """
     if broadcast.is_live:
-        raise BroadcastError("Cancel this broadcast before deleting it.")
+        raise BroadcastError("Cancele este envio antes de excluí-lo.")
     # Read the status before the delete: `is_live` is False for both a draft that
     # never ran and a broadcast that finished, and only the first may cascade.
     never_ran = broadcast.status == BroadcastStatus.DRAFT
@@ -458,12 +458,12 @@ def schedule_broadcast(broadcast: Broadcast, *, when: datetime | None = None) ->
     from apps.broadcasts import audience as audience_module
 
     if broadcast.status != BroadcastStatus.DRAFT:
-        raise BroadcastError("Only a draft can be scheduled.")
+        raise BroadcastError("Somente um rascunho pode ser agendado.")
     if broadcast.flow_id is None and broadcast.whatsapp_template_id is None:
-        raise BroadcastError("Add a message before sending.")
+        raise BroadcastError("Adicione uma mensagem antes de enviar.")
     if not broadcast.target_filter_json:
         # Reachable through the API, where nothing walks the wizard's steps.
-        raise BroadcastError("Choose who this broadcast goes to.")
+        raise BroadcastError("Escolha quem receberá este envio.")
     _require_sendable_template(broadcast)
 
     # Before the audience is counted, not after: the numbers this gate refuses
@@ -474,7 +474,7 @@ def schedule_broadcast(broadcast: Broadcast, *, when: datetime | None = None) ->
 
     counts = audience_module.preview(broadcast)
     if counts.total == 0:
-        raise BroadcastError("Nobody matches this audience.")
+        raise BroadcastError("Nenhum contato corresponde ao público selecionado.")
 
     # Before the generic refusal, deliberately. When the whole audience is
     # outside the window, "nobody can be messaged" and "this needs a message tag"
@@ -483,7 +483,7 @@ def schedule_broadcast(broadcast: Broadcast, *, when: datetime | None = None) ->
     _refuse_window_gaps(broadcast, counts)
 
     if counts.eligible == 0:
-        raise BroadcastError("Nobody in this audience can be messaged on this channel right now.")
+        raise BroadcastError("Nenhum contato deste público pode receber mensagens neste canal agora.")
 
     # The organization's monthly contact allowance, refused here rather than one
     # message at a time. `send_outbound` is the backstop that cannot be
@@ -497,7 +497,7 @@ def schedule_broadcast(broadcast: Broadcast, *, when: datetime | None = None) ->
     with transaction.atomic():
         locked = Broadcast.objects.for_workspace(broadcast.workspace_id).select_for_update().get(pk=broadcast.pk)
         if locked.status != BroadcastStatus.DRAFT:
-            raise BroadcastError("This broadcast is already on its way.")
+            raise BroadcastError("Este envio já está em andamento.")
         locked.flow_version = _pin_version(locked)
         locked.scheduled_at = when
         locked.status = BroadcastStatus.SCHEDULED
@@ -536,7 +536,7 @@ def _require_sendable_template(broadcast: Broadcast) -> None:
     if broadcast.whatsapp_template_id is None:
         return
     if whatsapp_templates.sendable(broadcast.whatsapp_template_id, broadcast.channel_connection) is None:
-        raise BroadcastError("That template is no longer approved on this channel. Pick another one before sending.")
+        raise BroadcastError("O modelo deixou de ser aprovado neste canal. Selecione outro antes de enviar.")
 
 
 def _refuse_window_gaps(broadcast: Broadcast, counts: Any) -> None:
@@ -552,14 +552,13 @@ def _refuse_window_gaps(broadcast: Broadcast, counts: Any) -> None:
         outside = channel_policy.policy_for(broadcast.platform).outside_window
         text = outside.allowed_use_text if isinstance(outside, channel_policy.NeedsTag) else ""
         raise BroadcastError(
-            f"{needs_tag} of these contacts are outside the messaging window, so this send needs a "
-            f"non-promotional message tag. {text}".strip()
+            f"{needs_tag} contatos estão fora da janela de mensagens. O envio exige uma "
+            f"etiqueta de mensagem não promocional. {text}".strip()
         )
     needs_template = counts.needs(Denial.NEEDS_TEMPLATE.value)
     if needs_template:
         raise BroadcastError(
-            f"{needs_template} of these contacts are outside the messaging window, so this send needs "
-            f"an approved template."
+            f"{needs_template} contatos estão fora da janela de mensagens. O envio exige um modelo aprovado."
         )
 
 
@@ -595,7 +594,7 @@ def _pin_version(broadcast: Broadcast) -> FlowVersion | None:
 
 def _require_draft(broadcast: Broadcast) -> None:
     if broadcast.status != BroadcastStatus.DRAFT:
-        raise BroadcastError("This broadcast has already been sent or scheduled.")
+        raise BroadcastError("Este envio já foi realizado ou agendado.")
 
 
 # ---------------------------------------------------------------------------
@@ -625,7 +624,7 @@ def cancel_broadcast(broadcast: Broadcast) -> Broadcast:
     with transaction.atomic():
         locked = Broadcast.objects.for_workspace(broadcast.workspace_id).select_for_update().get(pk=broadcast.pk)
         if locked.status not in LIVE_STATUSES:
-            raise BroadcastError("Only a scheduled or sending broadcast can be cancelled.")
+            raise BroadcastError("Somente um envio agendado ou em andamento pode ser cancelado.")
 
         locked.status = BroadcastStatus.CANCELLED
         locked.finished_at = timezone.now()
@@ -1013,6 +1012,6 @@ def _refuse_over_plan(broadcast: Broadcast, counts: Any) -> None:
     if counts.eligible <= remaining:
         return
     raise BroadcastError(
-        f"This broadcast reaches {counts.eligible} people and your plan has room for {remaining} more "
-        f"this month. Upgrade to send it."
+        f"Este envio alcança {counts.eligible} contatos e o plano permite mais {remaining} "
+        f"neste mês. Atualize o plano para enviar."
     )
