@@ -353,6 +353,9 @@ class OutboundMessage:
     #: The message service derives this from its persisted execution receipt.
     #: It is deliberately absent from the persisted body and public API.
     instagram_campaign_template: bool = False
+    #: The original campaign's explicit postback, bound by a privileged receipt.
+    #: Never serialized as author-controlled message data.
+    instagram_campaign_postback_payload: str = ""
 
     def to_body(self) -> dict[str, Any]:
         """The SPEC §7.2 ``message.body`` json.

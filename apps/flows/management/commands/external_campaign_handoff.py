@@ -6,7 +6,15 @@ from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.flows.external_campaign_handoff import arm, arm_resume, prepare, prepare_resume, resolve, unique_json_fields
+from apps.flows.external_campaign_handoff import (
+    arm,
+    arm_resume,
+    inspect,
+    prepare,
+    prepare_resume,
+    resolve,
+    unique_json_fields,
+)
 
 MAX_INPUT = 48 * 1024
 
@@ -15,7 +23,9 @@ class Command(BaseCommand):
     help = "Resolve, prepare or arm an external campaign flow execution using privileged JSON stdin."
 
     def add_arguments(self, parser: Any) -> None:
-        parser.add_argument("operation", choices=("resolve", "prepare", "arm", "prepare_resume", "arm_resume"))
+        parser.add_argument(
+            "operation", choices=("resolve", "prepare", "arm", "prepare_resume", "arm_resume", "inspect")
+        )
 
     def handle(self, *args: Any, **options: Any) -> None:
         raw = sys.stdin.read(MAX_INPUT + 1)
@@ -29,6 +39,7 @@ class Command(BaseCommand):
                 "arm": arm,
                 "prepare_resume": prepare_resume,
                 "arm_resume": arm_resume,
+                "inspect": inspect,
             }[options["operation"]]
             result = operation(payload)
         except Exception:  # noqa: BLE001 - privileged CLI boundary must not expose input/provider or DB exception details.

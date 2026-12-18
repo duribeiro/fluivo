@@ -342,6 +342,7 @@ class ExternalCampaignHandoff(WorkspaceScopedModel):
 
     source_job_id = models.CharField(max_length=64)
     fingerprint = models.CharField(max_length=64)
+    continuation_payload = models.CharField(max_length=64, blank=True, default="")
     execution = models.OneToOneField(FlowExecution, on_delete=models.CASCADE, related_name="external_handoff")
     source_message = models.OneToOneField(
         "messaging.Message", on_delete=models.CASCADE, related_name="external_handoff"
@@ -358,6 +359,11 @@ class ExternalCampaignHandoff(WorkspaceScopedModel):
             ),
             models.CheckConstraint(
                 condition=models.Q(fingerprint__regex=r"^[a-f0-9]{64}$"), name="flows_external_handoff_fingerprint_hex"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(continuation_payload="")
+                | models.Q(continuation_payload__regex=r"^(GUIA_SEGUI|IGC:[a-f0-9]{16}:S)$"),
+                name="flows_external_handoff_continuation_valid",
             ),
             models.CheckConstraint(
                 condition=models.Q(state__in=ExternalHandoffState.values), name="flows_external_handoff_state_valid"

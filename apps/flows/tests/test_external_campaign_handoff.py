@@ -652,7 +652,7 @@ def test_handoff_graph_requires_tracking_path_and_blocks_initial_or_other_node()
             handoff._validate_graph(document)
 
 
-def _s_event(pilot, mid, *, node_id="follow", text=None, timestamp=None, quick_reply=None, story=False):
+def _s_event(pilot, mid, *, node_id="follow", text=None, timestamp=None, quick_reply=None, story=False, payload=None):
     workspace, channel, _, _, _ = pilot
     raw = {
         "sender": {"id": RECIPIENT},
@@ -660,7 +660,7 @@ def _s_event(pilot, mid, *, node_id="follow", text=None, timestamp=None, quick_r
         "timestamp": timestamp if timestamp is not None else int(timezone.now().timestamp() * 1000),
     }
     if text is None:
-        raw["postback"] = {"mid": mid, "payload": f"{node_id}:S"}
+        raw["postback"] = {"mid": mid, "payload": payload or f"{node_id}:S"}
     else:
         raw["message"] = {"mid": mid, "text": text}
         if quick_reply is not None:
@@ -702,6 +702,88 @@ def test_segui_requires_the_explicit_published_button_alias(pilot):
     follow = next(node for node in doc["nodes"] if node["id"] == "follow")
     follow["config"]["buttons"][0]["aliases"].append("SEGUI")
     assert handoff._expected_s(execution, Graph(doc), event)[2] == "btn:S"
+
+
+@pytest.mark.parametrize("provider_payload", ["GUIA_SEGUI", "IGC:" + "a" * 16 + ":S"])
+def test_exact_legacy_continuation_requires_immutable_owner_payload(pilot, provider_payload):
+    request = {**pilot[4], "continuation_payload": provider_payload}
+    result = handoff.prepare(request)
+    assert handoff.prepare(request) == result
+    assert _receipt(pilot).continuation_payload == provider_payload
+    status = handoff.inspect(
+        {
+            "workspace_id": str(pilot[0].pk),
+            "source_job_id": SOURCE,
+            "execution_id": result["execution_id"],
+        }
+    )
+    assert status["state"] == "prepared" and status["execution_status"] == ExecutionStatus.RUNNING
+    with pytest.raises(handoff.HandoffRejectedError):
+        handoff.prepare(pilot[4])
+    _, event = _s_event(pilot, "legacy-continuation", payload=provider_payload)
+    graph = Graph(published_version(pilot[2]).graph_json)
+    execution = SimpleNamespace(
+        current_node_id="follow",
+        wait_config={
+            "type": handoff.WAIT_BUTTONS,
+            "node_id": "follow",
+            "token": "a" * 32,
+            "handles": {"S": "btn:S"},
+            "labels": {},
+            "aliases": {},
+        },
+    )
+    with pytest.raises(handoff.HandoffRejectedError):
+        handoff._expected_s(execution, graph, event)
+    assert handoff._expected_s(execution, graph, event, continuation_payload=provider_payload)[2] == "btn:S"
+
+
+def test_distinct_legacy_campaigns_can_own_separate_live_flows_for_one_contact(pilot):
+    other = published_flow(pilot[0], published_version(pilot[2]).graph_json, name="Guia alternativo")
+    third = published_flow(pilot[0], published_version(pilot[2]).graph_json, name="Terceiro guia")
+    first = handoff.prepare({**pilot[4], "continuation_payload": "IGC:" + "a" * 16 + ":S"})
+    second_proof, _ = _s_event(pilot, "fresh-guia", payload="GUIA_QUERO")
+    second_request = {
+        **pilot[4],
+        "flow_id": str(other.pk),
+        "flow_version_id": str(published_version(other).pk),
+        "source_job_id": "b" * 64,
+        "source_message_id": str(second_proof.pk),
+        "continuation_payload": "GUIA_SEGUI",
+    }
+    second = handoff.prepare(second_request)
+    assert first["execution_id"] != second["execution_id"]
+    assert (
+        handoff.arm(
+            {
+                "workspace_id": str(pilot[0].pk),
+                "source_job_id": SOURCE,
+                "execution_id": first["execution_id"],
+            }
+        )["state"]
+        == "armed"
+    )
+    assert (
+        handoff.arm(
+            {
+                "workspace_id": str(pilot[0].pk),
+                "source_job_id": "b" * 64,
+                "execution_id": second["execution_id"],
+            }
+        )["state"]
+        == "armed"
+    )
+    third_proof, _ = _s_event(pilot, "another-q", payload="GUIA_QUERO")
+    with pytest.raises(handoff.HandoffRejectedError):
+        handoff.prepare(
+            {
+                **second_request,
+                "flow_id": str(third.pk),
+                "flow_version_id": str(published_version(third).pk),
+                "source_job_id": "c" * 64,
+                "source_message_id": str(third_proof.pk),
+            }
+        )
 
 
 def _arm_resume(pilot, payload):

@@ -197,6 +197,18 @@ def test_exact_receipt_is_sent_and_duplicate_mid_is_terminal(handoff):
     assert no_retries(handoff)
 
 
+def test_explicit_postback_is_derived_from_receipt_and_not_message_body(handoff):
+    owner = handoff[6]
+    owner.continuation_payload = "GUIA_SEGUI"
+    owner.save(update_fields=["continuation_payload"])
+    with registered(Platform.INSTAGRAM) as adapter:
+        adapter.send = Mock(side_effect=lambda *_: successful_result())
+        message = send(handoff)
+        assert message.status == MessageStatus.SENT
+        assert adapter.send.call_args.args[-1].instagram_campaign_postback_payload == "GUIA_SEGUI"
+    assert "instagram_campaign_postback_payload" not in message.body
+
+
 def test_external_bucket_deferral_is_terminal_before_provider_call(handoff, monkeypatch):
     monkeypatch.setattr(buckets, "try_acquire", lambda *_: buckets.Deferred(wait_seconds=30))
     with registered(Platform.INSTAGRAM) as adapter:

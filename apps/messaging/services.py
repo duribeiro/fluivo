@@ -739,21 +739,25 @@ def is_external_handoff_message(message: Message, connection: Any | None = None)
     not depend on the current pilot setting: pausing it must not re-enable
     retries for an already transferred contact.
     """
+    return _external_handoff_postback(message, connection) is not None
+
+
+def _external_handoff_postback(message: Message, connection: Any | None = None) -> str | None:
     if message.source != MessageSource.AUTOMATION or message.direction != MessageDirection.OUT or message.internal:
-        return False
+        return None
     match = _EXECUTION_SEND_KEY.fullmatch(message.idempotency_key)
     if match is None:
-        return False
+        return None
     connection = connection if connection is not None else message.channel_connection
     if connection.platform != Platform.INSTAGRAM or connection.pk != message.channel_connection_id:
-        return False
+        return None
     conversation = message.conversation
     if (
         message.workspace_id != connection.workspace_id
         or conversation.workspace_id != message.workspace_id
         or conversation.channel_connection_id != connection.pk
     ):
-        return False
+        return None
 
     # Import at runtime because the flows model refers back to Message itself.
     from apps.flows.models import ExternalCampaignHandoff, StartedBy
@@ -773,15 +777,17 @@ def is_external_handoff_message(message: Message, connection: Any | None = None)
             source_message__direction=MessageDirection.IN,
             source_message__internal=False,
         )
-        .values_list("source_job_id", "execution__started_by")
+        .values_list("source_job_id", "execution__started_by", "continuation_payload")
         .first()
     )
     if proof is None:
-        return False
-    source_job_id, started_by = proof
-    return bool(_HANDOFF_SOURCE.fullmatch(source_job_id)) and started_by == StartedBy.stamp(
+        return None
+    source_job_id, started_by, continuation_payload = proof
+    if not _HANDOFF_SOURCE.fullmatch(source_job_id) or started_by != StartedBy.stamp(
         StartedBy.EXTERNAL_HANDOFF, source_job_id
-    )
+    ):
+        return None
+    return continuation_payload
 
 
 def _complete_provider_receipt(provider_message_id: Any, provider_recipient_id: Any, confirmed_at: Any) -> bool:
@@ -927,7 +933,8 @@ def _dispatch(
         finalized = _finalize_if_queued(message, status=MessageStatus.FAILED, error=Denial.CONTACT_DELETED.value)
         return finalized or _reread(message)
 
-    strict_confirmation = is_external_handoff_message(message, connection)
+    continuation_payload = _external_handoff_postback(message, connection)
+    strict_confirmation = continuation_payload is not None
     if strict_confirmation and not _external_bucket_processing(message):
         return _finalize_if_queued(
             message,
@@ -995,7 +1002,11 @@ def _dispatch(
 
     try:
         if strict_confirmation:
-            outbound = replace(outbound, instagram_campaign_template=True)
+            outbound = replace(
+                outbound,
+                instagram_campaign_template=True,
+                instagram_campaign_postback_payload=continuation_payload,
+            )
         result = adapter.send(connection, identity, outbound)
     except RateLimitError as exc:
         # Before APIError: it is a subclass, and the two are treated oppositely.

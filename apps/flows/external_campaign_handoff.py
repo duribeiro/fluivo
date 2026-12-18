@@ -65,6 +65,7 @@ SOURCE = re.compile(r"[a-f0-9]{64}")
 IG_ID = re.compile(r"[0-9]{1,30}")
 NAME_SUFFIX = "fluivo_first_name_suffix"
 SUFFIX = re.compile(r", [^\W\d_][^\W\d_'-]{0,39}")
+CONTINUATION_PAYLOAD = re.compile(r"(?:GUIA_SEGUI|IGC:[a-f0-9]{16}:S)")
 UUID_KEYS = ("workspace_id", "flow_id", "flow_version_id", "connection_id", "source_message_id")
 PREPARE_KEYS = {*UUID_KEYS, "source_job_id", "account_id", "recipient_id"}
 ARM_KEYS = {"workspace_id", "source_job_id", "execution_id"}
@@ -106,7 +107,10 @@ def unique_json_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 def _prepare_payload(payload: Any) -> dict[str, Any]:
-    if not isinstance(payload, dict) or not PREPARE_KEYS <= payload.keys() <= PREPARE_KEYS | {"variables"}:
+    if not isinstance(payload, dict) or not PREPARE_KEYS <= payload.keys() <= PREPARE_KEYS | {
+        "variables",
+        "continuation_payload",
+    }:
         raise HandoffRejectedError("Campos de preparação inválidos.")
     data: dict[str, Any] = {key: _uuid(payload[key]) for key in UUID_KEYS}
     data.update(
@@ -123,6 +127,11 @@ def _prepare_payload(payload: Any) -> dict[str, Any]:
     if not isinstance(suffix, str) or (suffix and SUFFIX.fullmatch(suffix) is None):
         raise HandoffRejectedError("Saudação inválida.")
     data["variables"] = {NAME_SUFFIX: suffix}
+    if "continuation_payload" in payload:
+        continuation = payload["continuation_payload"]
+        if not isinstance(continuation, str) or CONTINUATION_PAYLOAD.fullmatch(continuation) is None:
+            raise HandoffRejectedError("Identificador de continuação inválido.")
+        data["continuation_payload"] = continuation
     return data
 
 
@@ -442,6 +451,27 @@ def _validate_graph(document: Any) -> None:
                 raise HandoffRejectedError("Entrega exige uma saída de rastreamento confirmada.")
 
 
+def _live_conflicts(
+    workspace: Any, contact_id: Any, flow_id: Any, continuation_payload: str, *, exclude: Any = None
+) -> bool:
+    """Distinct legacy campaign postbacks can own independent flows for one contact."""
+    active = FlowExecution.objects.for_workspace(workspace).filter(
+        contact_id=contact_id,
+        status__in=LIVE_STATUSES,
+    )
+    if exclude is not None:
+        active = active.exclude(pk=exclude)
+    if not continuation_payload:
+        return active.exists()
+    for execution in active.select_related("external_handoff"):
+        if execution.flow_id == flow_id or not is_external_handoff_execution(execution):
+            return True
+        previous = execution.external_handoff.continuation_payload
+        if not previous or previous == continuation_payload:
+            return True
+    return False
+
+
 def prepare(payload: Any) -> dict[str, str]:
     data = _prepare_payload(payload)
     fingerprint = _fingerprint(data)
@@ -477,10 +507,8 @@ def prepare(payload: Any) -> dict[str, str]:
                 raise HandoffRejectedError("Entrada já vinculada a outro contexto.")
             if ExternalCampaignHandoffResume.objects.for_workspace(workspace).filter(source_message=proof).exists():
                 raise HandoffRejectedError("Entrada já vinculada a uma retomada.")
-            if (
-                FlowExecution.objects.for_workspace(workspace)
-                .filter(contact_id=proof.conversation.contact_id, status__in=LIVE_STATUSES)
-                .exists()
+            if _live_conflicts(
+                workspace, proof.conversation.contact_id, version.flow_id, data.get("continuation_payload", "")
             ):
                 raise HandoffRejectedError("Contato já possui execução ativa.")
             execution = FlowExecution.objects.create(
@@ -495,7 +523,11 @@ def prepare(payload: Any) -> dict[str, str]:
                 preview=False,
             )
             handoff = ExternalCampaignHandoff.objects.create(
-                source_job_id=source, fingerprint=fingerprint, execution=execution, source_message=proof
+                source_job_id=source,
+                fingerprint=fingerprint,
+                execution=execution,
+                source_message=proof,
+                continuation_payload=data.get("continuation_payload", ""),
             )
             return _result(handoff)
 
@@ -531,20 +563,14 @@ def _ready_graph(handoff: ExternalCampaignHandoff) -> tuple[FlowExecution, Graph
             "source_message_id": str(proof.pk),
             "source_job_id": handoff.source_job_id,
             "variables": execution.variables,
+            **({"continuation_payload": handoff.continuation_payload} if handoff.continuation_payload else {}),
         }
     )
     if _fingerprint(data) != handoff.fingerprint:
         raise HandoffRejectedError("Contexto preparado foi alterado.")
     _, graph, entry = _flow_graph(workspace, execution.flow_id, execution.flow_version_id)
-    if (
-        execution.current_node_id != entry
-        or FlowExecution.objects.for_workspace(workspace)
-        .filter(
-            contact_id=execution.contact_id,
-            status__in=LIVE_STATUSES,
-        )
-        .exclude(pk=execution.pk)
-        .exists()
+    if execution.current_node_id != entry or _live_conflicts(
+        workspace, execution.contact_id, execution.flow_id, handoff.continuation_payload, exclude=execution.pk
     ):
         raise HandoffRejectedError("Execução preparada deixou de possuir a entrada.")
     return execution, graph
@@ -595,6 +621,28 @@ def arm(payload: Any) -> dict[str, str]:
         return _result(handoff)
 
 
+def inspect(payload: Any) -> dict[str, str]:
+    """Read the exact owned execution so the external router can reconcile a later reply."""
+    if not isinstance(payload, dict) or payload.keys() != ARM_KEYS:
+        raise HandoffRejectedError("Campos de consulta inválidos.")
+    workspace = _uuid(payload["workspace_id"])
+    source = _source(payload["source_job_id"])
+    execution_id = _uuid(payload["execution_id"])
+    handoff = (
+        ExternalCampaignHandoff.objects.for_workspace(workspace)
+        .filter(source_job_id=source, execution_id=execution_id)
+        .select_related("execution")
+        .first()
+    )
+    if handoff is None or not is_external_handoff_execution(handoff.execution):
+        raise HandoffRejectedError("Origem e execução não correspondem.")
+    return {
+        **_result(handoff),
+        "execution_status": str(handoff.execution.status),
+        "current_node_id": handoff.execution.current_node_id,
+    }
+
+
 def _resume_payload(payload: Any) -> dict[str, str]:
     if not isinstance(payload, dict) or payload.keys() != RESUME_KEYS:
         raise HandoffRejectedError("Campos de retomada inválidos.")
@@ -606,7 +654,9 @@ def _resume_payload(payload: Any) -> dict[str, str]:
     }
 
 
-def _expected_s(execution: FlowExecution, graph: Graph, event: NormalizedEvent) -> tuple[str, str, str]:
+def _expected_s(
+    execution: FlowExecution, graph: Graph, event: NormalizedEvent, *, continuation_payload: str = ""
+) -> tuple[str, str, str]:
     config = execution.wait_config
     if (
         not isinstance(config, dict)
@@ -645,9 +695,10 @@ def _expected_s(execution: FlowExecution, graph: Graph, event: NormalizedEvent) 
     if text == "segui" and isinstance(button[0].get("aliases"), list):
         legacy_s = any(isinstance(alias, str) and alias.strip().casefold() == text for alias in button[0]["aliases"])
     if event.type == EventType.POSTBACK:
+        expected_payload = continuation_payload or f"{node_id}:S"
         if (
-            event.payload.button_id != "S"
-            or event.payload.extra.get("payload") != f"{node_id}:S"
+            event.payload.button_id != expected_payload.split(":", 1)[-1]
+            or event.payload.extra.get("payload") != expected_payload
             or (event.payload.text and not legacy_s)
             or not isinstance(event.raw, dict)
             or not isinstance(event.raw.get("postback"), dict)
@@ -696,7 +747,7 @@ def _resume_context(
     recipient, event = _proof_event(proof, connection, now)
     _identity(workspace, connection, proof, recipient, now)
     _, graph, _ = _flow_graph(workspace, execution.flow_id, execution.flow_version_id)
-    wait = _expected_s(execution, graph, event)
+    wait = _expected_s(execution, graph, event, continuation_payload=owner.continuation_payload)
     prior = ExternalCampaignHandoffResume.objects.for_workspace(workspace).filter(handoff=owner)
     if current is not None:
         prior = prior.exclude(pk=current.pk)

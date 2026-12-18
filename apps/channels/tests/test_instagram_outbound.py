@@ -345,6 +345,22 @@ class TestSending:
         assert result.status == "failed"
         assert graph.calls == []
 
+    @pytest.mark.parametrize("payload", ["GUIA_SEGUI", "IGC:" + "a" * 16 + ":S"])
+    def test_external_campaign_preserves_explicit_legacy_postback(
+        self, instagram_connection: ChannelConnection, payload: str
+    ) -> None:
+        outbound = OutboundMessage(
+            blocks=(TextBlock(text="Confirme que segue"),),
+            buttons=(Button(id="S", label="Já estou seguindo"),),
+            node_id="follow",
+            instagram_campaign_template=True,
+            instagram_campaign_postback_payload=payload,
+        )
+        assert "instagram_campaign_postback_payload" not in outbound.to_body()
+        with fake_graph() as graph:
+            assert send(instagram_connection, outbound).status == "sent"
+        assert graph.bodies("me/messages")[0]["message"]["attachment"]["payload"]["buttons"][0]["payload"] == payload
+
     @pytest.mark.parametrize(
         "url",
         [

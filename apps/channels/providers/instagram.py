@@ -467,6 +467,10 @@ def _campaign_button_template(recipient_id: str, outbound: OutboundMessage) -> l
         return []
     if not button.is_url and buttons[0]["payload"] != f"{outbound.node_id}:{button.id}":
         return []
+    if not button.is_url and outbound.instagram_campaign_postback_payload:
+        if re.fullmatch(r"GUIA_SEGUI|IGC:[a-f0-9]{16}:S", outbound.instagram_campaign_postback_payload) is None:
+            return []
+        buttons[0]["payload"] = outbound.instagram_campaign_postback_payload
     attachment = {"type": "template", "payload": {"template_type": "button", "text": text, "buttons": buttons}}
     return [_body({"id": recipient_id}, {"attachment": attachment}, None)]
 
