@@ -57,6 +57,7 @@ NODE_CONFIGS: dict[str, dict[str, Any]] = {
         ],
     },
     "instagram_follow": {},
+    "external_tracking_link": {"output_variable": "fluivo_tracked_url"},
     "smart_delay": {
         "mode": "duration",
         "duration": {"value": 30, "unit": "minutes"},

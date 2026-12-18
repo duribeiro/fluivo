@@ -32,6 +32,7 @@ export const LABELS: Record<string, string> = {
   body: "Corpo",
   timeout_s: "Tempo limite (segundos)",
   response_mappings: "Salvar a resposta em",
+  output_variable: "Variável de saída",
   fallback_handle_on_error: "Seguir pelo caminho de erro em caso de falha",
   question: "Pergunta",
   reply_type: "Resposta esperada",

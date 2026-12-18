@@ -138,6 +138,20 @@ describe("numeric bounds", () => {
   });
 });
 
+describe("the local tracking integration", () => {
+  it("offers only an optional output variable, seeded with the runtime default", () => {
+    const { store, id } = openMinimal("external_tracking_link");
+    expect(store.getState().config[id]).toEqual({});
+    fireEvent.click(screen.getByRole("button", { name: "+ Variável de saída" }));
+    const input = screen.getByLabelText("Variável de saída") as HTMLInputElement;
+    expect(input.value).toBe("fluivo_tracked_url");
+    fireEvent.change(input, { target: { value: "campaign_link" } });
+    expect(store.getState().config[id]).toEqual({ output_variable: "campaign_link" });
+    expect(validateNode(toGraph(store.getState()).nodes.find((node) => node.id === id)).errors).toEqual([]);
+    expect(screen.queryByLabelText(/url do servidor/i)).not.toBeInTheDocument();
+  });
+});
+
 describe("the generated form's structure", () => {
   it("does not repeat the same label three times down a nested union", () => {
     // A list of tagged unions used to read: the array's label, then the item's

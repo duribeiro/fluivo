@@ -595,6 +595,29 @@ register_node_type(
     )
 )
 
+EXTERNAL_TRACKING_OUTPUT_PATTERN = r"^(?!__)[A-Za-z_][A-Za-z0-9_]{0,63}$"
+DEFAULT_EXTERNAL_TRACKING_OUTPUT = "fluivo_tracked_url"
+
+register_node_type(
+    NodeSpec(
+        type="external_tracking_link",
+        label="Gerar link rastreado",
+        description="Registra um link de rastreamento pela integração local autorizada e salva a URL em uma variável. Não envia mensagens.",
+        group="actions",
+        config=f.obj(
+            {
+                "output_variable": f.string(
+                    min_length=1,
+                    max_length=64,
+                    pattern=EXTERNAL_TRACKING_OUTPUT_PATTERN,
+                    description="Variável para receber a URL. Padrão: fluivo_tracked_url. Não use o nome de um campo do contato.",
+                ),
+            }
+        ),
+        handles=("default", "error"),
+    )
+)
+
 register_node_type(
     NodeSpec(
         type="data_collection",

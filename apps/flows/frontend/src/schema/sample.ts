@@ -61,6 +61,8 @@ function stringForPattern(pattern: string, hint: string): string {
       return "09:00";
     case "^[A-Za-z0-9_-]{1,64}$":
       return hint.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 64) || "id";
+    case "^(?!__)[A-Za-z_][A-Za-z0-9_]{0,63}$":
+      return "fluivo_tracked_url";
     case "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$":
       // Contract 8 addresses tags, fields, segments and sequences by their
       // real primary keys. A placed condition therefore starts pointing at

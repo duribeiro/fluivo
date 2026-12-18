@@ -561,6 +561,8 @@ SOURCE_CODE_URL = env.str("SOURCE_CODE_URL", default="https://github.com/duribei
 # Preserve existing external tracking links whose exact HTTPS prefix is
 # configured by the deployment operator (including its trailing slash).
 EXTERNAL_TRACKED_URL_PREFIXES = env.list("EXTERNAL_TRACKED_URL_PREFIXES", default=[])
+# Optional deployment-owned local bridge. Flow authors never select its path.
+EXTERNAL_CAMPAIGN_TRACKING_SOCKET = env.str("EXTERNAL_CAMPAIGN_TRACKING_SOCKET", default="")
 
 # Static files
 STATIC_URL = "/static/"

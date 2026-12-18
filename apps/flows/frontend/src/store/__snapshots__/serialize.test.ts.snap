@@ -90,7 +90,7 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
     {
       "id": "e15",
       "source": "n9",
-      "sourceHandle": "timeout",
+      "sourceHandle": "error",
       "target": "n1",
     },
     {
@@ -102,7 +102,7 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
     {
       "id": "e17",
       "source": "n10",
-      "sourceHandle": "error",
+      "sourceHandle": "timeout",
       "target": "n1",
     },
     {
@@ -114,6 +114,18 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
     {
       "id": "e19",
       "source": "n11",
+      "sourceHandle": "error",
+      "target": "n1",
+    },
+    {
+      "id": "e20",
+      "source": "n12",
+      "sourceHandle": "default",
+      "target": "n1",
+    },
+    {
+      "id": "e21",
+      "source": "n12",
       "sourceHandle": "error",
       "target": "n1",
     },
@@ -231,6 +243,15 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
       "type": "external_request",
     },
     {
+      "config": {},
+      "id": "n9",
+      "position": {
+        "x": 1920,
+        "y": 320,
+      },
+      "type": "external_tracking_link",
+    },
+    {
       "config": {
         "question": "What is your answer?",
         "reply_type": "text",
@@ -239,10 +260,10 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
           "type": "custom_field",
         },
       },
-      "id": "n9",
+      "id": "n10",
       "position": {
-        "x": 1920,
-        "y": 320,
+        "x": 2160,
+        "y": 0,
       },
       "type": "data_collection",
     },
@@ -250,10 +271,10 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
       "config": {
         "text": "New message",
       },
-      "id": "n10",
+      "id": "n11",
       "position": {
-        "x": 2160,
-        "y": 0,
+        "x": 2400,
+        "y": 160,
       },
       "type": "send_sms",
     },
@@ -262,10 +283,10 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
         "html_body": "<p>Hello {{first_name}}</p>",
         "subject": "Subject",
       },
-      "id": "n11",
+      "id": "n12",
       "position": {
-        "x": 2400,
-        "y": 160,
+        "x": 2640,
+        "y": 320,
       },
       "type": "send_email",
     },
@@ -273,10 +294,10 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
       "config": {
         "text": "New message",
       },
-      "id": "n12",
+      "id": "n13",
       "position": {
-        "x": 2640,
-        "y": 320,
+        "x": 2880,
+        "y": 0,
       },
       "type": "note",
     },

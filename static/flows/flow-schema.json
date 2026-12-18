@@ -1184,6 +1184,7 @@
           "condition": "#/$defs/node_condition",
           "data_collection": "#/$defs/node_data_collection",
           "external_request": "#/$defs/node_external_request",
+          "external_tracking_link": "#/$defs/node_external_tracking_link",
           "instagram_follow": "#/$defs/node_instagram_follow",
           "note": "#/$defs/node_note",
           "randomizer": "#/$defs/node_randomizer",
@@ -1219,6 +1220,9 @@
         },
         {
           "$ref": "#/$defs/node_external_request"
+        },
+        {
+          "$ref": "#/$defs/node_external_tracking_link"
         },
         {
           "$ref": "#/$defs/node_data_collection"
@@ -1487,6 +1491,45 @@
         },
         "type": {
           "const": "external_request",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "position",
+        "config"
+      ],
+      "type": "object"
+    },
+    "node_external_tracking_link": {
+      "additionalProperties": false,
+      "description": "Registra um link de rastreamento pela integração local autorizada e salva a URL em uma variável. Não envia mensagens.",
+      "properties": {
+        "config": {
+          "additionalProperties": false,
+          "properties": {
+            "output_variable": {
+              "description": "Variável para receber a URL. Padrão: fluivo_tracked_url. Não use o nome de um campo do contato.",
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^(?!__)[A-Za-z_][A-Za-z0-9_]{0,63}$",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "type": {
+          "const": "external_tracking_link",
           "type": "string"
         }
       },
@@ -2303,6 +2346,19 @@
         "label": "Consultar outro sistema",
         "terminal": false,
         "type": "external_request"
+      },
+      {
+        "annotation": false,
+        "description": "Registra um link de rastreamento pela integração local autorizada e salva a URL em uma variável. Não envia mensagens.",
+        "dynamic_handles": [],
+        "group": "actions",
+        "handles": [
+          "default",
+          "error"
+        ],
+        "label": "Gerar link rastreado",
+        "terminal": false,
+        "type": "external_tracking_link"
       },
       {
         "annotation": false,

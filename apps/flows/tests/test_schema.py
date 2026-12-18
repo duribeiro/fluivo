@@ -28,6 +28,7 @@ SPEC_NODE_TYPES = {
     "smart_delay",
     "randomizer",
     "external_request",
+    "external_tracking_link",
     "data_collection",
     "send_sms",
     "send_email",
