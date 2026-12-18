@@ -388,7 +388,14 @@ def token_expires_at(connection: Any) -> datetime | None:
     return parsed if timezone.is_aware(parsed) else parsed.replace(tzinfo=UTC)
 
 
-def store_credentials(connection: Any, *, token: str, expires_at: datetime, user_id: str = "") -> None:
+def external_token_managed(connection: Any) -> bool:
+    """The persisted credential was supplied by an external refresher."""
+    return _credentials(connection).get("external_router_managed") is True
+
+
+def store_credentials(
+    connection: Any, *, token: str, expires_at: datetime, user_id: str = "", external_router_managed: bool = False
+) -> None:
     """Write the token and its expiry. The only place either is written.
 
     Replaces rather than merges: a reconnect issues a brand-new token, and
@@ -401,6 +408,8 @@ def store_credentials(connection: Any, *, token: str, expires_at: datetime, user
     payload: dict[str, Any] = {TOKEN_KEY: token, EXPIRES_KEY: expires_at.isoformat()}
     if user_id:
         payload[USER_ID_KEY] = user_id
+    if external_router_managed:
+        payload["external_router_managed"] = True
     connection.credentials = payload  # type: ignore[assignment]
 
 
@@ -491,6 +500,7 @@ def refresh_expiring_tokens(margin: timedelta | None = None) -> int:
     the ``.unscoped()`` is deliberate and greppable (CONTRIBUTING.md).
     """
     from apps.channels.models import ChannelConnection, ConnectionStatus
+    from apps.flows.external_handoff_policy import is_external_handoff_connection
 
     cutoff = timezone.now() + (margin if margin is not None else REFRESH_MARGIN)
     refreshed = 0
@@ -503,6 +513,10 @@ def refresh_expiring_tokens(margin: timedelta | None = None) -> int:
         .order_by("created_at")
     )
     for connection in connections:
+        # The external campaign router remains the sole credential refresher.
+        # The dedicated connection receives synchronized encrypted credentials.
+        if is_external_handoff_connection(connection) or external_token_managed(connection):
+            continue
         expires = token_expires_at(connection)
         if expires is not None and expires > cutoff:
             continue

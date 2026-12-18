@@ -27,6 +27,8 @@ Para testar interações com dados persistidos, use um banco PostgreSQL de teste
 
 Uma instalação que já possui um roteador de campanhas pode transferir uma conversa ao Fluivo após a primeira interação privada autenticada. A integração está desabilitada por padrão. Configure `EXTERNAL_HANDOFF_CONNECTION_IDS` com os UUIDs das conexões de Instagram dedicadas a esse roteador. Nessas conexões, a ingestão de eventos e as regras de exclusão e consentimento continuam ativas. O início e a retomada automática do fluxo ficam sob controle da integração externa.
 
+O roteador externo permanece responsável pela renovação do token de Instagram da conexão dedicada. Para sincronizar a credencial no banco criptografado do Fluivo, use o comando administrativo `sync_external_instagram_token` com um JSON privado pelo stdin contendo `workspace_id`, `connection_id`, `account_id`, `token` e `expires_at_ms`. A conexão precisa estar na allowlist. O comando só aceita credencial vigente e não renova nem exibe o token. Não passe o token como argumento de linha de comando e não armazene esse JSON em logs ou arquivos públicos.
+
 O roteador deve escolher uma campanha e um destinatário, guardar a propriedade exclusiva da conversa e encaminhar a interação original pelo webhook de Instagram com assinatura válida. A versão publicada do fluxo precisa ter uma entrada única após a primeira interação. O piloto de material aceita verificação de seguidor, geração de link rastreado e mensagens de texto com um botão. Uma entrega usa o botão `open_material` e as etapas `follow` e `recheck` aguardam `S`.
 
 O comando administrativo `python manage.py external_campaign_handoff` recebe JSON pelo stdin e responde JSON. As operações são:

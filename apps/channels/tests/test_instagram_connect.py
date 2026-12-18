@@ -297,6 +297,18 @@ class TestTokenRefresh:
         instagram_connection.refresh_from_db()
         assert oauth.access_token(instagram_connection) == LONG_LIVED
 
+    def test_external_router_owns_refresh_for_dedicated_connection(
+        self, instagram_connection: ChannelConnection, settings: Any
+    ) -> None:
+        oauth.store_credentials(instagram_connection, token=ACCESS_TOKEN, expires_at=timezone.now() + timedelta(days=1))
+        instagram_connection.save(update_fields=["credentials", "updated_at"])
+        settings.EXTERNAL_HANDOFF_CONNECTION_IDS = frozenset({str(instagram_connection.pk)})
+        with fake_oauth_api() as seen:
+            assert oauth.refresh_expiring_tokens() == 0
+        instagram_connection.refresh_from_db()
+        assert oauth.access_token(instagram_connection) == ACCESS_TOKEN
+        assert seen == []
+
     def test_a_healthy_token_is_left_alone(self, instagram_connection: ChannelConnection) -> None:
         with fake_oauth_api() as seen:
             assert oauth.refresh_expiring_tokens() == 0
