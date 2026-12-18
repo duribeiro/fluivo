@@ -27,6 +27,7 @@ Os valores de espaçamento estão principalmente nos componentes e nas utilidade
 
 ## Uso dos componentes
 
+- Reaproveitar primeiro os tokens, estilos, ícones, componentes, estruturas e telas já existentes. Criar um componente ou tela somente se uma necessidade comprovada não for atendida por nenhuma composição existente.
 - Uma ação primária por página ou etapa. Usar a cor da marca nos papéis previstos pelo redesign.
 - Listas usam a busca, `components/filter_popover.html`, chips de filtros e as tabelas ou linhas já existentes. Controles da mesma linha devem ter os mesmos eixos.
 - Métricas usam os cartões de resumo e painéis de tabela originais, com seletores de período no cabeçalho apropriado e números alinhados à direita.
