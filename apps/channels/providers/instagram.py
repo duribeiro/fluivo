@@ -280,6 +280,22 @@ def follows_business(connection: ChannelConnection, identity: "ContactChannelIde
     permissions, consent, credentials or a usable response are unknown, not
     evidence that the person does or does not follow the account.
     """
+    profile = _follower_profile(connection, identity, fields="is_user_follow_business")
+    return profile["is_user_follow_business"] if profile is not None else None
+
+
+def follower_profile(connection: ChannelConnection, identity: "ContactChannelIdentity") -> tuple[bool, str] | None:
+    """Read the follower relationship and current name in the same scoped call."""
+    profile = _follower_profile(connection, identity, fields="name,is_user_follow_business")
+    if profile is None:
+        return None
+    return profile["is_user_follow_business"], str(profile.get("name", ""))
+
+
+def _follower_profile(
+    connection: ChannelConnection, identity: "ContactChannelIdentity", *, fields: str
+) -> dict[str, Any] | None:
+    """Shared consent, recipient, credentials and response checks for profile reads."""
     if connection.platform != Platform.INSTAGRAM or connection.status != ConnectionStatus.ACTIVE:
         return None
     if (
@@ -305,13 +321,12 @@ def follows_business(connection: ChannelConnection, identity: "ContactChannelIde
     if not token:
         return None
     try:
-        profile = call(token, recipient_id, method="GET", params={"fields": "is_user_follow_business"})
+        profile = call(token, recipient_id, method="GET", params={"fields": fields})
     except APIError:
         return None
     if "error" in profile or ("id" in profile and str(profile["id"]) != recipient_id):
         return None
-    follows = profile.get("is_user_follow_business")
-    return follows if isinstance(follows, bool) else None
+    return profile if isinstance(profile.get("is_user_follow_business"), bool) else None
 
 
 # ---------------------------------------------------------------------------

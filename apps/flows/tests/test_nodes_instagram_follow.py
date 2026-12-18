@@ -1,6 +1,7 @@
 """The Instagram follower node checks this recipient in this account only."""
 
 from datetime import timedelta
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -12,7 +13,11 @@ from apps.channels.models import ConnectionStatus
 from apps.channels.providers import instagram
 from apps.channels.tests.instagram_support import ACCESS_TOKEN, IG_ACCOUNT_ID, IG_USER_ID
 from apps.flows.engine import start_flow, synchronous_safe
-from apps.flows.models import ExecutionStatus, StartedBy
+from apps.flows.engine.context import NodeContext
+from apps.flows.engine.graph import Graph
+from apps.flows.engine.nodes.instagram_follow import InstagramFollowNode
+from apps.flows.models import ExecutionStatus, ExternalCampaignHandoff, ExternalHandoffState, FlowExecution, StartedBy
+from apps.flows.services import published_version
 from apps.flows.tests.support import connection_for, contact_for, edge, graph, node, published_flow
 from apps.messaging.ingest import apply_opt_out, persist_events
 from apps.messaging.models import ContactChannelIdentity, Message, MessageDirection
@@ -253,3 +258,72 @@ def test_unusable_recipient_or_account_never_calls_graph(
     assert execution.current_node_id == "unknown"
     assert Message.objects.for_workspace(tenancy.workspace).count() == before
     assert not Message.objects.for_workspace(tenancy.workspace).filter(direction=MessageDirection.OUT).exists()
+
+
+@pytest.mark.django_db
+def test_verified_handoff_refreshes_profile_suffix_on_each_follower_check(
+    monkeypatch, tenancy, instagram_connection, branching_flow
+):
+    workspace = tenancy.workspace
+    contact = contact_for(workspace)
+    identity = identity_for(contact, instagram_connection)
+    version = published_version(branching_flow)
+    source = "a" * 64
+    execution = FlowExecution.objects.create(
+        flow=branching_flow,
+        flow_version=version,
+        contact=contact,
+        channel_connection=instagram_connection,
+        current_node_id="follow",
+        started_by=StartedBy.stamp(StartedBy.EXTERNAL_HANDOFF, source),
+        variables={"fluivo_first_name_suffix": ", Old"},
+    )
+    proof = Message.objects.for_workspace(workspace).get(direction=MessageDirection.IN)
+    ExternalCampaignHandoff.objects.create(
+        source_job_id=source,
+        fingerprint="b" * 64,
+        execution=execution,
+        source_message=proof,
+        state=ExternalHandoffState.PROCESSING,
+        action_id=uuid4(),
+    )
+    assert version is not None
+    ctx = NodeContext(execution, Graph(version.graph_json), "follow", "instagram_follow", {}, dict(execution.variables))
+    checks = [
+        ({"is_user_follow_business": False, "name": "  Maria Clara  "}, "cond:false", ", Maria"),
+        ({"is_user_follow_business": True, "name": "Ana-Maria"}, "cond:true", ", Ana"),
+        ({"is_user_follow_business": False, "name": "D'Ávila"}, "cond:false", ", D"),
+        ({"is_user_follow_business": True, "name": "Á" * 41}, "cond:true", ", " + "Á" * 40),
+        ({"is_user_follow_business": True, "name": "João_3"}, "cond:true", ", João"),
+        ({"is_user_follow_business": False, "name": "123"}, "cond:false", ""),
+        ({"is_user_follow_business": True, "name": "Joana"}, "cond:true", ", Joana"),
+        ({"is_user_follow_business": "true", "name": "Wrong"}, "error", ", Joana"),
+        ({"is_user_follow_business": True}, "cond:true", ""),
+        ({"is_user_follow_business": True, "name": "Wrong", "id": "999"}, "error", ""),
+    ]
+    bodies = iter(body for body, _, _ in checks)
+    calls = []
+
+    def respond(request):
+        calls.append(request)
+        return httpx.Response(200, json=next(bodies))
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        monkeypatch.setattr(instagram, "_client", lambda: client)
+        for _, handle, suffix in checks:
+            assert InstagramFollowNode().execute(ctx).handle == handle
+            assert ctx.variables["fluivo_first_name_suffix"] == suffix
+
+    assert len(calls) == len(checks)
+    for request in calls:
+        assert request.method == "GET"
+        assert request.url.path == f"/{instagram.API_VERSION}/{IG_USER_ID}"
+        assert dict(request.url.params) == {"fields": "name,is_user_follow_business"}
+        assert request.headers["Authorization"] == f"Bearer {ACCESS_TOKEN}"
+    refreshed = ContactChannelIdentity.objects.for_workspace(workspace).get(pk=identity.pk)
+    assert refreshed.window_expires_at == identity.window_expires_at
+    assert refreshed.last_inbound_at == identity.last_inbound_at
+    contact.refresh_from_db()
+    assert contact.first_name == "Ada"
+    assert Message.objects.for_workspace(workspace).count() == 1
+    assert not Message.objects.for_workspace(workspace).filter(direction=MessageDirection.OUT).exists()
