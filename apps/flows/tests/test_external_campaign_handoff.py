@@ -6,6 +6,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -680,6 +681,27 @@ def _resume_payload(pilot, proof, source):
         "source_message_id": str(proof.pk),
         "source_job_id": source,
     }
+
+
+def test_segui_requires_the_explicit_published_button_alias(pilot):
+    _, event = _s_event(pilot, "legacy-segui", text="SEGUI")
+    doc = published_version(pilot[2]).graph_json
+    execution = SimpleNamespace(
+        current_node_id="follow",
+        wait_config={
+            "type": handoff.WAIT_BUTTONS,
+            "node_id": "follow",
+            "token": "a" * 32,
+            "handles": {"S": "btn:S"},
+            "labels": {},
+            "aliases": {"segui": "S"},
+        },
+    )
+    with pytest.raises(handoff.HandoffRejectedError):
+        handoff._expected_s(execution, Graph(doc), event)
+    follow = next(node for node in doc["nodes"] if node["id"] == "follow")
+    follow["config"]["buttons"][0]["aliases"].append("SEGUI")
+    assert handoff._expected_s(execution, Graph(doc), event)[2] == "btn:S"
 
 
 def _arm_resume(pilot, payload):

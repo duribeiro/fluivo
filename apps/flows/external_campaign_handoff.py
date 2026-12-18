@@ -640,6 +640,10 @@ def _expected_s(execution: FlowExecution, graph: Graph, event: NormalizedEvent) 
     # explicit quote set. The generic editor matcher is broader by design.
     text = event.payload.text.strip().strip("“”\"'").strip().casefold()
     legacy_s = text in ("já estou seguindo", "ja estou seguindo")
+    # Some imported campaigns use an explicit one-word reply instead of the
+    # label. Accept it only when the precise published S button declares it.
+    if text == "segui" and isinstance(button[0].get("aliases"), list):
+        legacy_s = any(isinstance(alias, str) and alias.strip().casefold() == text for alias in button[0]["aliases"])
     if event.type == EventType.POSTBACK:
         if (
             event.payload.button_id != "S"
