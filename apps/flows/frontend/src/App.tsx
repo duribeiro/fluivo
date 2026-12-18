@@ -157,7 +157,7 @@ function Shell() {
     return (
       <div className="h-full flex items-center justify-center p-8">
         <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-          Loading the flow builder…
+          Carregando o editor de fluxos…
         </p>
       </div>
     );

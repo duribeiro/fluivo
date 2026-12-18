@@ -306,6 +306,7 @@ export function Canvas() {
             can pan, quiet enough that the cards are what you see. */}
         <Background variant={BackgroundVariant.Dots} gap={18} size={1.4} />
         <MiniMap<CardNode>
+          ariaLabel="Minimapa do fluxo"
           pannable
           zoomable
           nodeColor={minimapColor}
