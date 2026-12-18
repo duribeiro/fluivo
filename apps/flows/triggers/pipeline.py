@@ -76,7 +76,12 @@ ROUTING_PROCESSOR = "routing"
 #: status ladder with it, and there is no contact-authored content to react to.
 #: A deletion is the same shape of thing — persistence redacted the row, and
 #: "they unsent a message" is not something a trigger should be able to fire on.
-ROUTABLE_EVENTS = frozenset(EventType) - {EventType.DELIVERY_STATUS, EventType.MESSAGE_DELETED}
+#: A reaction is logged activity and does not open a window or start a flow.
+ROUTABLE_EVENTS = frozenset(EventType) - {
+    EventType.DELIVERY_STATUS,
+    EventType.MESSAGE_DELETED,
+    EventType.MESSAGE_REACTION,
+}
 
 
 def register_routing() -> None:

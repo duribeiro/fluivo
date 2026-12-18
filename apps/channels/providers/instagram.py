@@ -954,7 +954,11 @@ def _messaging_events(
     item: dict[str, Any],
     entry: dict[str, Any],
 ) -> list[NormalizedEvent]:
-    """One ``messaging`` item: a DM, a postback, a referral or a deletion."""
+    """One ``messaging`` item: contact content or passive message activity."""
+    for activity in ("read", "reaction"):
+        if activity in item:
+            return _passive_message_event(connection, item, activity)
+
     if meta_common.is_echo(item):
         # A copy of something we sent, or a DM the account sent from the phone.
         # Ingesting one files our own outbound text as the contact's inbound
@@ -1071,7 +1075,7 @@ def _message_events(
         ]
 
     if not text and not attachments:
-        # A reaction, a read receipt shape we do not carry, an unshared media.
+        # An unshared media or another empty message shape.
         # Nothing a contact said, so nothing to file.
         return []
 
@@ -1189,6 +1193,75 @@ def _follow_event(
     ]
 
 
+def _passive_message_event(connection: ChannelConnection, item: dict[str, Any], activity: str) -> list[NormalizedEvent]:
+    """Normalize a read or reaction in either Meta delivery wrapper.
+
+    These are observations of a message, with no consent to send. The existing
+    receipt processor updates an outbound message's read status; reactions are
+    kept in the raw event log and skipped by persistence and flow routing.
+    """
+    message = item.get("message")
+    if (
+        item.get("is_self")
+        or item.get("is_echo")
+        or meta_common.is_echo(item)
+        or (isinstance(message, dict) and (message.get("is_self") or message.get("is_self_reply")))
+    ):
+        return []
+    sender, recipient = item.get("sender"), item.get("recipient")
+    sender_id = _platform_id(sender.get("id")) if isinstance(sender, dict) else ""
+    recipient_id = _platform_id(recipient.get("id")) if isinstance(recipient, dict) else ""
+    if not sender_id or not recipient_id or sender_id == recipient_id or recipient_id != connection.external_id:
+        return []
+
+    details = item.get(activity)
+    if not isinstance(details, dict):
+        return []
+    raw_mid = details.get("mid")
+    mid = _platform_id(raw_mid) if isinstance(raw_mid, str) else ""
+    timestamp = item.get("timestamp")
+    if not mid or type(timestamp) is not int or timestamp < 0:
+        return []
+    try:
+        when = datetime.fromtimestamp(timestamp / 1000, UTC)
+    except (OverflowError, OSError, ValueError):
+        return []
+
+    extra: dict[str, Any] = {PROVIDER_MESSAGE_ID_KEY: mid}
+    key: list[str | int]
+    if activity == "read":
+        event_type = EventType.DELIVERY_STATUS
+        extra["status"] = "read"
+        # One read observation per contact and outbound message. A copy in
+        # ``changes`` and one in ``messaging`` share the same id.
+        key = [sender_id, recipient_id, mid]
+    else:
+        action = _text(details.get("action"), MAX_EXTRA_CHARS)
+        if action not in ("react", "unreact"):
+            return []
+        event_type = EventType.MESSAGE_REACTION
+        extra.update(
+            action=action,
+            reaction=_text(details.get("reaction"), MAX_EXTRA_CHARS),
+            emoji=_text(details.get("emoji"), MAX_EXTRA_CHARS),
+        )
+        # Reactions can be added, removed and re-added. Unlike a read receipt,
+        # each distinct action and occurrence must retain its own event id.
+        key = [sender_id, recipient_id, mid, timestamp, extra["action"], extra["reaction"], extra["emoji"]]
+
+    return [
+        NormalizedEvent(
+            type=event_type,
+            connection=connection,
+            platform_user_id=sender_id,
+            provider_event_id=channels_ingest.synthetic_event_id(key, prefix=f"ig:{activity}:"),
+            timestamp=when,
+            payload=EventPayload(extra=extra),
+            raw=item,
+        )
+    ]
+
+
 def _change_events(
     connection: ChannelConnection,
     change: dict[str, Any],
@@ -1199,6 +1272,10 @@ def _change_events(
     value = change.get("value")
     if not isinstance(value, dict):
         return []
+    if field == "messaging_seen":
+        return _passive_message_event(connection, value, "read")
+    if field == "message_reactions":
+        return _passive_message_event(connection, value, "reaction")
     when = _moment(entry.get("time"), milliseconds=False)
     if field == "comments":
         return _comment_event(connection, change, value, account_id, when)

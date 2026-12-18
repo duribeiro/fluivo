@@ -55,12 +55,12 @@ __all__ = [
 
 
 class EventType(StrEnum):
-    """SPEC §7.2's event types, plus one the spec's own §6.3 forces.
+    """SPEC §7.2's event types, plus deletion and reaction activity.
 
     A ``StrEnum`` so ``event.type == "message"`` reads true and the value
     serialises into the event log without a conversion step.
 
-    ``MESSAGE_DELETED`` is the addition, and it is deliberate rather than
+    ``MESSAGE_DELETED`` is an addition, and it is deliberate rather than
     incidental. SPEC §7.2 lists nine types; SPEC §6.3 separately requires
     Instagram's ``message_deletions`` webhook field to be handled ("redact
     message body, keep row with status deleted") and §19 repeats it, so the
@@ -83,6 +83,8 @@ class EventType(StrEnum):
     DELIVERY_STATUS = "delivery_status"
     #: The platform says a message it delivered no longer exists. SPEC §6.3.
     MESSAGE_DELETED = "message_deleted"
+    #: A contact added or removed a reaction. Evidence of activity only.
+    MESSAGE_REACTION = "message_reaction"
     OPT_OUT = "opt_out"
 
 
