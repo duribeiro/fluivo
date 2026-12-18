@@ -564,6 +564,8 @@ SOURCE_CODE_URL = env.str("SOURCE_CODE_URL", default="https://github.com/duribei
 EXTERNAL_TRACKED_URL_PREFIXES = env.list("EXTERNAL_TRACKED_URL_PREFIXES", default=[])
 # Optional deployment-owned local bridge. Flow authors never select its path.
 EXTERNAL_CAMPAIGN_TRACKING_SOCKET = env.str("EXTERNAL_CAMPAIGN_TRACKING_SOCKET", default="")
+EXTERNAL_CAMPAIGN_REPORT_PATH = env.str("EXTERNAL_CAMPAIGN_REPORT_PATH", default="")
+EXTERNAL_CAMPAIGN_REPORT_WORKSPACE_ID = env.str("EXTERNAL_CAMPAIGN_REPORT_WORKSPACE_ID", default="")
 # Dedicated Instagram connections whose inbound events are persisted but whose
 # automation entry points are controlled exclusively by the privileged handoff.
 try:

@@ -6,6 +6,7 @@ own workspace id paired with the victim's flow id, where
 ``get_scoped_object_or_404`` is the only thing in the way.
 """
 
+import json
 from datetime import timedelta
 from typing import Any
 
@@ -63,6 +64,64 @@ class TestOverview:
 
         assert "Rival funnel" not in response.content.decode()
 
+    def test_external_funnel_is_read_only_and_scoped_to_the_configured_workspace(
+        self, tenancy: Any, other_tenancy: Any, client_for: Any, settings, tmp_path
+    ) -> None:
+        path = tmp_path / "report.json"
+        path.write_text(
+            json.dumps(
+                {
+                    "metricas": {
+                        "funil_dm": {
+                            "atualizado_em": "2026-12-18T18:26:00-03:00",
+                            "janelas": {
+                                "ultimos_30_dias": {
+                                    "campanhas": [
+                                        {
+                                            "canal": "Instagram",
+                                            "nome": "Guia sintético",
+                                            "etapas": {"pedidos": 123, "interacao": None, "compra": 0},
+                                            "medicao_direct": {"leituras_observadas": 42},
+                                            "coorte_vinculada": False,
+                                            "unrelated_field": "PRIVATE_FIELD",
+                                        },
+                                        {"canal": "Facebook", "nome": "Excluded Facebook campaign"},
+                                    ],
+                                }
+                            },
+                        }
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        settings.EXTERNAL_CAMPAIGN_REPORT_PATH = str(path)
+        settings.EXTERNAL_CAMPAIGN_REPORT_WORKSPACE_ID = str(tenancy.workspace.pk)
+        original = path.read_bytes()
+        response = client_for(tenancy.owner).get(overview_url(tenancy))
+        report = response.context["instagram_funnel"]
+        assert report["available"]
+        assert report["rows"][0]["stages"]["pedidos"] == 123
+        assert report["rows"][0]["stages"]["interacao"] is None
+        assert report["rows"][0]["stages"]["compra"] == 0
+        assert report["rows"][0]["observations"]["leituras_observadas"] == 42
+        body = response.content.decode()
+        assert "Funil de Instagram" in body and "Guia sintético" in body
+        assert "PRIVATE_FIELD" not in body and "Excluded Facebook campaign" not in body
+        assert path.read_bytes() == original
+        other = client_for(other_tenancy.owner).get(overview_url(other_tenancy))
+        assert "Guia sintético" not in other.content.decode()
+        assert other.context["instagram_funnel"] is None
+
+    def test_unreadable_external_funnel_does_not_break_the_analytics_page(
+        self, tenancy, client_for, settings, tmp_path
+    ):
+        settings.EXTERNAL_CAMPAIGN_REPORT_PATH = str(tmp_path / "missing.json")
+        settings.EXTERNAL_CAMPAIGN_REPORT_WORKSPACE_ID = str(tenancy.workspace.pk)
+        response = client_for(tenancy.owner).get(overview_url(tenancy))
+        assert response.status_code == 200
+        assert not response.context["instagram_funnel"]["available"]
+
 
 class TestFlowDetail:
     def test_it_renders_totals_the_trend_and_the_node_table(self, tenancy: Any, client_for: Any, flow: Any) -> None:
@@ -74,7 +133,7 @@ class TestFlowDetail:
         assert response.status_code == 200
         assert ENTRY_NODE in body
         # CTR beside the click count: 2 of 10.
-        assert "20.0%" in body
+        assert "20,0%" in body
 
     def test_the_trend_is_zero_filled_across_the_whole_range(self, tenancy: Any, client_for: Any, flow: Any) -> None:
         """A chart drawn from only the days that have rows draws a line between

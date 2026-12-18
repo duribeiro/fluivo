@@ -32,6 +32,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.analytics import selectors
+from apps.analytics.external_campaign_report import instagram_funnel
 from apps.analytics.models import TrackingSettings
 from apps.common.shortcuts import get_scoped_object_or_404
 from apps.flows.models import Flow
@@ -96,6 +97,7 @@ def overview(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
             "totals": totals,
             "click_rate": _rate(totals["clicked"], totals["sent"]),
             "connections": selectors.connection_deliverability(request.workspace, window=window),
+            "instagram_funnel": instagram_funnel(request.workspace.pk, request.GET.get("dm_period", "")),
         },
     )
 
