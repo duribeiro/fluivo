@@ -49,7 +49,7 @@ def readiness_warnings(flow: Any, *, connected: set[str]) -> list[Issue]:
         return [
             Issue(
                 code="flow_has_no_trigger",
-                message="Nothing starts this flow yet, so it will not run. Add a trigger.",
+                message="Este fluxo ainda não tem um gatilho e não será executado. Adicione um gatilho.",
                 stage="graph",
             )
         ]
@@ -59,7 +59,7 @@ def readiness_warnings(flow: Any, *, connected: set[str]) -> list[Issue]:
         return [
             Issue(
                 code="flow_triggers_all_disabled",
-                message="Every trigger is switched off, so this flow will not start. Turn one on.",
+                message="Todos os gatilhos estão desativados. O fluxo só será iniciado quando um deles estiver ativo.",
                 stage="graph",
             )
         ]
@@ -84,17 +84,17 @@ def readiness_warnings(flow: Any, *, connected: set[str]) -> list[Issue]:
         return []
 
     names = [_label(platform) for platform in missing]
-    joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + f" or {names[-1]}"
+    joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + f" ou {names[-1]}"
     # Naming the platforms once. Saying them at both ends read "starts from
     # Instagram or Facebook Messenger, and no Instagram or Facebook Messenger
     # account is connected" — true, and nobody finishes reading it.
-    tail = "and it is not connected" if len(names) == 1 else "and none of those is connected"
+    tail = "e esse canal não está conectado" if len(names) == 1 else "e nenhum desses canais está conectado"
     return [
         Issue(
             code="flow_platform_not_connected",
             message=(
-                f"Nothing can reach this flow: it starts on {joined}, {tail}. "
-                f"Connect an account under Settings, then Channels."
+                f"Este fluxo começa no canal {joined}, {tail}. "
+                "Conecte uma conta em Configurações, na seção Canais."
             ),
             stage="graph",
         )
