@@ -1,0 +1,38 @@
+# Design system do Fluivo
+
+Referências que governam a interface (herdadas do BrightBean Chat):
+- [Handoff do redesign](HANDOFF.md) e [protótipo navegável](brightbean-redesign.html).
+- [CSS e tokens em uso](../../apps/theme/static_src/src/styles.css).
+- [Catálogo de componentes](../../templates/ui_demo.html), disponível em `/ui/` na instância.
+- Base de comparação do fork: `7bf959b30cc7f345f84d2be59e68a0a05c327e4f`.
+
+## Tokens e medidas
+
+| Uso | Regra existente |
+| --- | --- |
+| Títulos de página | `--font-display` (Georgia), `--fs-display` (28 px), peso 700 |
+| Subtítulos de seção | `--fs-title` (17 px) |
+| Texto e controles | `--font-body` (system-ui); `--fs-body-lg` (15 px), `--fs-body` (13 px) |
+| Metadados e etiquetas | `--fs-sm` (12 px), `--fs-xs` (11 px), `--fs-2xs` (10 px) |
+| Cor | `--primary` (azul da marca), superfícies `--surface-*`, texto `--text-*`, bordas `--border-*`; tokens semânticos de estado |
+| Raios | `--radius-sm` 4, `--radius-md` 6, `--radius-lg` 8, `--radius-control` 10, `--radius-xl` 12, `--radius-tile` 14, `--radius-2xl` 16 px |
+| Cabeçalho | `.page-header`, gap 16/24 px, margem inferior 24 px; título e ações; lede com margem superior 6 px quando necessária |
+| Listagens | largura máxima 1060 px; `.list-toolbar` alinhada ao centro, gap 8 px; busca e filtro com 36 px de altura e raio 10 px |
+| Abas | `.tabs`, 44 px de altura, sublinhado de 2 px na aba ativa |
+| Resumo | `.summary-cards` gap 12 px; `.summary-card` padding 14/16 px, número e rótulo, raio 14 px |
+| Métricas | `.an-panel` com borda e raio 8 px, padding e margem superior 16 px; cabeçalho `.an-panel-head`, gap 8 px e margem inferior 12 px; `.an-table` 13 px, cabeçalho 11 px |
+| Navegação | barra lateral 240 px aberta, 60 px recolhida; estado ativo em tinta neutra |
+
+Os valores de espaçamento estão principalmente nos componentes e nas utilidades existentes; não há uma escala independente de tokens de espaçamento do produto. Reutilizar as classes compartilhadas.
+
+## Uso dos componentes
+
+- Uma ação primária por página ou etapa. Usar a cor da marca nos papéis previstos pelo redesign.
+- Listas usam a busca, `components/filter_popover.html`, chips de filtros e as tabelas ou linhas já existentes. Controles da mesma linha devem ter os mesmos eixos.
+- Métricas usam os cartões de resumo e painéis de tabela originais, com seletores de período no cabeçalho apropriado e números alinhados à direita.
+- Texto de apoio só quando a ação ou o estado precisa de esclarecimento. Usar os locais previstos pelo componente: lede de página, dica de campo, estado vazio, mensagem de erro ou tooltip. Evitar parágrafos que repitam os títulos, colunas e rótulos. Estados sem medição continuam distintos de zero.
+- Telas novas devem seguir os padrões do catálogo e do protótipo. Conferir a renderização em largura normal e estreita antes de publicar.
+
+## Origem das telas
+
+Fluxos, Sequências, Modelos, Envios em massa (Broadcasts), Contatos (CRM) e Métricas (Insights) já existiam na base. O relatório de funis do Instagram e os recursos específicos da migração foram acrescentados no Fluivo. A estrutura das telas existentes continua sendo a referência.

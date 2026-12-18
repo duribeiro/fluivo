@@ -11,7 +11,7 @@ rule an unchanged poll would swap an empty body over the counters and blank
 them.
 {% endcomment %}
 
-{% block title %}{{ broadcast.name }} · Disparos · Fluivo{% endblock %}
+{% block title %}{{ broadcast.name }} · Envios em massa · Fluivo{% endblock %}
 
 {% block page_header %}
 <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
@@ -29,7 +29,7 @@ them.
         </p>
     </div>
     <div class="flex items-center gap-2">
-        <a class="btn-outline btn-inline" href="{% url 'broadcasts:list' workspace_id=request.workspace.id %}">Todos os disparos</a>
+        <a class="btn-outline btn-inline" href="{% url 'broadcasts:list' workspace_id=request.workspace.id %}">Todos os envios</a>
         <form hx-post="{% url 'broadcasts:duplicate' workspace_id=request.workspace.id broadcast_id=broadcast.id %}" hx-swap="none">
             {% csrf_token %}
             <button type="submit" class="btn-outline btn-inline">Duplicar</button>

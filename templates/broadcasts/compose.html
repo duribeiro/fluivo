@@ -14,7 +14,7 @@ page in the product that needs a date picker, and styles.css has themed
 flatpickr since L1-B in anticipation.
 {% endcomment %}
 
-{% block title %}{{ broadcast.name }} · Disparos · Fluivo{% endblock %}
+{% block title %}{{ broadcast.name }} · Envios em massa · Fluivo{% endblock %}
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'js/vendor/flatpickr.min.css' %}">
@@ -32,7 +32,7 @@ flatpickr since L1-B in anticipation.
 <div class="editor-bar mb-5">
     <a class="editor-bar-back" href="{% url 'broadcasts:list' workspace_id=request.workspace.id %}">
         <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-        Disparos
+        Envios em massa
     </a>
     <span class="editor-bar-sep" aria-hidden="true">/</span>
     <h1 class="editor-bar-title">{{ broadcast.name }}</h1>

@@ -29,67 +29,6 @@ running", and a page of zeroes answers neither.
 
 {% block content %}
 <div class="max-w-[1060px] w-full">
-{% if instagram_funnel %}
-<div class="an-panel" style="margin-top: 0;">
-    <div class="an-panel-head">
-        <span class="an-panel-title">Funil de Instagram</span>
-        <span class="an-range" role="group" aria-label="Período do funil de Instagram">
-            {% for key, label in instagram_funnel.periods %}
-            <a class="an-range-option{% if key == instagram_funnel.period %} an-range-current{% endif %}"
-               href="?days={{ days }}&amp;dm_period={{ key }}"
-               {% if key == instagram_funnel.period %}aria-current="true"{% endif %}>{{ label }}</a>
-            {% endfor %}
-        </span>
-    </div>
-    {% if instagram_funnel.available %}
-    <p class="an-hint">
-        Histórico consolidado{% if instagram_funnel.updated_at %} · atualizado em {{ instagram_funnel.updated_at|date:"d/m/Y H:i" }}{% endif %}
-        {% if instagram_funnel.start and instagram_funnel.end %}
-        · {{ instagram_funnel.start|date:"d/m/Y" }} a {{ instagram_funnel.end|date:"d/m/Y" }}
-        {% endif %}
-    </p>
-    {% if instagram_funnel.rows %}
-    <div style="overflow-x: auto;">
-        <table class="an-table">
-            <thead><tr>
-                <th scope="col">Campanha</th>
-                <th scope="col" class="an-num">Pedidos</th>
-                <th scope="col" class="an-num">Envios aceitos</th>
-                <th scope="col" class="an-num">Leituras</th>
-                <th scope="col" class="an-num">Interações</th>
-                <th scope="col" class="an-num">Links enviados</th>
-                <th scope="col" class="an-num">Acessos vinculados</th>
-                <th scope="col" class="an-num">Checkouts</th>
-                <th scope="col" class="an-num">Compras</th>
-                <th scope="col" class="an-num">Recusas</th>
-            </tr></thead>
-            <tbody>
-                {% for row in instagram_funnel.rows %}
-                <tr>
-                    <td>{{ row.name }}{% if not row.cohort_linked %}<br><span class="an-muted">Coorte sem vínculo confirmado</span>{% endif %}</td>
-                    <td class="an-num">{{ row.stages.pedidos|default_if_none:"—" }}</td>
-                    <td class="an-num">{{ row.stages.envio_aceito|default_if_none:"—" }}</td>
-                    <td class="an-num">{{ row.observations.leituras_observadas|default_if_none:"—" }}</td>
-                    <td class="an-num">{{ row.stages.interacao|default_if_none:"—" }}</td>
-                    <td class="an-num">{{ row.stages.link_enviado|default_if_none:"—" }}</td>
-                    <td class="an-num">{{ row.stages.pagina_vinculada|default_if_none:"—" }}</td>
-                    <td class="an-num">{{ row.stages.checkout|default_if_none:"—" }}</td>
-                    <td class="an-num">{{ row.stages.compra|default_if_none:"—" }}</td>
-                    <td class="an-num">{{ row.observations.recusas_explicitas_observadas|default_if_none:"—" }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    <p class="an-hint">— indica que a métrica ainda não possui medição disponível.</p>
-    {% else %}
-    <p class="an-hint">Nenhuma campanha de Instagram registrada no período.</p>
-    {% endif %}
-    {% else %}
-    <p class="an-hint">O relatório histórico está temporariamente indisponível.</p>
-    {% endif %}
-</div>
-{% endif %}
 {% comment %}
   The range's totals first, as number-and-word cards (HANDOFF §4, Analytics):
   the four answers a reader came for, before the tables that break them down.
@@ -186,5 +125,65 @@ running", and a page of zeroes answers neither.
     <p class="an-hint">Nenhuma mensagem foi enviada por este espaço de trabalho no período.</p>
     {% endif %}
 </div>
+
+{% if instagram_funnel %}
+<div class="an-panel">
+    <div class="an-panel-head">
+        <span class="an-panel-title">Funil de Instagram</span>
+        <div class="flex flex-wrap items-center gap-2">
+            {% if instagram_funnel.updated_at %}
+            <time class="an-hint" datetime="{{ instagram_funnel.updated_at|date:'c' }}" title="Atualização do relatório">{{ instagram_funnel.updated_at|date:"d/m H:i" }}</time>
+            {% endif %}
+            <span class="an-range" role="group" aria-label="Período do funil de Instagram">
+                {% for key, label in instagram_funnel.periods %}
+                <a class="an-range-option{% if key == instagram_funnel.period %} an-range-current{% endif %}"
+                   href="?days={{ days }}&amp;dm_period={{ key }}"
+                   {% if key == instagram_funnel.period %}aria-current="true"{% endif %}>{{ label }}</a>
+                {% endfor %}
+            </span>
+        </div>
+    </div>
+    {% if instagram_funnel.available %}
+    {% if instagram_funnel.rows %}
+    <div style="overflow-x: auto;">
+        <table class="an-table">
+            <thead><tr>
+                <th scope="col">Campanha</th>
+                <th scope="col" class="an-num">Pedidos</th>
+                <th scope="col" class="an-num">Envios aceitos</th>
+                <th scope="col" class="an-num">Leituras</th>
+                <th scope="col" class="an-num">Interações</th>
+                <th scope="col" class="an-num">Links enviados</th>
+                <th scope="col" class="an-num">Acessos vinculados</th>
+                <th scope="col" class="an-num">Checkouts</th>
+                <th scope="col" class="an-num">Compras</th>
+                <th scope="col" class="an-num">Recusas</th>
+            </tr></thead>
+            <tbody>
+                {% for row in instagram_funnel.rows %}
+                <tr>
+                    <td{% if not row.cohort_linked %} title="Vínculo entre etapas não confirmado"{% endif %}>{{ row.name }}</td>
+                    <td class="an-num">{{ row.stages.pedidos|default_if_none:"—" }}</td>
+                    <td class="an-num">{{ row.stages.envio_aceito|default_if_none:"—" }}</td>
+                    <td class="an-num">{{ row.observations.leituras_observadas|default_if_none:"—" }}</td>
+                    <td class="an-num">{{ row.stages.interacao|default_if_none:"—" }}</td>
+                    <td class="an-num">{{ row.stages.link_enviado|default_if_none:"—" }}</td>
+                    <td class="an-num">{{ row.stages.pagina_vinculada|default_if_none:"—" }}</td>
+                    <td class="an-num">{{ row.stages.checkout|default_if_none:"—" }}</td>
+                    <td class="an-num">{{ row.stages.compra|default_if_none:"—" }}</td>
+                    <td class="an-num">{{ row.observations.recusas_explicitas_observadas|default_if_none:"—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="an-hint">Nenhuma campanha no período.</p>
+    {% endif %}
+    {% else %}
+    <p class="an-hint">Relatório indisponível.</p>
+    {% endif %}
+</div>
+{% endif %}
 </div>
 {% endblock %}

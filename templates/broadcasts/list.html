@@ -12,12 +12,12 @@ messaging window, not the selector (SPEC §13.2). There is no platform name in
 this file.
 {% endcomment %}
 
-{% block title %}Disparos · Fluivo{% endblock %}
+{% block title %}Envios em massa · Fluivo{% endblock %}
 
 {% block page_header %}
 <div class="page-header max-w-[1060px]">
     <div class="page-header-text">
-        <h1 class="page-title">Disparos</h1>
+        <h1 class="page-title">Envios em massa</h1>
         <p class="page-lede">
             Uma mensagem para vários contatos, com verificação de conformidade antes do envio.
         </p>
@@ -25,7 +25,7 @@ this file.
     {% if connections %}
     <div class="page-header-actions">
         <button type="button" class="btn-pill-primary" @click="$modal('new-broadcast')">
-            {% include "partials/_nav_icon.html" with name="plus" icon_size=16 %} Novo disparo
+            {% include "partials/_nav_icon.html" with name="plus" icon_size=16 %} Novo envio
         </button>
     </div>
     {% endif %}
@@ -37,11 +37,11 @@ this file.
   stays open with what was typed.
 {% endcomment %}
 {% if connections %}
-{% modal "new-broadcast" title="Novo disparo" %}
+{% modal "new-broadcast" title="Novo envio" %}
 <form hx-post="{% url 'broadcasts:create' workspace_id=request.workspace.id %}" hx-swap="none">
     <div class="bb-modal-body">
         <div class="field">
-            <label class="field-label" for="new-broadcast-name">Qual é o nome do disparo?</label>
+            <label class="field-label" for="new-broadcast-name">Qual é o nome do envio?</label>
             <input class="form-input-styled" id="new-broadcast-name" type="text" name="name" maxlength="200" required autofocus placeholder="Anúncio de promoção">
         </div>
         <div class="field">
@@ -55,7 +55,7 @@ this file.
     </div>
     <div class="bb-modal-actions">
         <button type="button" class="btn-pill-secondary" @click="close()">Cancelar</button>
-        <button type="submit" class="btn-pill-primary">Criar disparo</button>
+        <button type="submit" class="btn-pill-primary">Criar envio</button>
     </div>
 </form>
 {% endmodal %}
@@ -65,7 +65,7 @@ this file.
 {% block content %}
 {% if not connections %}
 <div class="alert-info mb-4">
-    Nenhum canal deste espaço de trabalho permite disparos. Conecte um primeiro nas
+    Nenhum canal deste espaço de trabalho permite envios em massa. Conecte um primeiro nas
     <a href="{% url 'channels:list' workspace_id=request.workspace.id %}">configurações de canais</a> .
 </div>
 {% endif %}
@@ -87,8 +87,8 @@ this file.
           @submit.prevent>
         <label class="search-field w-full sm:w-64">
             {% include "partials/_nav_icon.html" with name="search" icon_size=16 %}
-            <input id="broadcast-q" type="search" name="q" x-model="q" placeholder="Buscar disparos"
-                   class="search-input" aria-label="Buscar disparos">
+            <input id="broadcast-q" type="search" name="q" x-model="q" placeholder="Buscar envios"
+                   class="search-input" aria-label="Buscar envios">
         </label>
         {% filter_popover groups=filter_groups onchange="reload()" target="#broadcast-rows" count=broadcasts|length noun="envio" %}
     </form>

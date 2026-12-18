@@ -2532,6 +2532,8 @@ span.flatpickr-weekday {
   display: inline-flex;
   align-items: center;
   min-width: 0;
+  /* The search label wraps its input, so it needs no form-label spacing. */
+  margin-bottom: 0;
 }
 .search-field > svg {
   position: absolute;

@@ -22,9 +22,9 @@ no receipt path of its own.
         {% if broadcast.is_live %}
         <form hx-post="{% url 'broadcasts:cancel' workspace_id=request.workspace.id broadcast_id=broadcast.id %}"
               hx-swap="none"
-              hx-confirm="Cancelar este disparo? As mensagens já enviadas não podem ser recuperadas.">
+              hx-confirm="Cancelar este envio? As mensagens já enviadas não podem ser recuperadas.">
             {% csrf_token %}
-            <button type="submit" class="btn-outline btn-inline btn-danger-soft">Cancelar disparo</button>
+            <button type="submit" class="btn-outline btn-inline btn-danger-soft">Cancelar envio</button>
         </form>
         {% endif %}
     </div>
@@ -36,14 +36,14 @@ no receipt path of its own.
       value until the denominator is real, and says what it is doing instead.
     {% endcomment %}
     {% if expanding %}
-    <div class="bc-bar" role="progressbar" aria-label="Progresso do disparo" aria-valuetext="Calculando o público">
+    <div class="bc-bar" role="progressbar" aria-label="Progresso do envio" aria-valuetext="Calculando o público">
         <div class="bc-bar-fill bc-bar-indeterminate"></div>
     </div>
     <p class="bc-hint mt-1">Calculando o público…</p>
     {% else %}
     <div class="bc-bar" role="progressbar"
          aria-valuenow="{{ counters.percent }}" aria-valuemin="0" aria-valuemax="100"
-         aria-label="Progresso do disparo">
+         aria-label="Progresso do envio">
         <div class="bc-bar-fill" style="width: {{ counters.percent|unlocalize }}%"></div>
     </div>
     {% endif %}

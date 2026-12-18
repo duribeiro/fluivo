@@ -55,6 +55,6 @@ step, rather than sent.
 
     <div class="wizard-actions">
         {% include "broadcasts/_step_back.html" %}
-        <button type="submit" class="btn-pill-primary" {% if not ready %}disabled{% endif %}>{% if broadcast.scheduled_at %}Agendar disparo{% else %}Enviar disparo{% endif %}</button>
+        <button type="submit" class="btn-pill-primary" {% if not ready %}disabled{% endif %}>{% if broadcast.scheduled_at %}Agendar envio{% else %}Enviar agora{% endif %}</button>
     </div>
 </form>

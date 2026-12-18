@@ -25,7 +25,7 @@ page is where the live figures are computed, and it writes them back here.
 <table class="data-table">
     <thead>
         <tr>
-            <th scope="col">Disparo</th>
+            <th scope="col">Envio</th>
             <th scope="col">Status</th>
             <th scope="col">Entrega</th>
             <th scope="col" class="is-num">Público</th>
@@ -78,9 +78,9 @@ page is where the live figures are computed, and it writes them back here.
 </div>
 </div>
 {% elif q or filters.status or filters.channel %}
-{% include "components/empty_state.html" with icon="search" title="Nenhum disparo corresponde" body="Tente outra palavra ou limpe os filtros." action_label="Limpar filtros" action_click="clearFilters()" %}
+{% include "components/empty_state.html" with icon="search" title="Nenhum envio corresponde" body="Tente outra palavra ou limpe os filtros." action_label="Limpar filtros" action_click="clearFilters()" %}
 {% else %}
-{% include "components/empty_state.html" with icon="broadcasts" title="Nenhum disparo" body="Envie uma mensagem a vários contatos. Comece em Novo disparo." %}
+{% include "components/empty_state.html" with icon="broadcasts" title="Nenhum envio" body="Envie uma mensagem a vários contatos. Comece em Novo envio." %}
 {% endif %}
 
 {% if truncated %}

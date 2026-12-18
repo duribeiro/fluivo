@@ -13,7 +13,7 @@ notice the later steps show, which arrives as composer.window_notice.
       hx-swap="innerHTML">
     {% csrf_token %}
     <h2 class="wizard-title">Escolher um canal</h2>
-    <p class="wizard-lede">Apenas canais de plataformas que permitem disparos são exibidos.</p>
+    <p class="wizard-lede">Apenas canais de plataformas que permitem envios em massa são exibidos.</p>
 
     <fieldset class="option-cards">
         <legend class="sr-only">Canal</legend>
@@ -29,7 +29,7 @@ notice the later steps show, which arrives as composer.window_notice.
             <span class="option-card-radio" aria-hidden="true"></span>
         </label>
         {% empty %}
-        {% include "components/empty_state.html" with icon="channels" title="Nenhum canal permite disparos" body="Conecte um canal de uma plataforma que permita disparos e volte aqui." %}
+        {% include "components/empty_state.html" with icon="channels" title="Nenhum canal permite envios em massa" body="Conecte um canal de uma plataforma que permita envios em massa e volte aqui." %}
         {% endfor %}
     </fieldset>
 
