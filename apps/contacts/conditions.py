@@ -231,12 +231,12 @@ OPS_BY_SOURCE: dict[str, tuple[str, ...]] = {
 SOURCE_NAMES: tuple[str, ...] = ("tag", "custom_field", "system_field", "segment", "sequence", "window")
 
 SOURCE_LABELS: dict[str, str] = {
-    "tag": "Tag",
-    "custom_field": "Custom field",
-    "system_field": "Contact field",
-    "segment": "Segment",
-    "sequence": "Sequence",
-    "window": "Messaging window",
+    "tag": "Etiqueta",
+    "custom_field": "Campo personalizado",
+    "system_field": "Campo do contato",
+    "segment": "Segmento",
+    "sequence": "Sequência",
+    "window": "Janela de mensagens",
 }
 
 #: Operators that take no ``value`` at all — the rule's ``key`` carries the whole
@@ -556,7 +556,7 @@ def _rule_variant(source: str, ops: Iterable[str], *, takes_value: bool) -> dict
         required.append("value")
     return {
         "type": "object",
-        "title": declaration.label if not takes_value else f"{declaration.label} comparison",
+        "title": declaration.label if not takes_value else f"Comparar {declaration.label.lower()}",
         # The mass-assignment guard, restated where the builder can see it. It is
         # also what makes the valueless branch reject a stray `value`.
         "additionalProperties": False,
@@ -583,7 +583,7 @@ def _build_schema() -> dict[str, Any]:
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "https://brightbean.chat/schemas/condition-filter.json",
-        "title": "Condition filter",
+        "title": "Filtro de condições",
         # Rendered as help text under the filter in the flow builder, so it says
         # the one thing somebody setting a date rule can get wrong. The spec
         # reference that used to be here is in the module docstring.

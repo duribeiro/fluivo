@@ -56,6 +56,7 @@ NODE_CONFIGS: dict[str, dict[str, Any]] = {
             {"source": "custom_field", "key": "0192f000-0000-7000-8000-0000000000a2", "op": ">", "value": 10},
         ],
     },
+    "instagram_follow": {},
     "smart_delay": {
         "mode": "duration",
         "duration": {"value": 30, "unit": "minutes"},

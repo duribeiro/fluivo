@@ -101,10 +101,10 @@ class NodeSpec:
 #: the order and the labels are exported, so the frontend reads one file rather
 #: than one file plus a hard-coded table.
 GROUPS: tuple[tuple[str, str], ...] = (
-    ("content", "Content"),
-    ("logic", "Logic"),
-    ("actions", "Actions"),
-    ("other", "Other"),
+    ("content", "Conteúdo"),
+    ("logic", "Lógica"),
+    ("actions", "Ações"),
+    ("other", "Outros"),
 )
 
 NODE_TYPES: dict[str, NodeSpec] = {}
@@ -201,7 +201,7 @@ def handles_for_node(spec: NodeSpec, config: Any) -> set[str]:
 # gallery. Written once in Python and spread into both fragments, so the two can
 # never describe different cards.
 _CARD_PROPERTIES: dict[str, dict[str, Any]] = {
-    "image": f.string(min_length=1, max_length=2000, description="Media library id or URL."),
+    "image": f.string(min_length=1, max_length=2000, description="ID ou URL da mídia na biblioteca."),
     "title": f.string(min_length=1, max_length=200),
     "subtitle": f.string(max_length=400),
     "url_button": f.ref("url_button"),
@@ -221,7 +221,7 @@ register_defs(
         **f.obj(
             {
                 "type": f.enum("image", "audio", "video", "file"),
-                "media_id": f.string(min_length=1, max_length=64, description="Media library asset id (#16)."),
+                "media_id": f.string(min_length=1, max_length=64, description="ID do arquivo na biblioteca de mídia."),
                 "url": f.string(min_length=1, max_length=2000),
                 "caption": f.string(max_length=1024),
             },
@@ -280,7 +280,7 @@ register_defs(
             "unit": f.enum("minutes", "hours", "days"),
         },
         required=["enabled"],
-        description="Where the flow goes if nobody answers in time.",
+        description="Caminho seguido se ninguém responder a tempo.",
     ),
     retry_unmatched=f.obj(
         {
@@ -332,8 +332,8 @@ register_defs(
         {
             "enabled": f.boolean(),
             "days": f.array(f.enum("mon", "tue", "wed", "thu", "fri", "sat", "sun"), max_items=7),
-            "from": {**f.string(description="Local time, HH:MM."), "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
-            "to": {**f.string(description="Local time, HH:MM."), "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
+            "from": {**f.string(description="Horário local, HH:MM."), "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
+            "to": {**f.string(description="Horário local, HH:MM."), "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
             "use_contact_timezone": f.boolean(),
         },
         required=["enabled"],
@@ -355,8 +355,10 @@ register_defs(
             "date": {
                 **f.obj(
                     {
-                        "field": f.string(min_length=1, max_length=200, description="A date/datetime field."),
-                        "datetime": f.string(min_length=1, max_length=64, description="ISO-8601 instant."),
+                        "field": f.string(min_length=1, max_length=200, description="Campo de data ou data e hora."),
+                        "datetime": f.string(
+                            min_length=1, max_length=64, description="Data e hora no formato ISO-8601."
+                        ),
                     },
                 ),
                 # SPEC §11.5: "date {field or fixed datetime}" — one of the two
@@ -370,7 +372,7 @@ register_defs(
     randomizer_path=f.obj(
         {
             "id": f.string(min_length=1, max_length=64, description="The id in this path's rand:<id> handle."),
-            "weight": f.integer(minimum=0, maximum=100, description="Percent."),
+            "weight": f.integer(minimum=0, maximum=100, description="Percentual."),
         },
         required=["id", "weight"],
     ),
@@ -410,7 +412,7 @@ for _verb_name, _verb_schema in (
             {
                 "field": f.string(min_length=1, max_length=200),
                 "value": f.string(
-                    max_length=4096, description="Can include {{placeholders}}, filled in when the message is sent."
+                    max_length=4096, description="Pode incluir {{placeholders}}, preenchidos no envio da mensagem."
                 ),
             },
             ["field", "value"],
@@ -454,8 +456,8 @@ for _verb_name, _verb_schema in (
 register_node_type(
     NodeSpec(
         type="send_message",
-        label="Send a message",
-        description="Sends a message. If it offers buttons or quick replies, the flow waits for an answer.",
+        label="Enviar uma mensagem",
+        description="Envia uma mensagem. Se houver botões ou respostas rápidas, o fluxo aguarda uma resposta.",
         group="content",
         config=f.obj(
             {
@@ -481,8 +483,8 @@ register_node_type(
 register_node_type(
     NodeSpec(
         type="action",
-        label="Tag, save or assign",
-        description="Tags a contact, saves a detail, assigns the conversation. Several at once, in order.",
+        label="Etiquetar, salvar ou atribuir",
+        description="Adiciona etiquetas ao contato, salva informações ou atribui a conversa. Execute várias ações em sequência.",
         group="actions",
         # The verb union is built at export time from ACTION_VERBS, so a verb a
         # later issue registers appears without this line changing.
@@ -494,8 +496,8 @@ register_node_type(
 register_node_type(
     NodeSpec(
         type="start_flow",
-        label="Hand over to another flow",
-        description="Hands over to another flow. This one stops here.",
+        label="Começar outro fluxo",
+        description="Inicia outro fluxo. Este fluxo termina aqui.",
         group="logic",
         config=f.obj({"flow_id": f.string(min_length=1, max_length=64)}, required=["flow_id"]),
         handles=(),
@@ -506,8 +508,8 @@ register_node_type(
 register_node_type(
     NodeSpec(
         type="condition",
-        label="Branch on a condition",
-        description="Splits the flow in two, on what you know about the contact.",
+        label="Condição",
+        description="Escolhe um de dois caminhos conforme as informações do contato.",
         group="logic",
         config=f.ref("condition_filter"),
         handles=("cond:true", "cond:false"),
@@ -516,9 +518,20 @@ register_node_type(
 
 register_node_type(
     NodeSpec(
+        type="instagram_follow",
+        label="Verificar se segue no Instagram",
+        description="Consulta se o contato segue a conta deste fluxo. Possui saídas Sim, Não e Erro quando não é possível verificar.",
+        group="logic",
+        config=f.obj({}),
+        handles=("cond:true", "cond:false", "error"),
+    )
+)
+
+register_node_type(
+    NodeSpec(
         type="smart_delay",
-        label="Wait",
-        description="Waits, then carries on. Picks up at the next hour you allow sending.",
+        label="Esperar",
+        description="Aguarda antes de continuar. Retoma no próximo horário de envio permitido.",
         group="logic",
         # Discriminated on `mode` rather than a flat object with everything
         # optional. With only `mode` required, {"mode": "duration"} published
@@ -534,15 +547,13 @@ register_node_type(
 register_node_type(
     NodeSpec(
         type="randomizer",
-        label="Split the traffic",
-        description="Splits people down different paths, to compare two versions. Each person keeps the path they got.",
+        label="Dividir o tráfego",
+        description="Divide os contatos por caminhos diferentes para comparar versões. Cada contato mantém o caminho que recebeu.",
         group="logic",
         config=f.obj(
             {
                 "paths": f.array(f.ref("randomizer_path"), min_items=2, max_items=10),
-                "sticky": f.boolean(
-                    description="On by default, so somebody who comes back takes the path they had before."
-                ),
+                "sticky": f.boolean(description="Ativado por padrão. Quem retornar seguirá o caminho anterior."),
             },
             required=["paths"],
         ),
@@ -554,15 +565,17 @@ register_node_type(
 register_node_type(
     NodeSpec(
         type="external_request",
-        label="Call another system",
-        description="Calls another system and can save what it sends back.",
+        label="Consultar outro sistema",
+        description="Consulta outro sistema e pode salvar os dados da resposta.",
         group="actions",
         config=f.obj(
             {
                 "method": f.enum("GET", "POST", "PUT", "PATCH", "DELETE"),
                 "url": f.string(min_length=1, max_length=2000),
                 "headers": f.array(f.ref("http_header"), max_items=20),
-                "body": f.any_json(description="JSON body template; placeholders are substituted, never evaluated."),
+                "body": f.any_json(
+                    description="Modelo do corpo JSON. Os marcadores são substituídos por seus valores."
+                ),
                 # SPEC §11.7 caps the timeout at 10 seconds.
                 "timeout_s": f.integer(minimum=1, maximum=10),
                 "response_mappings": f.array(f.ref("response_mapping"), max_items=20),
@@ -577,8 +590,8 @@ register_node_type(
 register_node_type(
     NodeSpec(
         type="data_collection",
-        label="Ask a question",
-        description="Asks a question and saves the answer on the contact. Checks emails and phone numbers look real.",
+        label="Fazer uma pergunta",
+        description="Faz uma pergunta e salva a resposta no contato. Verifica o formato de e-mails e telefones.",
         group="content",
         config=f.obj(
             {
@@ -613,8 +626,8 @@ register_node_type(
 register_node_type(
     NodeSpec(
         type="send_sms",
-        label="Send a text",
-        description="Sends a text message. Needs an SMS account connected and a phone number for the contact.",
+        label="Enviar SMS",
+        description="Envia um SMS. Requer uma conta de SMS conectada e o telefone do contato.",
         group="actions",
         config=f.obj(
             {
@@ -630,8 +643,8 @@ register_node_type(
 register_node_type(
     NodeSpec(
         type="send_email",
-        label="Send an email",
-        description="Sends an email. Needs an email account connected and an address for the contact.",
+        label="Enviar um e-mail",
+        description="Envia um e-mail. Requer uma conta de e-mail conectada e o endereço do contato.",
         group="actions",
         config=f.obj(
             {
@@ -650,8 +663,8 @@ register_node_type(
 register_node_type(
     NodeSpec(
         type="note",
-        label="Note to yourself",
-        description="A note to yourself on the canvas. It never runs and never connects to anything.",
+        label="Nota interna",
+        description="Uma anotação interna no diagrama. Ela não é executada nem se conecta a outras etapas.",
         group="content",
         config=f.obj({"text": f.string(max_length=5000)}, required=["text"]),
         handles=(),

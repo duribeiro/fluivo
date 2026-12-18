@@ -149,7 +149,7 @@
           "type": "string"
         },
         "value": {
-          "description": "Can include {{placeholders}}, filled in when the message is sent.",
+          "description": "Pode incluir {{placeholders}}, preenchidos no envio da mensagem.",
           "maxLength": 4096,
           "type": "string"
         },
@@ -257,7 +257,7 @@
       "additionalProperties": false,
       "properties": {
         "image": {
-          "description": "Media library id or URL.",
+          "description": "ID ou URL da mídia na biblioteca.",
           "maxLength": 2000,
           "minLength": 1,
           "type": "string"
@@ -327,7 +327,7 @@
           "type": "string"
         },
         "media_id": {
-          "description": "Media library asset id (#16).",
+          "description": "ID do arquivo na biblioteca de mídia.",
           "maxLength": 64,
           "minLength": 1,
           "type": "string"
@@ -411,7 +411,7 @@
                   "key",
                   "op"
                 ],
-                "title": "Tag",
+                "title": "Etiqueta",
                 "type": "object"
               },
               {
@@ -437,7 +437,7 @@
                   "key",
                   "op"
                 ],
-                "title": "Custom field",
+                "title": "Campo personalizado",
                 "type": "object"
               },
               {
@@ -520,7 +520,7 @@
                   "op",
                   "value"
                 ],
-                "title": "Custom field comparison",
+                "title": "Comparar campo personalizado",
                 "type": "object"
               },
               {
@@ -555,7 +555,7 @@
                   "key",
                   "op"
                 ],
-                "title": "Contact field",
+                "title": "Campo do contato",
                 "type": "object"
               },
               {
@@ -647,7 +647,7 @@
                   "op",
                   "value"
                 ],
-                "title": "Contact field comparison",
+                "title": "Comparar campo do contato",
                 "type": "object"
               },
               {
@@ -673,7 +673,7 @@
                   "key",
                   "op"
                 ],
-                "title": "Segment",
+                "title": "Segmento",
                 "type": "object"
               },
               {
@@ -699,7 +699,7 @@
                   "key",
                   "op"
                 ],
-                "title": "Sequence",
+                "title": "Sequência",
                 "type": "object"
               },
               {
@@ -732,7 +732,7 @@
                   "key",
                   "op"
                 ],
-                "title": "Messaging window",
+                "title": "Janela de mensagens",
                 "type": "object"
               }
             ]
@@ -746,7 +746,7 @@
         "match",
         "rules"
       ],
-      "title": "Condition filter",
+      "title": "Filtro de condições",
       "type": "object",
       "x-brightbean": {
         "limits": {
@@ -936,12 +936,12 @@
           "type": "boolean"
         },
         "from": {
-          "description": "Local time, HH:MM.",
+          "description": "Horário local, HH:MM.",
           "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
           "type": "string"
         },
         "to": {
-          "description": "Local time, HH:MM.",
+          "description": "Horário local, HH:MM.",
           "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
           "type": "string"
         },
@@ -993,7 +993,7 @@
     },
     "followup": {
       "additionalProperties": false,
-      "description": "Where the flow goes if nobody answers in time.",
+      "description": "Caminho seguido se ninguém responder a tempo.",
       "properties": {
         "delay": {
           "maximum": 10000,
@@ -1021,7 +1021,7 @@
       "additionalProperties": false,
       "properties": {
         "image": {
-          "description": "Media library id or URL.",
+          "description": "ID ou URL da mídia na biblioteca.",
           "maxLength": 2000,
           "minLength": 1,
           "type": "string"
@@ -1175,6 +1175,7 @@
           "condition": "#/$defs/node_condition",
           "data_collection": "#/$defs/node_data_collection",
           "external_request": "#/$defs/node_external_request",
+          "instagram_follow": "#/$defs/node_instagram_follow",
           "note": "#/$defs/node_note",
           "randomizer": "#/$defs/node_randomizer",
           "send_email": "#/$defs/node_send_email",
@@ -1197,6 +1198,9 @@
         },
         {
           "$ref": "#/$defs/node_condition"
+        },
+        {
+          "$ref": "#/$defs/node_instagram_follow"
         },
         {
           "$ref": "#/$defs/node_smart_delay"
@@ -1224,7 +1228,7 @@
     },
     "node_action": {
       "additionalProperties": false,
-      "description": "Tags a contact, saves a detail, assigns the conversation. Several at once, in order.",
+      "description": "Adiciona etiquetas ao contato, salva informações ou atribui a conversa. Execute várias ações em sequência.",
       "properties": {
         "config": {
           "additionalProperties": false,
@@ -1267,7 +1271,7 @@
     },
     "node_condition": {
       "additionalProperties": false,
-      "description": "Splits the flow in two, on what you know about the contact.",
+      "description": "Escolhe um de dois caminhos conforme as informações do contato.",
       "properties": {
         "config": {
           "$ref": "#/$defs/condition_filter"
@@ -1296,7 +1300,7 @@
     },
     "node_data_collection": {
       "additionalProperties": false,
-      "description": "Asks a question and saves the answer on the contact. Checks emails and phone numbers look real.",
+      "description": "Faz uma pergunta e salva a resposta no contato. Verifica o formato de e-mails e telefones.",
       "properties": {
         "config": {
           "additionalProperties": false,
@@ -1411,13 +1415,13 @@
     },
     "node_external_request": {
       "additionalProperties": false,
-      "description": "Calls another system and can save what it sends back.",
+      "description": "Consulta outro sistema e pode salvar os dados da resposta.",
       "properties": {
         "config": {
           "additionalProperties": false,
           "properties": {
             "body": {
-              "description": "JSON body template; placeholders are substituted, never evaluated."
+              "description": "Modelo do corpo JSON. Os marcadores são substituídos por seus valores."
             },
             "fallback_handle_on_error": {
               "type": "boolean"
@@ -1485,9 +1489,40 @@
       ],
       "type": "object"
     },
+    "node_instagram_follow": {
+      "additionalProperties": false,
+      "description": "Consulta se o contato segue a conta deste fluxo. Possui saídas Sim, Não e Erro quando não é possível verificar.",
+      "properties": {
+        "config": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "type": {
+          "const": "instagram_follow",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "position",
+        "config"
+      ],
+      "type": "object"
+    },
     "node_note": {
       "additionalProperties": false,
-      "description": "A note to yourself on the canvas. It never runs and never connects to anything.",
+      "description": "Uma anotação interna no diagrama. Ela não é executada nem se conecta a outras etapas.",
       "properties": {
         "config": {
           "additionalProperties": false,
@@ -1526,7 +1561,7 @@
     },
     "node_randomizer": {
       "additionalProperties": false,
-      "description": "Splits people down different paths, to compare two versions. Each person keeps the path they got.",
+      "description": "Divide os contatos por caminhos diferentes para comparar versões. Cada contato mantém o caminho que recebeu.",
       "properties": {
         "config": {
           "additionalProperties": false,
@@ -1540,7 +1575,7 @@
               "type": "array"
             },
             "sticky": {
-              "description": "On by default, so somebody who comes back takes the path they had before.",
+              "description": "Ativado por padrão. Quem retornar seguirá o caminho anterior.",
               "type": "boolean"
             }
           },
@@ -1573,7 +1608,7 @@
     },
     "node_send_email": {
       "additionalProperties": false,
-      "description": "Sends an email. Needs an email account connected and an address for the contact.",
+      "description": "Envia um e-mail. Requer uma conta de e-mail conectada e o endereço do contato.",
       "properties": {
         "config": {
           "additionalProperties": false,
@@ -1623,7 +1658,7 @@
     },
     "node_send_message": {
       "additionalProperties": false,
-      "description": "Sends a message. If it offers buttons or quick replies, the flow waits for an answer.",
+      "description": "Envia uma mensagem. Se houver botões ou respostas rápidas, o fluxo aguarda uma resposta.",
       "properties": {
         "config": {
           "additionalProperties": false,
@@ -1689,7 +1724,7 @@
     },
     "node_send_sms": {
       "additionalProperties": false,
-      "description": "Sends a text message. Needs an SMS account connected and a phone number for the contact.",
+      "description": "Envia um SMS. Requer uma conta de SMS conectada e o telefone do contato.",
       "properties": {
         "config": {
           "additionalProperties": false,
@@ -1734,7 +1769,7 @@
     },
     "node_smart_delay": {
       "additionalProperties": false,
-      "description": "Waits, then carries on. Picks up at the next hour you allow sending.",
+      "description": "Aguarda antes de continuar. Retoma no próximo horário de envio permitido.",
       "properties": {
         "config": {
           "discriminator": {
@@ -1778,7 +1813,7 @@
     },
     "node_start_flow": {
       "additionalProperties": false,
-      "description": "Hands over to another flow. This one stops here.",
+      "description": "Inicia outro fluxo. Este fluxo termina aqui.",
       "properties": {
         "config": {
           "additionalProperties": false,
@@ -1864,7 +1899,7 @@
           "type": "string"
         },
         "weight": {
-          "description": "Percent.",
+          "description": "Percentual.",
           "maximum": 100,
           "minimum": 0,
           "type": "integer"
@@ -1947,13 +1982,13 @@
           ],
           "properties": {
             "datetime": {
-              "description": "ISO-8601 instant.",
+              "description": "Data e hora no formato ISO-8601.",
               "maxLength": 64,
               "minLength": 1,
               "type": "string"
             },
             "field": {
-              "description": "A date/datetime field.",
+              "description": "Campo de data ou data e hora.",
               "maxLength": 200,
               "minLength": 1,
               "type": "string"
@@ -2117,19 +2152,19 @@
     "groups": [
       {
         "key": "content",
-        "label": "Content"
+        "label": "Conteúdo"
       },
       {
         "key": "logic",
-        "label": "Logic"
+        "label": "Lógica"
       },
       {
         "key": "actions",
-        "label": "Actions"
+        "label": "Ações"
       },
       {
         "key": "other",
-        "label": "Other"
+        "label": "Outros"
       }
     ],
     "limits": {
@@ -2142,7 +2177,7 @@
     "node_types": [
       {
         "annotation": false,
-        "description": "Sends a message. If it offers buttons or quick replies, the flow waits for an answer.",
+        "description": "Envia uma mensagem. Se houver botões ou respostas rápidas, o fluxo aguarda uma resposta.",
         "dynamic_handles": [
           {
             "config_key": "buttons",
@@ -2158,60 +2193,74 @@
           "default",
           "timeout"
         ],
-        "label": "Send a message",
+        "label": "Enviar uma mensagem",
         "terminal": false,
         "type": "send_message"
       },
       {
         "annotation": false,
-        "description": "Tags a contact, saves a detail, assigns the conversation. Several at once, in order.",
+        "description": "Adiciona etiquetas ao contato, salva informações ou atribui a conversa. Execute várias ações em sequência.",
         "dynamic_handles": [],
         "group": "actions",
         "handles": [
           "default"
         ],
-        "label": "Tag, save or assign",
+        "label": "Etiquetar, salvar ou atribuir",
         "terminal": false,
         "type": "action"
       },
       {
         "annotation": false,
-        "description": "Hands over to another flow. This one stops here.",
+        "description": "Inicia outro fluxo. Este fluxo termina aqui.",
         "dynamic_handles": [],
         "group": "logic",
         "handles": [],
-        "label": "Hand over to another flow",
+        "label": "Começar outro fluxo",
         "terminal": true,
         "type": "start_flow"
       },
       {
         "annotation": false,
-        "description": "Splits the flow in two, on what you know about the contact.",
+        "description": "Escolhe um de dois caminhos conforme as informações do contato.",
         "dynamic_handles": [],
         "group": "logic",
         "handles": [
           "cond:true",
           "cond:false"
         ],
-        "label": "Branch on a condition",
+        "label": "Condição",
         "terminal": false,
         "type": "condition"
       },
       {
         "annotation": false,
-        "description": "Waits, then carries on. Picks up at the next hour you allow sending.",
+        "description": "Consulta se o contato segue a conta deste fluxo. Possui saídas Sim, Não e Erro quando não é possível verificar.",
+        "dynamic_handles": [],
+        "group": "logic",
+        "handles": [
+          "cond:true",
+          "cond:false",
+          "error"
+        ],
+        "label": "Verificar se segue no Instagram",
+        "terminal": false,
+        "type": "instagram_follow"
+      },
+      {
+        "annotation": false,
+        "description": "Aguarda antes de continuar. Retoma no próximo horário de envio permitido.",
         "dynamic_handles": [],
         "group": "logic",
         "handles": [
           "default"
         ],
-        "label": "Wait",
+        "label": "Esperar",
         "terminal": false,
         "type": "smart_delay"
       },
       {
         "annotation": false,
-        "description": "Splits people down different paths, to compare two versions. Each person keeps the path they got.",
+        "description": "Divide os contatos por caminhos diferentes para comparar versões. Cada contato mantém o caminho que recebeu.",
         "dynamic_handles": [
           {
             "config_key": "paths",
@@ -2220,69 +2269,69 @@
         ],
         "group": "logic",
         "handles": [],
-        "label": "Split the traffic",
+        "label": "Dividir o tráfego",
         "terminal": false,
         "type": "randomizer"
       },
       {
         "annotation": false,
-        "description": "Calls another system and can save what it sends back.",
+        "description": "Consulta outro sistema e pode salvar os dados da resposta.",
         "dynamic_handles": [],
         "group": "actions",
         "handles": [
           "default",
           "error"
         ],
-        "label": "Call another system",
+        "label": "Consultar outro sistema",
         "terminal": false,
         "type": "external_request"
       },
       {
         "annotation": false,
-        "description": "Asks a question and saves the answer on the contact. Checks emails and phone numbers look real.",
+        "description": "Faz uma pergunta e salva a resposta no contato. Verifica o formato de e-mails e telefones.",
         "dynamic_handles": [],
         "group": "content",
         "handles": [
           "default",
           "timeout"
         ],
-        "label": "Ask a question",
+        "label": "Fazer uma pergunta",
         "terminal": false,
         "type": "data_collection"
       },
       {
         "annotation": false,
-        "description": "Sends a text message. Needs an SMS account connected and a phone number for the contact.",
+        "description": "Envia um SMS. Requer uma conta de SMS conectada e o telefone do contato.",
         "dynamic_handles": [],
         "group": "actions",
         "handles": [
           "default",
           "error"
         ],
-        "label": "Send a text",
+        "label": "Enviar SMS",
         "terminal": false,
         "type": "send_sms"
       },
       {
         "annotation": false,
-        "description": "Sends an email. Needs an email account connected and an address for the contact.",
+        "description": "Envia um e-mail. Requer uma conta de e-mail conectada e o endereço do contato.",
         "dynamic_handles": [],
         "group": "actions",
         "handles": [
           "default",
           "error"
         ],
-        "label": "Send an email",
+        "label": "Enviar um e-mail",
         "terminal": false,
         "type": "send_email"
       },
       {
         "annotation": true,
-        "description": "A note to yourself on the canvas. It never runs and never connects to anything.",
+        "description": "Uma anotação interna no diagrama. Ela não é executada nem se conecta a outras etapas.",
         "dynamic_handles": [],
         "group": "content",
         "handles": [],
-        "label": "Note to yourself",
+        "label": "Nota interna",
         "terminal": false,
         "type": "note"
       }

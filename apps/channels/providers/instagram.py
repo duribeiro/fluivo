@@ -90,7 +90,7 @@ from apps.channels.events import (
     TextBlock,
 )
 from apps.channels.instagram_oauth import access_token, mark_needs_reauth
-from apps.channels.models import ChannelConnection
+from apps.channels.models import ChannelConnection, ConnectionStatus
 from apps.channels.providers import meta_common
 from apps.channels.providers.base import BACKGROUND_TIMEOUT, Adapter, request_json
 from apps.channels.providers.exceptions import APIError
@@ -103,6 +103,8 @@ from apps.queueing.registry import register_handler
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
+
+    from apps.messaging.models import ContactChannelIdentity
 
 logger = logging.getLogger(__name__)
 
@@ -269,6 +271,47 @@ def call(
         client=_client(),
         timeout=timeout,
     )
+
+
+def follows_business(connection: ChannelConnection, identity: "ContactChannelIdentity") -> bool | None:
+    """Read the current follower relationship for this account's scoped user.
+
+    Meta requires messaging consent to return profile information. Missing
+    permissions, consent, credentials or a usable response are unknown, not
+    evidence that the person does or does not follow the account.
+    """
+    if connection.platform != Platform.INSTAGRAM or connection.status != ConnectionStatus.ACTIVE:
+        return None
+    if (
+        identity.channel_connection_id != connection.pk
+        or identity.workspace_id != connection.workspace_id
+        or identity.platform != Platform.INSTAGRAM
+        or identity.opted_out_at is not None
+        or identity.last_inbound_at is None
+    ):
+        return None
+    # The profile endpoint accepts an Instagram-scoped numeric ID, not a URL
+    # or an arbitrary Graph API path supplied through an imported contact.
+    recipient_id = identity.platform_user_id
+    if not recipient_id.isascii() or not recipient_id.isdecimal() or recipient_id == connection.external_id:
+        return None
+    # A claimed comment also sets last_inbound_at and opt_in. Only an actual
+    # inbound thread event (message, postback or story reply) demonstrates the
+    # messaging interaction required by the User Profile API. Referrals and
+    # mentions without an inbound thread row do not prove it locally.
+    if _never_messaged_us(connection, identity):
+        return None
+    token = access_token(connection)
+    if not token:
+        return None
+    try:
+        profile = call(token, recipient_id, method="GET", params={"fields": "is_user_follow_business"})
+    except APIError:
+        return None
+    if "error" in profile or ("id" in profile and str(profile["id"]) != recipient_id):
+        return None
+    follows = profile.get("is_user_follow_business")
+    return follows if isinstance(follows, bool) else None
 
 
 # ---------------------------------------------------------------------------

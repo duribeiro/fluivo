@@ -16,7 +16,7 @@ from apps.flows.schema import (
 from apps.flows.schema.jsonschema import validate_instance
 from apps.flows.schema.nodes import NodeSpec, all_defs
 
-# SPEC §11's eleven node types. Written out rather than derived from the
+# SPEC §11's node types and the Instagram follow extension. Written out rather than derived from the
 # registry: a test that asks the registry what it contains cannot notice a type
 # going missing.
 SPEC_NODE_TYPES = {
@@ -24,6 +24,7 @@ SPEC_NODE_TYPES = {
     "action",
     "start_flow",
     "condition",
+    "instagram_follow",
     "smart_delay",
     "randomizer",
     "external_request",
