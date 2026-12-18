@@ -171,6 +171,39 @@ class TestIdempotency:
         assert second.status == MessageStatus.SENT
         assert second.provider_message_id == ""
 
+    def test_a_reused_provider_id_discards_its_receipt_too(
+        self, tenancy: Any, contact: Any, connection: Any, identity: Any
+    ) -> None:
+        confirmed = timezone.now()
+        with registered(Platform.TELEGRAM) as adapter:
+            adapter.send = lambda _self, c, i, o: SendResult(  # type: ignore[method-assign,assignment]
+                status=SendStatus.SENT,
+                provider_message_id="mid-proof",
+                provider_recipient_id="987654",
+                provider_confirmed_at=confirmed,
+            )
+            first = send(tenancy, contact, connection, idempotency_key="k1")
+            second = send(tenancy, contact, connection, idempotency_key="k2")
+        first.refresh_from_db()
+        second.refresh_from_db()
+        assert (first.provider_message_id, first.provider_recipient_id, first.provider_confirmed_at) == (
+            "mid-proof",
+            "987654",
+            confirmed,
+        )
+        assert second.status == MessageStatus.SENT
+        assert (second.provider_message_id, second.provider_recipient_id, second.provider_confirmed_at) == (
+            "",
+            "",
+            None,
+        )
+        from apps.api.serializers import message_payload
+
+        assert (
+            not {"provider_message_id", "provider_recipient_id", "provider_confirmed_at"}
+            & message_payload(first).keys()
+        )
+
 
 @pytest.mark.django_db(transaction=True)
 class TestIdempotencyUnderConcurrency:
@@ -238,6 +271,25 @@ class TestFailurePolicy:
         )
         assert message.status == MessageStatus.SENT
         assert message.provider_message_id == "pm-9"
+        assert message.provider_recipient_id == ""
+        assert message.provider_confirmed_at is None
+
+    @pytest.mark.parametrize("missing", ["provider_message_id", "provider_recipient_id", "provider_confirmed_at"])
+    def test_incomplete_receipt_is_not_persisted(
+        self, tenancy: Any, contact: Any, connection: Any, identity: Any, missing: str
+    ) -> None:
+        values: dict[str, Any] = {
+            "status": SendStatus.SENT,
+            "provider_message_id": "mid-proof",
+            "provider_recipient_id": "987654",
+            "provider_confirmed_at": timezone.now(),
+        }
+        values.pop(missing)
+        message = self._send_with(tenancy, contact, connection, lambda c, i, o: SendResult(**values))
+        message.refresh_from_db()
+        assert message.status == MessageStatus.SENT
+        assert message.provider_recipient_id == ""
+        assert message.provider_confirmed_at is None
 
     def test_a_failed_result_is_permanent(self, tenancy: Any, contact: Any, connection: Any, identity: Any) -> None:
         message = self._send_with(

@@ -430,3 +430,7 @@ class SendResult:
     status: SendStatus
     provider_message_id: str = ""
     error: str = ""
+    # Optional proof of a single wire send. A provider's status alone does not
+    # prove the recipient or the time at which its acknowledgement arrived.
+    provider_recipient_id: str = field(default="", repr=False)
+    provider_confirmed_at: datetime | None = field(default=None, repr=False)

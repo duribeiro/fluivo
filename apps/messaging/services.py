@@ -775,6 +775,8 @@ def _dispatch(
         message,
         status=MessageStatus.SENT,
         provider_message_id=result.provider_message_id,
+        provider_recipient_id=result.provider_recipient_id,
+        provider_confirmed_at=result.provider_confirmed_at,
     )
     # The plan's contact meter, at the one point in the codebase where a message
     # has demonstrably reached a platform.
@@ -977,6 +979,8 @@ def _finalize(
     status: str,
     error: str = "",
     provider_message_id: str = "",
+    provider_recipient_id: str = "",
+    provider_confirmed_at: datetime | None = None,
 ) -> Message:
     """Write the outcome. Survives a provider id that is not unique.
 
@@ -993,7 +997,25 @@ def _finalize(
     fields = ["status", "error", "updated_at"]
     if provider_message_id:
         message.provider_message_id = provider_message_id[:200]
-        fields.append("provider_message_id")
+        # Receipt fields are tied to this exact provider ID, and must never
+        # survive an incomplete or truncated replacement of that ID.
+        complete_receipt = (
+            status == MessageStatus.SENT
+            and len(provider_message_id) <= 200
+            and provider_message_id.isascii()
+            and provider_message_id.isprintable()
+            and not any(char.isspace() for char in provider_message_id)
+            and isinstance(provider_recipient_id, str)
+            and provider_recipient_id.isascii()
+            and provider_recipient_id.isdecimal()
+            and len(provider_recipient_id) <= 30
+            and bool(provider_recipient_id.lstrip("0"))
+            and isinstance(provider_confirmed_at, datetime)
+            and timezone.is_aware(provider_confirmed_at)
+        )
+        message.provider_recipient_id = provider_recipient_id if complete_receipt else ""
+        message.provider_confirmed_at = provider_confirmed_at if complete_receipt else None
+        fields.extend(["provider_message_id", "provider_recipient_id", "provider_confirmed_at"])
     try:
         with transaction.atomic():
             message.save(update_fields=fields)
@@ -1003,7 +1025,18 @@ def _finalize(
             message.channel_connection_id,
         )
         message.provider_message_id = ""
-        message.save(update_fields=["status", "error", "provider_message_id", "updated_at"])
+        message.provider_recipient_id = ""
+        message.provider_confirmed_at = None
+        message.save(
+            update_fields=[
+                "status",
+                "error",
+                "provider_message_id",
+                "provider_recipient_id",
+                "provider_confirmed_at",
+                "updated_at",
+            ]
+        )
     # After the write, not before: a counter for a status that failed to store
     # would be a number with nothing behind it (issue #26).
     analytics.record_status(message, previous=previous, current=status)

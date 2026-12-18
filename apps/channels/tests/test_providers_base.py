@@ -64,6 +64,28 @@ class TestRateLimiting:
 
 
 class TestErrors:
+    @pytest.mark.parametrize("status_code", [199, 302, 304])
+    def test_a_non_success_body_cannot_be_an_acknowledgement(self, status_code: int) -> None:
+        calls = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            calls.append(request)
+            return httpx.Response(
+                status_code,
+                json={"message_id": "fake-ack", "recipient_id": "12345", "code": "secret-code"},
+                headers={"Location": "https://elsewhere.example.test/?token=secret-redirect"},
+            )
+
+        with (
+            httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True) as client,
+            pytest.raises(APIError) as caught,
+        ):
+            request_json("POST", URL, client=client)
+        assert len(calls) == 1
+        assert caught.value.status_code == status_code
+        assert caught.value.code == ""
+        assert "secret" not in str(caught.value)
+
     def test_a_4xx_carries_the_status_and_the_platform_error_code(self) -> None:
         client = client_returning(lambda request: httpx.Response(400, json={"error": {"code": 190}}))
         with pytest.raises(APIError) as caught:

@@ -87,6 +87,9 @@ def request_json(
     owned = client is None
     http = client or httpx.Client(timeout=effective_timeout)
     try:
+        # One platform request is the acknowledgement boundary. Do not follow
+        # an upstream redirect, even if an injected client normally does.
+        kwargs["follow_redirects"] = False
         response = http.request(method, url, timeout=effective_timeout, **kwargs)
     except httpx.TimeoutException as exc:
         raise APIError(f"{method} {_host(url)} timed out") from exc
@@ -104,11 +107,11 @@ def request_json(
             retry_after=_retry_after(response),
             code=_error_code(response),
         )
-    if response.status_code >= httpx.codes.BAD_REQUEST:
+    if not response.is_success:
         raise APIError(
             f"{method} {_host(url)} was rejected",
             status_code=response.status_code,
-            code=_error_code(response),
+            code=_error_code(response) if response.status_code >= httpx.codes.BAD_REQUEST else "",
         )
 
     try:

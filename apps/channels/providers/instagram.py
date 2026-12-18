@@ -855,6 +855,8 @@ class InstagramAdapter(Adapter):
             logger.info("Instagram: only the first message of a %s-part reply is a private reply.", len(bodies))
 
         provider_message_id = ""
+        provider_recipient_id = ""
+        provider_confirmed_at = None
         for index, body in enumerate(bodies):
             if index and claimed is not None:
                 # Meta allows exactly one private reply per comment, so only the
@@ -868,9 +870,34 @@ class InstagramAdapter(Adapter):
                 self._handle_send_error(connection, recipient_id, exc)
                 raise
             provider_message_id = _text(result.get("message_id"), MAX_PLATFORM_ID_CHARS) or provider_message_id
+            if len(bodies) == 1:
+                # Only an exact, untruncated receipt from Meta proves a single
+                # accepted send. The requested ID is not receipt evidence.
+                raw_recipient = result.get("recipient_id")
+                confirmed_recipient = str(raw_recipient) if type(raw_recipient) in (int, str) else ""
+                if (
+                    "error" not in result
+                    and provider_message_id
+                    and provider_message_id == result.get("message_id")
+                    and provider_message_id.isascii()
+                    and provider_message_id.isprintable()
+                    and not any(char.isspace() for char in provider_message_id)
+                    and confirmed_recipient.isascii()
+                    and confirmed_recipient.isdecimal()
+                    and len(confirmed_recipient) <= 30
+                    and bool(confirmed_recipient.lstrip("0"))
+                    and confirmed_recipient != connection.external_id
+                ):
+                    provider_recipient_id = confirmed_recipient
+                    provider_confirmed_at = timezone.now()
             if index == 0 and claimed is not None:
                 _spend_private_reply(claimed, identity, result)
-        return SendResult(status=SendStatus.SENT, provider_message_id=provider_message_id)
+        return SendResult(
+            status=SendStatus.SENT,
+            provider_message_id=provider_message_id,
+            provider_recipient_id=provider_recipient_id,
+            provider_confirmed_at=provider_confirmed_at,
+        )
 
     def _handle_send_error(self, connection: ChannelConnection, recipient_id: str, exc: APIError) -> None:
         """Classify a Graph rejection, then let the error carry on.

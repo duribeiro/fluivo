@@ -342,6 +342,10 @@ class Message(WorkspaceScopedModel):
     source = models.CharField(max_length=16, choices=MessageSource.choices, blank=True, default="")
     body = models.JSONField(default=dict, blank=True)
     provider_message_id = models.CharField(max_length=200, blank=True, default="")
+    #: Private receipt evidence, only present for a confirmed single wire send.
+    #: The recipient comes from the provider's response, never the requested ID.
+    provider_recipient_id = models.CharField(max_length=30, blank=True, default="")
+    provider_confirmed_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=16, choices=MessageStatus.choices, default=MessageStatus.QUEUED)
     error = models.CharField(max_length=200, blank=True, default="")
     #: Outbound: SPEC §9.4's ``exec:{execution_id}:node:{node_id}:{attempt}``.
@@ -374,6 +378,15 @@ class Message(WorkspaceScopedModel):
                 fields=["channel_connection", "provider_message_id"],
                 condition=~models.Q(provider_message_id=""),
                 name="message_unique_conn_provider",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(provider_recipient_id="", provider_confirmed_at__isnull=True)
+                | (
+                    models.Q(direction=MessageDirection.OUT, internal=False, provider_confirmed_at__isnull=False)
+                    & ~models.Q(provider_message_id="")
+                    & ~models.Q(provider_recipient_id="")
+                ),
+                name="message_provider_receipt_complete",
             ),
             # ``direction`` and ``source`` are one fact written twice, so the
             # database keeps them from disagreeing. Without it an inbound row

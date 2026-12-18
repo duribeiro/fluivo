@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from apps.common.platforms import Platform
 from apps.common.scoping import UnscopedQueryError
@@ -175,6 +176,20 @@ class TestMessageConstraints:
                 source=MessageSource.AUTOMATION,
                 provider_message_id="pm-1",
             )
+
+    @pytest.mark.parametrize("missing", ["provider_message_id", "provider_recipient_id", "provider_confirmed_at"])
+    def test_database_rejects_an_incomplete_provider_receipt(self, conversation: Conversation, missing: str) -> None:
+        values: dict[str, Any] = {
+            "conversation": conversation,
+            "direction": MessageDirection.OUT,
+            "source": MessageSource.AUTOMATION,
+            "provider_message_id": "confirmed-mid",
+            "provider_recipient_id": "987654",
+            "provider_confirmed_at": timezone.now(),
+        }
+        values.pop(missing)
+        with pytest.raises(IntegrityError), transaction.atomic():
+            Message.objects.create(**values)
 
     def test_two_connections_may_reuse_a_provider_id(self, contact: Any, conversation: Conversation) -> None:
         """Provider ids are only unique inside the provider, so the constraint

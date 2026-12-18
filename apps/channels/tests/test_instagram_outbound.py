@@ -18,6 +18,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from django.utils import timezone
 
 from apps.channels.events import (
     Button,
@@ -37,7 +38,7 @@ from apps.channels.providers.instagram import (
     InstagramAdapter,
     wire_messages,
 )
-from apps.channels.tests.instagram_support import ACCESS_TOKEN, IG_USER_ID, Reply, fake_graph
+from apps.channels.tests.instagram_support import ACCESS_TOKEN, IG_ACCOUNT_ID, IG_USER_ID, Reply, fake_graph
 from apps.notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
@@ -269,12 +270,49 @@ class TestWirePayloads:
 
 class TestSending:
     def test_a_send_calls_the_messages_endpoint(self, instagram_connection: ChannelConnection) -> None:
+        before = timezone.now()
         with fake_graph() as graph:
             result = send(instagram_connection, text("Hello"))
         assert result.status == "sent"
         assert result.provider_message_id == "mid.sent.1"
+        assert result.provider_recipient_id == IG_USER_ID
+        assert result.provider_confirmed_at is not None
+        assert before <= result.provider_confirmed_at <= timezone.now()
         assert graph.paths() == ["me/messages"]
         assert graph.bodies("me/messages")[0]["recipient"] == {"id": IG_USER_ID}
+
+    def test_receipt_uses_the_recipient_confirmed_by_meta(self, instagram_connection: ChannelConnection) -> None:
+        with fake_graph(
+            lambda graph: graph.reply("me/messages", Reply({"message_id": "mid.other", "recipient_id": "987654"}))
+        ):
+            result = send(instagram_connection, text("Hello"))
+        assert result.provider_recipient_id == "987654"
+        assert result.provider_confirmed_at is not None
+
+    @pytest.mark.parametrize(
+        "response",
+        [
+            {"recipient_id": IG_USER_ID},
+            {"message_id": "mid.sent.1"},
+            {"message_id": "", "recipient_id": IG_USER_ID},
+            {"message_id": " ", "recipient_id": IG_USER_ID},
+            {"message_id": "m" * 201, "recipient_id": IG_USER_ID},
+            {"message_id": "mid.sent.1", "recipient_id": "123\u0000"},
+            {"message_id": "mid.sent.1", "recipient_id": True},
+            {"message_id": "mid.sent.1", "recipient_id": "0"},
+            {"message_id": "mid.sent.1", "recipient_id": IG_ACCOUNT_ID},
+            {"message_id": "mid.sent.1", "recipient_id": "id-not-numeric"},
+            {"message_id": "mid.sent.1", "recipient_id": "9" * 31},
+        ],
+    )
+    def test_incomplete_receipts_do_not_change_send_status(
+        self, instagram_connection: ChannelConnection, response: dict[str, Any]
+    ) -> None:
+        with fake_graph(lambda graph: graph.reply("me/messages", Reply(response))):
+            result = send(instagram_connection, text("Hello"))
+        assert result.status == "sent"
+        assert result.provider_recipient_id == ""
+        assert result.provider_confirmed_at is None
 
     def test_the_token_travels_in_a_header_not_the_url(self, instagram_connection: ChannelConnection) -> None:
         """A query-string token lands in every proxy access log for ever."""
@@ -305,8 +343,12 @@ class TestSending:
     def test_a_gallery_sends_one_call_per_template(self, instagram_connection: ChannelConnection) -> None:
         cards = tuple(Card(title=f"Item {index}", subtitle="x") for index in range(12))
         with fake_graph() as graph:
-            send(instagram_connection, OutboundMessage(blocks=(GalleryBlock(cards=cards),)))
+            result = send(instagram_connection, OutboundMessage(blocks=(GalleryBlock(cards=cards),)))
         assert len(graph.bodies("me/messages")) == 2
+        assert result.status == "sent"
+        assert result.provider_message_id == "mid.sent.1"
+        assert result.provider_recipient_id == ""
+        assert result.provider_confirmed_at is None
 
     def test_typing_and_seen_are_sender_actions(self, instagram_connection: ChannelConnection) -> None:
         adapter = InstagramAdapter()
@@ -322,6 +364,26 @@ class TestSending:
 
 
 class TestErrors:
+    def test_a_redirect_with_message_ids_is_not_an_acknowledgement(
+        self, instagram_connection: ChannelConnection
+    ) -> None:
+        def configure(graph: Any) -> None:
+            graph.reply(
+                "me/messages",
+                Reply(
+                    status=302,
+                    body={"message_id": "fake-ack", "recipient_id": IG_USER_ID},
+                    headers={"Location": "https://elsewhere.example.test/?token=private"},
+                ),
+            )
+
+        with fake_graph(configure) as graph, pytest.raises(APIError) as raised:
+            send(instagram_connection, text("Hello"))
+        assert graph.paths() == ["me/messages"]
+        assert raised.value.status_code == 302
+        assert "fake-ack" not in str(raised.value)
+        assert "private" not in str(raised.value)
+
     def test_429_becomes_a_rate_limit_error_with_retry_after(self, instagram_connection: ChannelConnection) -> None:
         def configure(graph: Any) -> None:
             graph.reply("me/messages", Reply(status=429, headers={"Retry-After": "42"}))
