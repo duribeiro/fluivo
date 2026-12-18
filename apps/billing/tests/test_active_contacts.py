@@ -207,7 +207,7 @@ class TestTheSendPath:
         sentence = describe(Limit.ACTIVE_CONTACTS.value)
 
         assert sentence != Limit.ACTIVE_CONTACTS.value
-        assert "plan" in sentence.lower()
+        assert "plano" in sentence.lower()
 
     def test_a_compliance_reply_is_structurally_exempt(self) -> None:
         """SPEC §6.6 requires an SMS STOP to be answered.

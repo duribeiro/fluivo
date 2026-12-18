@@ -1027,7 +1027,7 @@ class TestWithdrawSend:
 
         assert withdrawn.status == MessageStatus.FAILED
         assert withdrawn.error == "withdrawn:broadcast_cancelled"
-        assert describe(withdrawn.error) == "The work that queued this message was cancelled before it was sent."
+        assert describe(withdrawn.error) == "A tarefa que agendou esta mensagem foi cancelada antes de enviá-la."
 
     def test_the_pending_retry_goes_with_it(self, tenancy: Any, contact: Any, connection: Any, identity: Any) -> None:
         """The two halves of one cancellation. A retry left armed would wake a

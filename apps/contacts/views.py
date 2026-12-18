@@ -1752,8 +1752,8 @@ def bulk_erase(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     body = "Já estão ocultos de todas as telas. Suas mensagens, identidades e registros de consentimento estão sendo removidos."
     if untouched:
         body += (
-            f" {untouched} of the {named} selected {'was' if untouched == 1 else 'were'} not touched. "
-            f"They were already deleted, being erased, or outside this workspace."
+            f" {untouched} de {named} contatos selecionados {'ficou' if untouched == 1 else 'ficaram'} sem alteração. "
+            "Esses contatos já estavam excluídos, em processo de exclusão permanente ou fora deste espaço de trabalho."
         )
     return _bulk_result(
         f"Apagando {started} contato{'' if started == 1 else 's'}",

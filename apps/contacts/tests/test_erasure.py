@@ -17,6 +17,7 @@ a nonce string is threaded through every free-text field so a single query can
 ask "does this text survive anywhere in the database".
 """
 
+import json
 import uuid
 from typing import Any
 
@@ -815,8 +816,8 @@ class TestGating:
     ) -> None:
         detail = f"/w/{tenancy.workspace.pk}/contacts/{victim['contact'].pk}/"
 
-        assert b"Erase permanently" in client_for(tenancy.user_for("admin")).get(detail).content
-        assert b"Erase permanently" not in client_for(tenancy.user_for("editor")).get(detail).content
+        assert b"Apagar permanentemente" in client_for(tenancy.user_for("admin")).get(detail).content
+        assert b"Apagar permanentemente" not in client_for(tenancy.user_for("editor")).get(detail).content
 
 
 class TestConfirmation:
@@ -876,9 +877,9 @@ class TestBulkErase:
             },
         )
 
-        body = response.headers["HX-Trigger"]
-        assert "Erasing 1 contact" in body
-        assert "1 of the 2 selected was not touched" in body
+        toast = json.loads(response.headers["HX-Trigger"])["showToast"]
+        assert toast["title"] == "Apagando 1 contato"
+        assert "1 de 2 contatos selecionados ficou sem alteração" in toast["body"]
 
     def test_it_says_nothing_extra_when_it_touched_everything(
         self, tenancy: Tenancy, client_for: Any, victim: dict[str, Any], bystander: dict[str, Any]
@@ -892,9 +893,9 @@ class TestBulkErase:
             },
         )
 
-        body = response.headers["HX-Trigger"]
-        assert "Erasing 2 contacts" in body
-        assert "not touched" not in body
+        toast = json.loads(response.headers["HX-Trigger"])["showToast"]
+        assert toast["title"] == "Apagando 2 contatos"
+        assert "sem alteração" not in toast["body"]
 
     def test_it_queues_the_selection(
         self, tenancy: Tenancy, client_for: Any, victim: dict[str, Any], bystander: dict[str, Any]
@@ -1133,7 +1134,7 @@ class TestTheBroadcastRecipientsPage:
         )
 
         assert response.status_code == 200
-        assert b"Erased contact" in response.content
+        assert b"Contato apagado" in response.content
 
     def test_the_skipped_list_renders_after_a_mid_flight_erasure(
         self, tenancy: Tenancy, client_for: Any, victim: dict[str, Any]
@@ -1157,7 +1158,7 @@ class TestTheBroadcastRecipientsPage:
         response = client_for(tenancy.owner).get(f"/w/{tenancy.workspace.pk}/broadcasts/{sending.pk}/recipients/")
 
         assert response.status_code == 200
-        assert b"Erased contact" in response.content
+        assert b"Contato apagado" in response.content
 
 
 class TestBulkEraseTombstones:

@@ -120,7 +120,7 @@ class TestComplianceDenials:
         assert body["detail"]["reason"] == "no_identity"
         # The human sentence comes from the registered copy, not from an
         # f-string at the call site.
-        assert body["message"] == "There is no address for this contact on this channel."
+        assert body["message"] == "Não há um endereço deste contato neste canal."
 
     def test_an_opted_out_contact_is_refused(self, client, tenancy, auth, reachable, connection):
         from apps.messaging.models import ContactChannelIdentity
@@ -203,7 +203,7 @@ class TestWithdrawnMessages:
         assert body["code"] == "withdrawn"
         assert body["detail"]["reason"] == "withdrawn"
         assert body["detail"]["message_id"] == str(message.pk)
-        assert body["message"] == "The work that queued this message was cancelled before it was sent."
+        assert body["message"] == "A tarefa que agendou esta mensagem foi cancelada antes de enviá-la."
 
 
 @pytest.mark.django_db
