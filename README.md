@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="static/product/mark.png" alt="Fluivo" width="92">
+  <img src="static/product/wordmark.png" alt="Fluivo" width="228">
 </p>
 
 # Fluivo

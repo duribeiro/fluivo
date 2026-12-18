@@ -1,4 +1,4 @@
-{% comment %}
+{% load static %}{% comment %}
 The sidebar — the product's whole chrome. There is no top header: the
 workspace switcher, the primary navigation, notifications and the account menu
 all live here.
@@ -78,8 +78,8 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
        @click="if (window.innerWidth < 1024 && $event.target.closest('a')) { mobileMenuOpen = false }">
 
     <a class="sidebar-product-brand" href="{{ app_home_url|default:'/' }}" aria-label="Fluivo">
-        {% include "partials/_logo.html" with size="sm" only %}
-        <span class="sidebar-ws-name">Fluivo</span>
+        <img src="{% static 'product/mark.webp' %}" alt="" class="sidebar-brand-symbol">
+        <img src="{% static 'product/wordmark.webp' %}" alt="" class="sidebar-brand-wordmark">
     </a>
 
     {% if settings_groups %}

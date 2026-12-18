@@ -353,15 +353,29 @@ body {
   min-height: 46px;
   text-decoration: none;
 }
-.sidebar-product-brand .sidebar-ws-name {
-  font-size: 19px;
-  letter-spacing: -0.04em;
+.sidebar-brand-wordmark {
+  display: block;
+  width: 134px;
+  height: auto;
+}
+.sidebar-brand-symbol {
+  display: none;
+  width: 30px;
+  height: 30px;
 }
 @media (min-width: 1024px) {
   .sidebar-collapsed .sidebar-product-brand,
   html.sidebar-is-collapsed .sidebar-initial .sidebar-product-brand {
     justify-content: center;
     padding-inline: 0;
+  }
+  .sidebar-collapsed .sidebar-brand-wordmark,
+  html.sidebar-is-collapsed .sidebar-initial .sidebar-brand-wordmark {
+    display: none;
+  }
+  .sidebar-collapsed .sidebar-brand-symbol,
+  html.sidebar-is-collapsed .sidebar-initial .sidebar-brand-symbol {
+    display: block;
   }
 }
 .sidebar-ws { border-bottom: 1px solid var(--divider); }
