@@ -39,6 +39,7 @@ __all__ = [
     "bounded_address",
     "bounded_identifier",
     "close_conversation",
+    "has_confirmed_external_send",
     "message_idempotency_key",
     "open_conversation",
     "pause_automation",
@@ -121,6 +122,11 @@ def send_outbound(
         source=source,
         idempotency_key=idempotency_key,
     )
+
+
+def has_confirmed_external_send(message: Any, connection: Any) -> bool:
+    """Use messaging's strict, provider-confirmed delivery contract for handoffs."""
+    return bool(_call("has_confirmed_external_send", message, connection=connection))
 
 
 def upsert_contact_identity(contact: Any, platform: str, address: str, *, source: str, opt_in: bool) -> Any:

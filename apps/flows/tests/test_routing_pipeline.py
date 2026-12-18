@@ -9,7 +9,7 @@ from apps.channels.events import EventType
 from apps.common.platforms import Platform
 from apps.flows.models import ExecutionStatus, FlowExecution, StartedBy, Trigger, TriggerType
 from apps.flows.tests.routing_support import routing_adapter
-from apps.flows.tests.support import graph, inbound, node, published_flow
+from apps.flows.tests.support import connection_for, graph, inbound, node, published_flow
 from apps.flows.triggers.budget import InlineBudget
 from apps.flows.triggers.context import RoutingMode, build_context
 from apps.flows.triggers.hooks import Stage, register_hook
@@ -91,6 +91,33 @@ class TestStageOrder:
             _route(connection, inbound(connection, text="anything"))
 
         assert seen == ["hard_optout", "post_persist", "resume", "trigger", "default_reply"]
+
+    def test_external_handoff_connection_skips_only_engine_stages(self, tenancy, contact, settings):
+        dedicated = connection_for(tenancy.workspace, platform=Platform.INSTAGRAM, external_id="123456")
+        normal = connection_for(tenancy.workspace, platform=Platform.INSTAGRAM, external_id="123457")
+        settings.EXTERNAL_HANDOFF_CONNECTION_IDS = {str(dedicated.pk)}
+        seen = []
+        for stage in Stage:
+            register_hook(
+                lambda context, stage=stage: seen.append((context.connection.pk, str(stage))),
+                stage=stage,
+                name=f"external-probe-{stage}",
+                priority=1,
+            )
+        for channel in (dedicated, normal):
+            _identity(channel, contact, user="987654")
+            _conversation(channel, contact)
+        with routing_adapter(Platform.INSTAGRAM):
+            _route(dedicated, inbound(dedicated, text="synthetic", user="987654"))
+            _route(normal, inbound(normal, text="synthetic", user="987654"))
+        assert [stage for pk, stage in seen if pk == dedicated.pk] == ["hard_optout", "post_persist"]
+        assert [stage for pk, stage in seen if pk == normal.pk] == [
+            "hard_optout",
+            "post_persist",
+            "resume",
+            "trigger",
+            "default_reply",
+        ]
 
     def test_a_delivery_receipt_routes_nowhere(self):
         assert EventType.DELIVERY_STATUS not in ROUTABLE_EVENTS

@@ -57,6 +57,7 @@ from typing import Any
 
 from apps.channels.events import OutboundMessage, TextBlock
 from apps.flows import analytics, messaging
+from apps.flows.external_handoff_policy import external_handoff_attempt, is_external_handoff_execution
 from apps.flows.models import FlowExecution, StartedBy
 
 __all__ = [
@@ -135,6 +136,7 @@ class SendOutcome:
     sent: bool
     message: Any = None
     error: str = ""
+    terminal: bool = False
 
 
 def text_message(text: str) -> OutboundMessage:
@@ -155,13 +157,19 @@ def deliver(
     sends inline; the retry paths pass their retry counter so a second prompt is
     a distinct message rather than a duplicate of the first.
     """
+    strict = is_external_handoff_execution(execution)
+    if strict:
+        owned_attempt = external_handoff_attempt(execution)
+        if owned_attempt is None:
+            return SendOutcome(sent=False, error="external_handoff_not_processing", terminal=True)
+        attempt = owned_attempt
     if execution.channel_connection_id is None:
         # Nothing to send on. A run started by the API or a rule trigger has no
         # channel until something gives it one, and inventing one here — "the
         # contact's most recent identity" — would be the send path guessing at
         # routing, which is L3-A's and L4-A's to decide.
         logger.warning("Execution %s has no channel connection; node %s cannot send.", execution.pk, node_id)
-        return SendOutcome(sent=False, error="no_connection")
+        return SendOutcome(sent=False, error="no_connection", terminal=strict)
 
     envelope = envelope_for(execution)
     idempotency_key = messaging.message_idempotency_key(execution, node_id, attempt)
@@ -202,6 +210,10 @@ def deliver(
     )
     status = str(getattr(message, "status", "") or "")
     error = str(getattr(message, "error", "") or "")
+    if strict:
+        if status != "sent" or not messaging.has_confirmed_external_send(message, execution.channel_connection):
+            return SendOutcome(sent=False, message=message, error="external_send_unconfirmed", terminal=True)
+        return SendOutcome(sent=True, message=message)
     if status == "failed":
         # SPEC §9.5: the message failed, the flow does not. The caller follows
         # `default` onward; the reason is on the message row for the inbox.

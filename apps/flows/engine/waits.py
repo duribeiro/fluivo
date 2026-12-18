@@ -52,6 +52,7 @@ from django.utils import timezone
 from apps.flows.engine.graph import Graph
 from apps.flows.engine.runner import advance, locked_execution
 from apps.flows.engine.sending import deliver, text_message
+from apps.flows.external_handoff_policy import has_external_handoff_marker
 from apps.flows.models import ExecutionStatus, FlowExecution
 from apps.flows.reply_aliases import normalize_reply_alias
 from apps.queueing.locks import contact_lock
@@ -245,8 +246,8 @@ def _aliases_for_wait(
     still introduce a conflict. No alias may override those existing choices.
     """
     claims: dict[str, set[str]] = {}
-    for label, reply_id in labels:
-        claims.setdefault(normalize_reply_alias(label), set()).add(reply_id)
+    for label, label_reply_id in labels:
+        claims.setdefault(normalize_reply_alias(label), set()).add(label_reply_id)
 
     aliases: dict[str, str] = {}
     for prefix, options in (("btn", buttons), ("qr", quick_replies)):
@@ -332,6 +333,8 @@ def attempt_resume(execution: FlowExecution, event: Any) -> ResumeOutcome:
         current = locked_execution(execution)
         if current is None or current.status != ExecutionStatus.WAITING_REPLY:
             return NotConsumed("not waiting for a reply")
+        if has_external_handoff_marker(current):
+            return NotConsumed("external handoff requires privileged reply ownership")
 
         if not _same_channel(current, event):
             # SPEC §9.3 routes to the "waiting execution on that channel". An

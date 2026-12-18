@@ -79,6 +79,8 @@ class ActionType(models.TextChoices):
     SEND_RETRY = "send_retry", "Send retry"
     FOLLOWUP_TIMER = "followup_timer", "Followup timer"
     HOUSEKEEPING = "housekeeping", "Housekeeping"
+    EXTERNAL_CAMPAIGN_HANDOFF = "external_campaign_handoff", "External campaign handoff"
+    EXTERNAL_CAMPAIGN_RESUME = "external_campaign_resume", "External campaign resume"
 
 
 class ActionStatus(models.TextChoices):

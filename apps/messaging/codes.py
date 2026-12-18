@@ -54,6 +54,7 @@ class Failure(StrEnum):
     NO_ADAPTER = "no_adapter"
     PROVIDER_REJECTED = "provider_rejected"
     PROVIDER_UNAVAILABLE = "provider_unavailable"
+    PROVIDER_CONFIRMATION_UNKNOWN = "provider_confirmation_unknown"
     RATE_LIMITED = "rate_limited"
     RATE_DEFERRED = "rate_deferred"
     RETRIES_EXHAUSTED = "retries_exhausted"
@@ -104,6 +105,7 @@ REASON_COPY: dict[str, str] = {
     Failure.NO_ADAPTER: "Nenhum adaptador está instalado para esta plataforma.",
     Failure.PROVIDER_REJECTED: "A plataforma rejeitou a mensagem.",
     Failure.PROVIDER_UNAVAILABLE: "Não foi possível acessar a plataforma.",
+    Failure.PROVIDER_CONFIRMATION_UNKNOWN: "A confirmação do envio pela plataforma ficou indeterminada. É necessário verificar o envio antes de uma nova tentativa.",
     Failure.RATE_LIMITED: "A plataforma está limitando o ritmo de envio desta conexão.",
     Failure.RATE_DEFERRED: "Aguardando a liberação do limite de envio desta conexão para enviar outra mensagem.",
     Failure.RETRIES_EXHAUSTED: "As tentativas de envio se esgotaram.",

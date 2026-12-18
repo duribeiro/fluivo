@@ -67,6 +67,13 @@ from apps.flows.engine.context import NodeContext
 from apps.flows.engine.graph import Graph
 from apps.flows.engine.registry import node_class_for
 from apps.flows.engine.results import Continue, End, Fail, Schedule, StartNext, StepResult, Wait
+from apps.flows.external_handoff_policy import (
+    external_handoff_attempt,
+    has_external_handoff_marker,
+    has_external_handoff_owner,
+    is_external_handoff_connection,
+    is_external_handoff_execution,
+)
 from apps.flows.models import LIVE_STATUSES, ExecutionStatus, Flow, FlowExecution, FlowVersion, StartedBy
 from apps.flows.services import published_version
 from apps.queueing.locks import contact_lock
@@ -175,8 +182,12 @@ def start_flow(
         # this workspace's contact to another tenant's channel on the first
         # send — the connection goes to `send_outbound` verbatim.
         raise WorkspaceMismatchError("That channel connection belongs to a different workspace than the flow.")
+    if connection is not None and is_external_handoff_connection(connection):
+        raise FlowNotRunnableError("This connection requires a privileged external handoff.")
 
     with transaction.atomic(), contact_lock(contact):
+        if has_external_handoff_owner(contact, connection):
+            raise FlowNotRunnableError("This contact already belongs to an external handoff.")
         # Inside the transaction, not before it: resolving takes a share lock
         # on the flow row that has to last until the execution is committed, so
         # a flow taken offline in between either waits for this start (and
@@ -190,6 +201,11 @@ def start_flow(
                 f"to start (SPEC §9.1). Publishing validates this; a draft preview does not."
             )
 
+        owned = FlowExecution.objects.for_workspace(contact.workspace_id).filter(
+            contact=contact, status__in=LIVE_STATUSES, started_by__startswith=f"{StartedBy.EXTERNAL_HANDOFF}:"
+        )
+        if any(has_external_handoff_marker(existing) for existing in owned):
+            raise FlowNotRunnableError("This contact already belongs to an external handoff.")
         superseded = _supersede(contact)
         execution = FlowExecution(
             workspace=flow.workspace,
@@ -307,6 +323,9 @@ def resume_execution(
         if not current.is_live:
             logger.info("Resume skipped: execution %s is %s.", current.pk, current.status)
             return current
+        if has_external_handoff_marker(current):
+            logger.info("Resume skipped: execution %s requires a privileged handoff reply.", current.pk)
+            return current
         if token is not None and current.wait_config.get("token") != token:
             logger.info(
                 "Resume skipped: execution %s carries a different wait token, so this timer is stale.",
@@ -349,6 +368,9 @@ def advance(execution: FlowExecution, graph: Graph, handle: str) -> FlowExecutio
 
 def _run(execution: FlowExecution, graph: Graph) -> FlowExecution:
     """Dispatch nodes until the execution pauses or reaches a terminal state."""
+    strict = is_external_handoff_execution(execution)
+    if has_external_handoff_marker(execution) and (not strict or external_handoff_attempt(execution) is None):
+        return _fail(execution, "external_handoff_not_processing")
     while True:
         node_id = execution.current_node_id
         node = graph.node(node_id)
@@ -387,9 +409,13 @@ def _run(execution: FlowExecution, graph: Graph) -> FlowExecution:
             continue
 
         if isinstance(result, Wait):
+            if strict and (result.config.get("timeout") or result.config.get("retry")):
+                return _fail(execution, "external_handoff_native_timer_or_retry")
             return _wait(execution, result.config)
 
         if isinstance(result, Schedule):
+            if strict:
+                return _fail(execution, "external_handoff_native_timer_or_retry")
             return _schedule(execution, result)
 
         if isinstance(result, Fail):
@@ -398,6 +424,8 @@ def _run(execution: FlowExecution, graph: Graph) -> FlowExecution:
         if isinstance(result, End):
             if result.start_next is None:
                 return _complete(execution)
+            if strict:
+                return _fail(execution, "external_handoff_native_start_not_allowed")
             # SPEC §11.3's hand-off is a block like any other, and counting it
             # is what stops a ring of flows that are nothing but start_flow
             # nodes from recursing forever: no node in that ring ever returns

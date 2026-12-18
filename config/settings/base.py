@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
+from uuid import UUID
 
 import environ
 from csp.constants import NONCE, NONE, SELF, UNSAFE_EVAL, UNSAFE_INLINE
@@ -563,6 +564,14 @@ SOURCE_CODE_URL = env.str("SOURCE_CODE_URL", default="https://github.com/duribei
 EXTERNAL_TRACKED_URL_PREFIXES = env.list("EXTERNAL_TRACKED_URL_PREFIXES", default=[])
 # Optional deployment-owned local bridge. Flow authors never select its path.
 EXTERNAL_CAMPAIGN_TRACKING_SOCKET = env.str("EXTERNAL_CAMPAIGN_TRACKING_SOCKET", default="")
+# Dedicated Instagram connections whose inbound events are persisted but whose
+# automation entry points are controlled exclusively by the privileged handoff.
+try:
+    EXTERNAL_HANDOFF_CONNECTION_IDS = frozenset(
+        str(UUID(value.strip())) for value in env.list("EXTERNAL_HANDOFF_CONNECTION_IDS", default=[])
+    )
+except ValueError as exc:
+    raise ImproperlyConfigured("EXTERNAL_HANDOFF_CONNECTION_IDS must contain only connection UUIDs.") from exc
 
 # Static files
 STATIC_URL = "/static/"

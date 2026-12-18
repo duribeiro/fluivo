@@ -60,8 +60,11 @@ hypothetical.
 """
 
 import logging
+import re
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -72,6 +75,7 @@ from django.utils import timezone
 from apps.channels.events import OutboundMessage, SendResult, SendStatus
 from apps.channels.providers.exceptions import APIError, RateLimitError
 from apps.channels.registry import adapter_for
+from apps.common.platforms import Platform
 from apps.contacts.models import ContactStatus
 from apps.messaging import analytics, buckets
 from apps.messaging.codes import Denial, Failure, Limit
@@ -97,6 +101,8 @@ __all__ = [
     "AGENT_AUTOMATION_PAUSE",
     "assign_conversation",
     "close_conversation",
+    "has_confirmed_external_send",
+    "is_external_handoff_message",
     "open_conversation",
     "pause_automation",
     "record_opt_in",
@@ -117,6 +123,10 @@ AGENT_AUTOMATION_PAUSE = timedelta(minutes=30)
 #: request timeout and 425 is "too early"; both are the platform saying the
 #: request did not land, not that it was wrong.
 _RETRYABLE_STATUSES = frozenset({408, 425})
+_EXECUTION_SEND_KEY = re.compile(
+    r"exec:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):node:[A-Za-z0-9_-]{1,64}:([0-9]+)"
+)
+_HANDOFF_SOURCE = re.compile(r"[a-f0-9]{64}")
 
 
 # ---------------------------------------------------------------------------
@@ -677,6 +687,159 @@ def _failed(
     return _finalize(message, status=MessageStatus.FAILED, error=code)
 
 
+def is_external_handoff_message(message: Message, connection: Any | None = None) -> bool:
+    """Only proven Instagram handoff executions have the no-retry send policy.
+
+    A node's idempotency key names the execution but does not prove it. Check
+    the persisted handoff and the same workspace, contact and connection. Do
+    not depend on the current pilot setting: pausing it must not re-enable
+    retries for an already transferred contact.
+    """
+    if message.source != MessageSource.AUTOMATION or message.direction != MessageDirection.OUT or message.internal:
+        return False
+    match = _EXECUTION_SEND_KEY.fullmatch(message.idempotency_key)
+    if match is None:
+        return False
+    connection = connection if connection is not None else message.channel_connection
+    if connection.platform != Platform.INSTAGRAM or connection.pk != message.channel_connection_id:
+        return False
+    conversation = message.conversation
+    if (
+        message.workspace_id != connection.workspace_id
+        or conversation.workspace_id != message.workspace_id
+        or conversation.channel_connection_id != connection.pk
+    ):
+        return False
+
+    # Import at runtime because the flows model refers back to Message itself.
+    from apps.flows.models import ExternalCampaignHandoff, StartedBy
+
+    proof = (
+        ExternalCampaignHandoff.objects.for_workspace(message.workspace_id)
+        .filter(
+            execution_id=UUID(match[1]),
+            execution__workspace_id=message.workspace_id,
+            execution__contact_id=conversation.contact_id,
+            execution__contact__workspace_id=message.workspace_id,
+            execution__channel_connection_id=connection.pk,
+            execution__preview=False,
+            source_message__workspace_id=message.workspace_id,
+            source_message__conversation__contact_id=conversation.contact_id,
+            source_message__channel_connection_id=connection.pk,
+            source_message__direction=MessageDirection.IN,
+            source_message__internal=False,
+        )
+        .values_list("source_job_id", "execution__started_by")
+        .first()
+    )
+    if proof is None:
+        return False
+    source_job_id, started_by = proof
+    return bool(_HANDOFF_SOURCE.fullmatch(source_job_id)) and started_by == StartedBy.stamp(
+        StartedBy.EXTERNAL_HANDOFF, source_job_id
+    )
+
+
+def _complete_provider_receipt(provider_message_id: Any, provider_recipient_id: Any, confirmed_at: Any) -> bool:
+    return (
+        isinstance(provider_message_id, str)
+        and bool(provider_message_id)
+        and len(provider_message_id) <= 200
+        and provider_message_id.isascii()
+        and provider_message_id.isprintable()
+        and not any(char.isspace() for char in provider_message_id)
+        and isinstance(provider_recipient_id, str)
+        and provider_recipient_id.isascii()
+        and provider_recipient_id.isdecimal()
+        and len(provider_recipient_id) <= 30
+        and bool(provider_recipient_id.lstrip("0"))
+        and isinstance(confirmed_at, datetime)
+        and timezone.is_aware(confirmed_at)
+    )
+
+
+def _external_bucket_processing(message: Message) -> bool:
+    """The only permitted send is in the currently processing handoff episode."""
+    from apps.flows.external_handoff_policy import external_handoff_attempt
+    from apps.flows.models import FlowExecution
+
+    match = _EXECUTION_SEND_KEY.fullmatch(message.idempotency_key)
+    if match is None:
+        return False
+    execution = (
+        FlowExecution.objects.for_workspace(message.workspace_id)
+        .filter(pk=UUID(match[1]))
+        .only("id", "workspace", "started_by")
+        .first()
+    )
+    if execution is None:
+        return False
+    bucket = external_handoff_attempt(execution)
+    return bucket is not None and match[2] == str(bucket)
+
+
+def _external_receipt_valid(
+    message: Message,
+    connection: Any,
+    provider_message_id: Any,
+    provider_recipient_id: Any,
+    confirmed_at: Any,
+    *,
+    expected_recipient: str | None,
+) -> bool:
+    return bool(
+        _complete_provider_receipt(provider_message_id, provider_recipient_id, confirmed_at)
+        and message.send_attempts == 1
+        and provider_recipient_id == expected_recipient
+        and provider_recipient_id != connection.external_id
+        and message.dispatched_at is not None
+        and message.dispatched_at <= confirmed_at <= timezone.now() + timedelta(seconds=60)
+    )
+
+
+def _external_recipient(message: Message, connection: Any) -> str | None:
+    recipients = list(
+        ContactChannelIdentity.objects.for_workspace(message.workspace_id)
+        .filter(
+            contact_id=message.conversation.contact_id, channel_connection_id=connection.pk, platform=Platform.INSTAGRAM
+        )
+        .values_list("platform_user_id", flat=True)[:2]
+    )
+    if len(recipients) != 1:
+        return None
+    recipient = recipients[0]
+    if (
+        not recipient.isascii()
+        or not recipient.isdecimal()
+        or len(recipient) > 30
+        or not recipient.lstrip("0")
+        or recipient == connection.external_id
+    ):
+        return None
+    return recipient
+
+
+def has_confirmed_external_send(message: Message, connection: Any | None = None) -> bool:
+    """Whether an already-proven handoff received a complete first-send ACK."""
+    if message.status not in (MessageStatus.SENT, MessageStatus.DELIVERED, MessageStatus.READ):
+        return False
+    connection = connection if connection is not None else message.channel_connection
+    if (
+        connection.platform != Platform.INSTAGRAM
+        or connection.pk != message.channel_connection_id
+        or connection.workspace_id != message.workspace_id
+    ):
+        return False
+    return _external_receipt_valid(
+        message,
+        connection,
+        message.provider_message_id,
+        message.provider_recipient_id,
+        message.provider_confirmed_at,
+        expected_recipient=_external_recipient(message, connection),
+    )
+
+
 def _dispatch(
     message: Message,
     connection: Any,
@@ -720,13 +883,36 @@ def _dispatch(
         finalized = _finalize_if_queued(message, status=MessageStatus.FAILED, error=Denial.CONTACT_DELETED.value)
         return finalized or _reread(message)
 
+    strict_confirmation = is_external_handoff_message(message, connection)
+    if strict_confirmation and not _external_bucket_processing(message):
+        return _finalize_if_queued(
+            message,
+            status=MessageStatus.FAILED,
+            error=Failure.PROVIDER_CONFIRMATION_UNKNOWN.value,
+            clear_confirmation=True,
+        ) or _reread(message)
+    if strict_confirmation and message.dispatched_at is None and message.send_attempts:
+        # A legacy retry may already have reopened the old claim. The attempt
+        # count is independent evidence that another provider call is unsafe.
+        return _finalize_if_queued(
+            message,
+            status=MessageStatus.FAILED,
+            error=Failure.PROVIDER_CONFIRMATION_UNKNOWN.value,
+            clear_confirmation=True,
+        ) or _reread(message)
+
+    if strict_confirmation and _external_recipient(message, connection) != identity.platform_user_id:
+        return _finalize_if_queued(message, status=MessageStatus.FAILED, error=Denial.NO_IDENTITY.value) or _reread(
+            message
+        )
+
     try:
         adapter = adapter_for(connection.platform)
     except LookupError:
         finalized = _finalize_if_queued(message, status=MessageStatus.FAILED, error=Failure.NO_ADAPTER.value)
         return finalized or _reread(message)
 
-    if not _claim(message):
+    if not _claim(message, require_confirmation=strict_confirmation):
         # Another caller owns this attempt. Its outcome is the one that counts.
         message.refresh_from_db()
         return message
@@ -736,6 +922,14 @@ def _dispatch(
     else:
         acquisition = buckets.try_acquire(connection)
     if isinstance(acquisition, buckets.Deferred):
+        if strict_confirmation:
+            # Release and fail in one transaction, so a competing caller can
+            # never observe an interval with the claim open and status queued.
+            with transaction.atomic():
+                _release_claim(message)
+                return _finalize_if_queued(
+                    message, status=MessageStatus.FAILED, error=Failure.RATE_DEFERRED.value
+                ) or _reread(message)
         # SPEC §7.1: the inline path "falls back to enqueue when empty". Hand
         # the claim back first — no call was made, so the next attempt must be
         # able to take it, and must not be charged an attempt for waiting.
@@ -756,18 +950,28 @@ def _dispatch(
     _touch(message.conversation)
 
     try:
+        if strict_confirmation:
+            outbound = replace(outbound, instagram_campaign_template=True)
         result = adapter.send(connection, identity, outbound)
     except RateLimitError as exc:
         # Before APIError: it is a subclass, and the two are treated oppositely.
+        if strict_confirmation:
+            return _finalize(message, status=MessageStatus.FAILED, error=Failure.RATE_LIMITED.value)
         return _defer(message, error=Failure.RATE_LIMITED.value, delay_seconds=exc.retry_after)
     except APIError as exc:
-        return _record_api_error(message, exc)
+        return _record_api_error(message, exc, require_confirmation=strict_confirmation)
     except Exception:
         # An adapter bug must not kill the flow (SPEC §9.5), and must not be
         # mistaken for the platform rejecting the message.
+        if strict_confirmation:
+            return _finalize(message, status=MessageStatus.FAILED, error=Failure.PROVIDER_CONFIRMATION_UNKNOWN.value)
         logger.exception("Adapter raised while sending message %s", message.pk)
         return _defer(message, error=Failure.PROVIDER_UNAVAILABLE.value)
 
+    if strict_confirmation and (
+        not isinstance(result, SendResult) or result.status not in (SendStatus.SENT, SendStatus.FAILED)
+    ):
+        return _finalize(message, status=MessageStatus.FAILED, error=Failure.PROVIDER_CONFIRMATION_UNKNOWN.value)
     if result.status == SendStatus.FAILED:
         return _finalize(message, status=MessageStatus.FAILED, error=_provider_code(result))
 
@@ -777,6 +981,8 @@ def _dispatch(
         provider_message_id=result.provider_message_id,
         provider_recipient_id=result.provider_recipient_id,
         provider_confirmed_at=result.provider_confirmed_at,
+        require_confirmation=strict_confirmation,
+        expected_recipient=identity.platform_user_id if strict_confirmation else None,
     )
     # The plan's contact meter, at the one point in the codebase where a message
     # has demonstrably reached a platform.
@@ -793,7 +999,8 @@ def _dispatch(
     # person it answers is someone the workspace exchanged messages with, which
     # is what the meter counts. Inbound has almost always marked them already,
     # so it is a no-op in practice.
-    _mark_plan_contact_reached(contact)
+    if sent.status == MessageStatus.SENT:
+        _mark_plan_contact_reached(contact)
     return sent
 
 
@@ -857,7 +1064,9 @@ def _defer(
     return finalized
 
 
-def _finalize_if_queued(message: Message, *, status: str, error: str = "") -> Message | None:
+def _finalize_if_queued(
+    message: Message, *, status: str, error: str = "", clear_confirmation: bool = False
+) -> Message | None:
     """Write a terminal or re-queued outcome, but only while it is still ``queued``.
 
     Every call site here runs before a claim is (re)taken: the two checks at
@@ -884,15 +1093,22 @@ def _finalize_if_queued(message: Message, *, status: str, error: str = "") -> Me
     ``cancel_send_retry``'s own docstring expects ``withdraw_send`` to run once
     per broadcast recipient, where an avoidable extra ``SELECT`` is not free.
     """
+    fields = {"status": status, "error": error[:200], "updated_at": timezone.now()}
+    if clear_confirmation:
+        fields.update(provider_message_id="", provider_recipient_id="", provider_confirmed_at=None)
     updated = (
         Message.objects.for_workspace(message.workspace_id)
         .filter(pk=message.pk, status=MessageStatus.QUEUED)
-        .update(status=status, error=error[:200], updated_at=timezone.now())
+        .update(**fields)
     )
     if not updated:
         return None
     message.status = status
     message.error = error[:200]
+    if clear_confirmation:
+        message.provider_message_id = ""
+        message.provider_recipient_id = ""
+        message.provider_confirmed_at = None
     # Only on the win. A compare-and-set that lost its race changed nothing, and
     # the winner has already counted whatever it wrote (issue #26).
     analytics.record_status(message, previous=MessageStatus.QUEUED, current=status)
@@ -906,9 +1122,17 @@ def _reread(message: Message) -> Message:
     return message
 
 
-def _record_api_error(message: Message, exc: APIError) -> Message:
+def _record_api_error(message: Message, exc: APIError, *, require_confirmation: bool = False) -> Message:
     """4xx is permanent; 5xx, a timeout and an unknown status are not (SPEC §9.5)."""
     status_code = exc.status_code
+    if require_confirmation:
+        # A rate refusal is definitive for this attempt, but the policy still
+        # does not permit another provider call. Anything outside a definitive
+        # 4xx, including a timeout, is treated as an unknown send outcome.
+        if status_code == 429:
+            return _finalize(message, status=MessageStatus.FAILED, error=Failure.RATE_LIMITED.value)
+        if type(status_code) is not int or not 400 <= status_code < 500 or status_code in _RETRYABLE_STATUSES:
+            return _finalize(message, status=MessageStatus.FAILED, error=Failure.PROVIDER_CONFIRMATION_UNKNOWN.value)
     retryable = status_code is None or status_code >= 500 or status_code in _RETRYABLE_STATUSES
     detail = exc.code or (str(status_code) if status_code is not None else "")
     if not retryable:
@@ -935,21 +1159,22 @@ def _provider_code(result: SendResult) -> str:
     return f"{Failure.PROVIDER_REJECTED.value}:{result.error}" if result.error else Failure.PROVIDER_REJECTED.value
 
 
-def _claim(message: Message) -> bool:
+def _claim(message: Message, *, require_confirmation: bool = False) -> bool:
     """Win the right to call the provider for this message, exactly once.
 
     A compare-and-set, not a read: the unique key stops a second *row*, and this
     stops a second *call*. ``dispatched_at IS NULL`` re-opens only when
     :func:`_schedule_retry` deliberately clears it.
     """
-    claimed = (
-        Message.objects.for_workspace(message.workspace_id)
-        .filter(pk=message.pk, status=MessageStatus.QUEUED, dispatched_at__isnull=True)
-        .update(
-            dispatched_at=timezone.now(),
-            send_attempts=F("send_attempts") + 1,
-            updated_at=timezone.now(),
-        )
+    candidates = Message.objects.for_workspace(message.workspace_id).filter(
+        pk=message.pk, status=MessageStatus.QUEUED, dispatched_at__isnull=True
+    )
+    if require_confirmation:
+        candidates = candidates.filter(send_attempts=0)
+    claimed = candidates.update(
+        dispatched_at=timezone.now(),
+        send_attempts=F("send_attempts") + 1,
+        updated_at=timezone.now(),
     )
     if claimed:
         message.refresh_from_db()
@@ -981,6 +1206,8 @@ def _finalize(
     provider_message_id: str = "",
     provider_recipient_id: str = "",
     provider_confirmed_at: datetime | None = None,
+    require_confirmation: bool = False,
+    expected_recipient: str | None = None,
 ) -> Message:
     """Write the outcome. Survives a provider id that is not unique.
 
@@ -989,9 +1216,28 @@ def _finalize(
     raise an IntegrityError from inside a function this module promises never
     raises, turning a successfully delivered message into a dead flow. The send
     happened either way, so the status is what matters and the id is what is
-    dropped, loudly.
+    dropped, loudly, for ordinary sends. External handoffs need a complete,
+    unique acknowledgement before the flow can continue; a collision or an
+    inconclusive receipt is a terminal unknown outcome for them.
     """
     previous = message.status
+    if (
+        require_confirmation
+        and status == MessageStatus.SENT
+        and not _external_receipt_valid(
+            message,
+            message.channel_connection,
+            provider_message_id,
+            provider_recipient_id,
+            provider_confirmed_at,
+            expected_recipient=expected_recipient,
+        )
+    ):
+        status = MessageStatus.FAILED
+        error = Failure.PROVIDER_CONFIRMATION_UNKNOWN.value
+        provider_message_id = ""
+        provider_recipient_id = ""
+        provider_confirmed_at = None
     message.status = status
     message.error = error[:200]
     fields = ["status", "error", "updated_at"]
@@ -999,22 +1245,16 @@ def _finalize(
         message.provider_message_id = provider_message_id[:200]
         # Receipt fields are tied to this exact provider ID, and must never
         # survive an incomplete or truncated replacement of that ID.
-        complete_receipt = (
-            status == MessageStatus.SENT
-            and len(provider_message_id) <= 200
-            and provider_message_id.isascii()
-            and provider_message_id.isprintable()
-            and not any(char.isspace() for char in provider_message_id)
-            and isinstance(provider_recipient_id, str)
-            and provider_recipient_id.isascii()
-            and provider_recipient_id.isdecimal()
-            and len(provider_recipient_id) <= 30
-            and bool(provider_recipient_id.lstrip("0"))
-            and isinstance(provider_confirmed_at, datetime)
-            and timezone.is_aware(provider_confirmed_at)
+        complete_receipt = status == MessageStatus.SENT and _complete_provider_receipt(
+            provider_message_id, provider_recipient_id, provider_confirmed_at
         )
         message.provider_recipient_id = provider_recipient_id if complete_receipt else ""
         message.provider_confirmed_at = provider_confirmed_at if complete_receipt else None
+        fields.extend(["provider_message_id", "provider_recipient_id", "provider_confirmed_at"])
+    elif require_confirmation:
+        message.provider_message_id = ""
+        message.provider_recipient_id = ""
+        message.provider_confirmed_at = None
         fields.extend(["provider_message_id", "provider_recipient_id", "provider_confirmed_at"])
     try:
         with transaction.atomic():
@@ -1027,6 +1267,10 @@ def _finalize(
         message.provider_message_id = ""
         message.provider_recipient_id = ""
         message.provider_confirmed_at = None
+        if require_confirmation:
+            status = MessageStatus.FAILED
+            message.status = status
+            message.error = Failure.PROVIDER_CONFIRMATION_UNKNOWN.value
         message.save(
             update_fields=[
                 "status",

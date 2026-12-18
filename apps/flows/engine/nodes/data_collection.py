@@ -63,6 +63,8 @@ class DataCollectionNode(Node):
             return Fail(f"data_collection node {ctx.node_id}: {exc}")
 
         if not outcome.sent:
+            if outcome.terminal:
+                return Fail("external_send_unconfirmed")
             # SPEC §9.5, same as any other send: the message failed, the flow
             # does not. Waiting for an answer to a question nobody received
             # would park the contact until the 30-day sweep.

@@ -39,6 +39,9 @@ __all__ = [
     "LIVE_STATUSES",
     "DefaultReplyState",
     "ExecutionStatus",
+    "ExternalCampaignHandoff",
+    "ExternalCampaignHandoffResume",
+    "ExternalHandoffState",
     "Flow",
     "FlowExecution",
     "FlowImport",
@@ -199,8 +202,9 @@ class StartedBy:
     PREVIEW = "preview"
     #: SPEC §11.3's start_flow node, naming the execution that handed over.
     FLOW = "flow"
+    EXTERNAL_HANDOFF = "external_handoff"
 
-    KINDS: tuple[str, ...] = (TRIGGER, BROADCAST, SEQUENCE, API, MANUAL, PREVIEW, FLOW)
+    KINDS: tuple[str, ...] = (TRIGGER, BROADCAST, SEQUENCE, API, MANUAL, PREVIEW, FLOW, EXTERNAL_HANDOFF)
 
     @classmethod
     def stamp(cls, kind: str, identifier: Any = None) -> str:
@@ -319,6 +323,122 @@ class FlowExecution(ContactScopedModel):
     def is_live(self) -> bool:
         """True while this execution still owns its contact (SPEC §9.2)."""
         return self.status in LIVE_STATUSES
+
+
+class ExternalHandoffState(models.TextChoices):
+    PREPARED = "prepared", "Prepared"
+    ARMED = "armed", "Armed"
+    PROCESSING = "processing", "Processing"
+    COMPLETED = "completed", "Completed"
+    AMBIGUOUS = "ambiguous", "Ambiguous"
+
+
+class ExternalCampaignHandoff(WorkspaceScopedModel):
+    """Durable two-phase start receipt for an operator-controlled campaign handoff.
+
+    Cascades through both contact-owned references for erasure. The request
+    fingerprint avoids storing another copy of the contact's input or identifiers.
+    """
+
+    source_job_id = models.CharField(max_length=64)
+    fingerprint = models.CharField(max_length=64)
+    execution = models.OneToOneField(FlowExecution, on_delete=models.CASCADE, related_name="external_handoff")
+    source_message = models.OneToOneField(
+        "messaging.Message", on_delete=models.CASCADE, related_name="external_handoff"
+    )
+    state = models.CharField(max_length=16, choices=ExternalHandoffState.choices, default=ExternalHandoffState.PREPARED)
+    # Retain the queue receipt after ordinary queue housekeeping removes the row.
+    action_id = models.UUIDField(null=True, blank=True, unique=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["workspace", "source_job_id"], name="flows_external_handoff_source_unique"),
+            models.CheckConstraint(
+                condition=models.Q(source_job_id__regex=r"^[a-f0-9]{64}$"), name="flows_external_handoff_source_hex"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(fingerprint__regex=r"^[a-f0-9]{64}$"), name="flows_external_handoff_fingerprint_hex"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(state__in=ExternalHandoffState.values), name="flows_external_handoff_state_valid"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(state=ExternalHandoffState.PREPARED, action_id__isnull=True)
+                | (~models.Q(state=ExternalHandoffState.PREPARED) & models.Q(action_id__isnull=False)),
+                name="flows_external_handoff_action_state",
+            ),
+        ]
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        execution = self.execution
+        proof = self.source_message
+        if (
+            proof.workspace_id != execution.workspace_id
+            or proof.conversation.contact_id != execution.contact_id
+            or proof.channel_connection_id != execution.channel_connection_id
+        ):
+            raise WorkspaceMismatchError("The handoff proof does not belong to this execution.")
+        self.workspace_id = execution.workspace_id
+        if kwargs.get("update_fields"):
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"workspace"}
+        super().save(*args, **kwargs)
+
+
+class ExternalCampaignHandoffResume(WorkspaceScopedModel):
+    """One independently authorized S reply to a specific owned wait token."""
+
+    handoff = models.ForeignKey(ExternalCampaignHandoff, on_delete=models.CASCADE, related_name="resumes")
+    source_job_id = models.CharField(max_length=64)
+    fingerprint = models.CharField(max_length=64)
+    source_message = models.OneToOneField(
+        "messaging.Message", on_delete=models.CASCADE, related_name="external_handoff_resume"
+    )
+    sequence = models.PositiveIntegerField()
+    wait_token = models.CharField(max_length=64)
+    wait_node_id = models.CharField(max_length=64)
+    handle = models.CharField(max_length=64)
+    state = models.CharField(max_length=16, choices=ExternalHandoffState.choices, default=ExternalHandoffState.PREPARED)
+    action_id = models.UUIDField(null=True, blank=True, unique=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["workspace", "source_job_id"], name="flows_external_resume_source_unique"),
+            models.UniqueConstraint(fields=["handoff", "sequence"], name="flows_external_resume_sequence_unique"),
+            models.UniqueConstraint(fields=["handoff", "wait_token"], name="flows_external_resume_token_unique"),
+            models.CheckConstraint(condition=models.Q(sequence__gt=0), name="flows_external_resume_positive_sequence"),
+            models.CheckConstraint(
+                condition=models.Q(source_job_id__regex=r"^[a-f0-9]{64}$"), name="flows_external_resume_source_hex"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(fingerprint__regex=r"^[a-f0-9]{64}$"), name="flows_external_resume_fingerprint_hex"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(wait_token__regex=r"^[a-f0-9]{32}$"),  # noqa: S106 - validates a wait nonce, not a credential.
+                name="flows_external_resume_token_hex",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(state__in=ExternalHandoffState.values), name="flows_external_resume_state_valid"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(state=ExternalHandoffState.PREPARED, action_id__isnull=True)
+                | (~models.Q(state=ExternalHandoffState.PREPARED) & models.Q(action_id__isnull=False)),
+                name="flows_external_resume_action_state",
+            ),
+        ]
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        execution = self.handoff.execution
+        proof = self.source_message
+        if (
+            proof.workspace_id != self.handoff.workspace_id
+            or proof.conversation.contact_id != execution.contact_id
+            or proof.channel_connection_id != execution.channel_connection_id
+        ):
+            raise WorkspaceMismatchError("The reply proof does not belong to this handoff.")
+        self.workspace_id = self.handoff.workspace_id
+        if kwargs.get("update_fields"):
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"workspace"}
+        super().save(*args, **kwargs)
 
 
 class Trigger(WorkspaceScopedModel):

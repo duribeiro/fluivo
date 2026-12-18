@@ -48,6 +48,7 @@ from apps.flows.engine.nodes.base import Node
 from apps.flows.engine.registry import register_node
 from apps.flows.engine.results import Continue, Fail, StepResult
 from apps.flows.engine.sending import SEND_SOURCE
+from apps.flows.external_handoff_policy import is_external_handoff_execution
 from apps.flows.messaging import FacadeUnavailableError
 
 __all__ = ["SendSmsNode"]
@@ -63,6 +64,8 @@ class SendSmsNode(Node):
     synchronous_safe = False
 
     def execute(self, ctx: NodeContext) -> StepResult:
+        if is_external_handoff_execution(ctx.execution):
+            return Fail("external_handoff_channel_mismatch")
         # Stripped, because whitespace is not a text message. A body of spaces
         # is either a draft or a placeholder that rendered to nothing, and
         # Twilio would charge a segment for delivering it.

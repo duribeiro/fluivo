@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
+from apps.analytics.tracking import _preserve_external_tracking_url
 from apps.channels.capabilities import capabilities_for
 from apps.channels.downgrade import downgrade
 from apps.channels.events import Button, Card, CardBlock, GalleryBlock, MediaBlock, OutboundMessage, QuickReply
@@ -39,6 +40,7 @@ from apps.flows.engine.registry import register_node
 from apps.flows.engine.results import Continue, Fail, StepResult, Wait
 from apps.flows.engine.sending import deliver
 from apps.flows.engine.waits import buttons_wait
+from apps.flows.external_handoff_policy import is_external_handoff_execution
 from apps.flows.messaging import FacadeUnavailableError
 from apps.media_library.resolution import MediaNotFoundError, resolve
 
@@ -61,6 +63,7 @@ class SendMessageNode(Node):
     synchronous_safe = True
 
     def execute(self, ctx: NodeContext) -> StepResult:
+        strict = is_external_handoff_execution(ctx.execution)
         buttons = _buttons(ctx)
         quick_replies = _quick_replies(ctx)
 
@@ -68,6 +71,8 @@ class SendMessageNode(Node):
             blocks = _blocks(ctx)
         except _UnresolvableMediaError as exc:
             logger.warning("Execution %s: node %s not sent — %s", ctx.execution.pk, ctx.node_id, exc)
+            if strict:
+                return Fail("external_send_unconfirmed")
             return Continue("default")
 
         if not blocks:
@@ -75,9 +80,34 @@ class SendMessageNode(Node):
             # hand-edited graph. Sending an empty message would be an API error
             # per platform; skipping is the quieter equivalent of a failed send.
             logger.warning("Execution %s: node %s has nothing to send.", ctx.execution.pk, ctx.node_id)
+            if strict:
+                return Fail("external_send_unconfirmed")
             return Continue("default")
 
         template = _whatsapp_template(ctx)
+        if strict:
+            # Instagram's campaign adapter sends a single generic template
+            # with one button. Persist precisely the legacy 640-character body
+            # instead of logging a longer abstract message than the provider saw.
+            if (
+                len(blocks) != 1
+                or not isinstance(blocks[0], OutboundText)
+                or len(buttons) != 1
+                or quick_replies
+                or template.reference
+            ):
+                return Fail("external_handoff_message_shape")
+            configured = ctx.config.get("buttons") or []
+            if not isinstance(configured, list) or len(configured) != 1 or not isinstance(configured[0], dict):
+                return Fail("external_handoff_message_shape")
+            if configured[0].get("action") == "url":
+                if buttons[0].url != ctx.variables.get("fluivo_tracked_url") or not _preserve_external_tracking_url(
+                    buttons[0].url
+                ):
+                    return Fail("external_handoff_tracking_link_missing")
+            elif buttons[0].id != "S" or buttons[0].url:
+                return Fail("external_handoff_message_shape")
+            blocks = [OutboundText(text=blocks[0].text[:640])]
         outbound = OutboundMessage(
             # A template send stores what the contact will actually read, not
             # what the node's own blocks say — see _whatsapp_template.
@@ -95,6 +125,8 @@ class SendMessageNode(Node):
             return Fail(f"send_message node {ctx.node_id}: {exc}")
 
         if not outcome.sent:
+            if outcome.terminal:
+                return Fail("external_send_unconfirmed")
             return Continue("default")
 
         labels = _labels(buttons, quick_replies)

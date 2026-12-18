@@ -48,7 +48,7 @@ from django.utils import timezone
 from apps.common.logging import scrub
 from apps.queueing.locks import contact_lock
 from apps.queueing.models import ActionStatus, ScheduledAction
-from apps.queueing.registry import get_handler, registered_types
+from apps.queueing.registry import get_handler, handler_manages_transactions, registered_types
 
 __all__ = [
     "BACKOFF_SCHEDULE",
@@ -300,12 +300,12 @@ def _record_failure(action: ScheduledAction, message: str, *, permanent: bool) -
 def process_action(action: ScheduledAction) -> str:
     """Run one claimed action. Returns its resulting status.
 
-    The handler runs inside a transaction that already holds the contact
+    By default the handler runs inside a transaction that already holds the contact
     advisory lock when the row names a contact (SPEC §9.6: claim, then lock,
     then touch the execution). Marking the row ``done`` is part of that same
     transaction, so "the work happened but the row still says running" is only
-    reachable by a process dying mid-transaction — which is precisely what
-    zombie recovery exists to clean up.
+    reachable by a process dying mid-transaction. An explicitly opted-in handler
+    instead manages its own commits and locks, including crash recovery.
     """
     handler = get_handler(action.type)
     if handler is None:
@@ -322,9 +322,14 @@ def process_action(action: ScheduledAction) -> str:
     _mark_alive(action)
     lock: AbstractContextManager[Any] = contact_lock(action.contact_id) if action.contact_id else nullcontext()
     try:
-        with transaction.atomic(), lock:
+        if handler_manages_transactions(action.type, handler):
             handler(action.payload, action)
-            _mark_done(action)
+            with transaction.atomic():
+                _mark_done(action)
+        else:
+            with transaction.atomic(), lock:
+                handler(action.payload, action)
+                _mark_done(action)
     except Exception as exc:  # noqa: BLE001 - a handler must not be able to kill the worker
         elapsed_ms = int((time.monotonic() - started) * 1000)
         status = _record_failure(action, _error_text(exc), permanent=False)

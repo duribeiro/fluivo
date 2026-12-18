@@ -349,6 +349,10 @@ class OutboundMessage:
     #: Set it *and* a ``TextBlock`` holding the plain-text equivalent: the blocks
     #: are what the inbox thread renders, and they should not be raw markup.
     html_body: str = ""
+    #: Runtime-only request for the verified external Instagram campaign handoff.
+    #: The message service derives this from its persisted execution receipt.
+    #: It is deliberately absent from the persisted body and public API.
+    instagram_campaign_template: bool = False
 
     def to_body(self) -> dict[str, Any]:
         """The SPEC §7.2 ``message.body`` json.

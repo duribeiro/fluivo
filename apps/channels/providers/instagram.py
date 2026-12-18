@@ -388,6 +388,44 @@ def _body(recipient: dict[str, Any], message: dict[str, Any], tag: str | None) -
     return body
 
 
+def _campaign_button_template(recipient_id: str, outbound: OutboundMessage) -> list[dict[str, Any]]:
+    """Render the legacy campaign's one text, one button, one provider call."""
+    if (
+        len(outbound.blocks) != 1
+        or not isinstance(outbound.blocks[0], TextBlock)
+        or len(outbound.buttons) != 1
+        or outbound.quick_replies
+        or outbound.tag
+        or outbound.template_ref
+        or not outbound.node_id
+    ):
+        return []
+    text = outbound.blocks[0].text[:640]
+    button = outbound.buttons[0]
+    if outbound.node_id == "delivery":
+        from apps.analytics.tracking import MAX_TARGET_CHARS, _preserve_external_tracking_url
+        from apps.common.validators import is_renderable_url
+
+        if (
+            button.id != "open_material"
+            or len(button.url) > MAX_TARGET_CHARS
+            or button.url != button.url.strip()
+            or not button.url.startswith("https://")
+            or not is_renderable_url(button.url)
+            or not _preserve_external_tracking_url(button.url)
+        ):
+            return []
+    elif outbound.node_id not in {"follow", "recheck"} or button.id != "S" or button.is_url:
+        return []
+    buttons = _buttons(outbound.buttons, outbound.node_id)
+    if not text.strip() or len(buttons) != 1 or not button.label.strip() or len(button.label) > MAX_LABEL_CHARS:
+        return []
+    if not button.is_url and buttons[0]["payload"] != f"{outbound.node_id}:{button.id}":
+        return []
+    attachment = {"type": "template", "payload": {"template_type": "button", "text": text, "buttons": buttons}}
+    return [_body({"id": recipient_id}, {"attachment": attachment}, None)]
+
+
 def _flush_elements(elements: list[dict[str, Any]], parts: list[dict[str, Any]]) -> None:
     """Turn accumulated card elements into generic-template messages."""
     while elements:
@@ -839,13 +877,20 @@ class InstagramAdapter(Adapter):
             return SendResult(status=SendStatus.FAILED, error="no_recipient")
 
         token = access_token(connection)
-        claimed = _pending_private_reply(connection, identity)
-        recipient: dict[str, Any] = {"comment_id": claimed.comment_id} if claimed is not None else {"id": recipient_id}
-
-        rendered = downgrade(outbound, self.capabilities)
-        bodies: list[dict[str, Any]] = []
-        for message in rendered.messages:
-            bodies.extend(wire_messages(recipient, message))
+        claimed = None
+        if outbound.instagram_campaign_template:
+            # The verified handoff follows a genuine inbound DM, so always
+            # address this one template directly, even if comment state exists.
+            bodies = _campaign_button_template(recipient_id, outbound)
+        else:
+            claimed = _pending_private_reply(connection, identity)
+            recipient: dict[str, Any] = (
+                {"comment_id": claimed.comment_id} if claimed is not None else {"id": recipient_id}
+            )
+            rendered = downgrade(outbound, self.capabilities)
+            bodies = []
+            for message in rendered.messages:
+                bodies.extend(wire_messages(recipient, message))
         if not bodies:
             # Nothing sendable survived. Reported rather than silently counted as
             # sent, so contract 1's message row says what happened.

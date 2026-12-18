@@ -27,12 +27,14 @@ handler: the registry is additive by construction, and a duplicate registration
 raises rather than silently replacing (two apps quietly claiming one type is a
 bug that would otherwise surface as work running under the wrong code).
 
-**The handler contract.** ``handler(payload, action) -> None``, called inside a
+**The default handler contract.** ``handler(payload, action) -> None``, called inside a
 transaction that already holds the contact advisory lock when the row names a
 contact (SPEC §9.6). Raise to retry: the worker rolls the transaction back and
 reschedules with the SPEC §15 backoff. Return normally to mark the row done.
 A handler must be safe to run more than once — a worker can die between the
 handler committing and the row being marked, and zombie recovery will re-run it.
+Only a handler explicitly registered with ``manages_transactions=True`` takes
+responsibility for its own transactions, contact locks and durable crash policy.
 """
 
 import logging
@@ -55,6 +57,7 @@ __all__ = [
     "cancel_pending",
     "PurgeResult",
     "get_handler",
+    "handler_manages_transactions",
     "purge_for_contact",
     "register_handler",
     "registered_types",
@@ -68,6 +71,7 @@ logger = logging.getLogger(__name__)
 Handler = Callable[[dict[str, Any], ScheduledAction], None]
 
 _HANDLERS: dict[str, Handler] = {}
+_TRANSACTION_MANAGERS: dict[str, Handler] = {}
 
 
 class DuplicateHandlerError(RuntimeError):
@@ -82,11 +86,17 @@ class IdempotencyKeyConflictError(RuntimeError):
     """An idempotency key is already in use by a different workspace."""
 
 
-def register_handler(action_type: str, *, replace: bool = False) -> Callable[[Handler], Handler]:
+def register_handler(
+    action_type: str, *, replace: bool = False, manages_transactions: bool = False
+) -> Callable[[Handler], Handler]:
     """Decorator mapping an action type to the callable that runs it.
 
     ``replace=True`` is for tests and for a deliberate override; without it a
     second registration for the same type raises.
+
+    ``manages_transactions=True`` is an explicit exception for a handler that
+    must commit durable intent before external I/O. It owns its transactions
+    and contact lock, including its exception/unknown-outcome policy.
     """
 
     def decorator(func: Handler) -> Handler:
@@ -99,6 +109,10 @@ def register_handler(action_type: str, *, replace: bool = False) -> Callable[[Ha
                 f"or pass replace=True if the override is deliberate."
             )
         _HANDLERS[action_type] = func
+        if manages_transactions:
+            _TRANSACTION_MANAGERS[action_type] = func
+        elif _TRANSACTION_MANAGERS.get(action_type) is func:
+            _TRANSACTION_MANAGERS.pop(action_type)
         logger.debug("Registered queue handler %s -> %s.%s", action_type, func.__module__, func.__qualname__)
         return func
 
@@ -108,6 +122,10 @@ def register_handler(action_type: str, *, replace: bool = False) -> Callable[[Ha
 def get_handler(action_type: str) -> Handler | None:
     """The registered handler, or ``None`` when nothing claims this type."""
     return _HANDLERS.get(action_type)
+
+
+def handler_manages_transactions(action_type: str, handler: Handler) -> bool:
+    return _TRANSACTION_MANAGERS.get(action_type) is handler
 
 
 def registered_types() -> tuple[str, ...]:

@@ -281,6 +281,97 @@ class TestSending:
         assert graph.paths() == ["me/messages"]
         assert graph.bodies("me/messages")[0]["recipient"] == {"id": IG_USER_ID}
 
+    @pytest.mark.parametrize(
+        ("node_id", "button", "wire_button"),
+        [
+            (
+                "follow",
+                Button(id="S", label="Já estou seguindo"),
+                {"type": "postback", "title": "Já estou seguindo", "payload": "follow:S"},
+            ),
+            (
+                "delivery",
+                Button(id="open_material", label="Abrir material", url="https://example.test/link"),
+                {"type": "web_url", "title": "Abrir material", "url": "https://example.test/link"},
+            ),
+        ],
+    )
+    def test_external_campaign_has_one_legacy_button_template(
+        self,
+        instagram_connection: ChannelConnection,
+        node_id: str,
+        button: Button,
+        wire_button: dict[str, str],
+        settings: Any,
+    ) -> None:
+        settings.EXTERNAL_TRACKED_URL_PREFIXES = ["https://example.test/"]
+        original = "Oi!\n\n" + "abcç " * 180
+        outbound = OutboundMessage(
+            blocks=(TextBlock(text=original),), buttons=(button,), node_id=node_id, instagram_campaign_template=True
+        )
+        assert "instagram_campaign_template" not in outbound.to_body()
+        with fake_graph() as graph:
+            result = send(instagram_connection, outbound)
+        assert graph.bodies("me/messages") == [
+            {
+                "recipient": {"id": IG_USER_ID},
+                "message": {
+                    "attachment": {
+                        "type": "template",
+                        "payload": {
+                            "template_type": "button",
+                            "text": original[:640],
+                            "buttons": [wire_button],
+                        },
+                    }
+                },
+            }
+        ]
+        assert result.provider_message_id == "mid.sent.1"
+        assert result.provider_recipient_id == IG_USER_ID
+        assert result.provider_confirmed_at is not None
+
+    def test_external_campaign_rejects_multiple_blocks_without_sending(
+        self, instagram_connection: ChannelConnection
+    ) -> None:
+        outbound = OutboundMessage(
+            blocks=(TextBlock(text="One"), TextBlock(text="Two")),
+            buttons=(Button(id="S", label="Continue"),),
+            node_id="follow",
+            instagram_campaign_template=True,
+        )
+        with fake_graph() as graph:
+            result = send(instagram_connection, outbound)
+        assert result.status == "failed"
+        assert graph.calls == []
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "",
+            "http://example.test/link",
+            "https://elsewhere.test/link",
+            "https://example.test/allowed/../link",
+            "https://example.test/allowed/token\nhttps://other.test",
+            "https://example.test/allowed/token\tmore",
+            "https://example.test/allowed/" + "a" * 2000,
+        ],
+    )
+    def test_external_campaign_delivery_needs_approved_tracking_url(
+        self, instagram_connection: ChannelConnection, settings: Any, url: str
+    ) -> None:
+        settings.EXTERNAL_TRACKED_URL_PREFIXES = ["https://example.test/allowed/"]
+        outbound = OutboundMessage(
+            blocks=(TextBlock(text="Material"),),
+            buttons=(Button(id="open_material", label="Abrir material", url=url),),
+            node_id="delivery",
+            instagram_campaign_template=True,
+        )
+        with fake_graph() as graph:
+            result = send(instagram_connection, outbound)
+        assert result.status == "failed"
+        assert graph.calls == []
+
     def test_receipt_uses_the_recipient_confirmed_by_meta(self, instagram_connection: ChannelConnection) -> None:
         with fake_graph(
             lambda graph: graph.reply("me/messages", Reply({"message_id": "mid.other", "recipient_id": "987654"}))

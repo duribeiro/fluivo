@@ -39,6 +39,7 @@ from typing import Any
 from django.db import transaction
 
 from apps.channels.events import EventType, NormalizedEvent
+from apps.flows.external_handoff_policy import has_external_handoff_owner, is_external_handoff_connection
 from apps.flows.triggers import handlers
 from apps.flows.triggers.budget import (
     COURTESY_BUDGET_SECONDS,
@@ -157,7 +158,11 @@ def _route(context: RoutingContext, from_stage: Stage) -> None:
             return
 
     engine_stages = tuple(stage for stage in stages if stage in ENGINE_STAGES)
-    if not engine_stages:
+    if (
+        not engine_stages
+        or is_external_handoff_connection(context.connection)
+        or has_external_handoff_owner(context.contact, context.connection)
+    ):
         return
 
     # 2. SPEC §14: an agent has taken over, so every remaining stage is

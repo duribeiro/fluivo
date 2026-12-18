@@ -29,7 +29,7 @@ class FlowsConfig(AppConfig):
         the real router inherits the slot after persistence. Its own guard then
         keeps it from ever putting the no-op back.
         """
-        from apps.flows import handlers, housekeeping, notifications  # noqa: F401
+        from apps.flows import external_campaign_handoff, handlers, housekeeping, notifications  # noqa: F401
         from apps.flows.engine import nodes  # noqa: F401
         from apps.flows.triggers import handlers as trigger_handlers  # noqa: F401
         from apps.flows.triggers import matching  # noqa: F401

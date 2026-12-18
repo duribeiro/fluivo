@@ -195,10 +195,33 @@ def handle_send_retry(payload: dict[str, Any], action: ScheduledAction) -> None:
     """
     from apps.messaging.lookup import provider_message_id
     from apps.messaging.rendering import outbound_from_body
-    from apps.messaging.services import _dispatch, _finalize, _finalize_if_queued, _identity_for
+    from apps.messaging.services import (
+        _dispatch,
+        _finalize,
+        _finalize_if_queued,
+        _identity_for,
+        is_external_handoff_message,
+    )
 
     message = _load(payload, action)
     if message is None or message.status != MessageStatus.QUEUED:
+        return
+    if is_external_handoff_message(message):
+        # A prior provider call may have succeeded before a response or commit
+        # was lost. A handoff never reopens that claim, even with an old queued
+        # retry action or an apparent provider lookup result. A pre-call legacy
+        # deferral is also terminal: no SEND_RETRY belongs to this handoff.
+        failure = (
+            Failure.PROVIDER_CONFIRMATION_UNKNOWN
+            if message.dispatched_at is not None or message.send_attempts
+            else Failure.RATE_DEFERRED
+        )
+        _finalize_if_queued(
+            message,
+            status=MessageStatus.FAILED,
+            error=failure.value,
+            clear_confirmation=True,
+        )
         return
     if message.send_attempts >= MAX_SEND_ATTEMPTS:
         _give_up(message)

@@ -3,6 +3,7 @@
 from datetime import timedelta
 from io import StringIO
 from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 from django.core.management import call_command
@@ -12,9 +13,17 @@ from django.utils import timezone
 from apps.channels.models import ConnectionStatus
 from apps.contacts.models import ContactStatus
 from apps.flows.management.commands import project_external_tracking_ack as projector
-from apps.flows.models import ExecutionStatus, FlowExecution, FlowVersion, StartedBy
+from apps.flows.models import (
+    ExecutionStatus,
+    ExternalCampaignHandoff,
+    ExternalCampaignHandoffResume,
+    ExternalHandoffState,
+    FlowExecution,
+    FlowVersion,
+    StartedBy,
+)
 from apps.flows.services import published_version
-from apps.flows.tests.support import connection_for, contact_for, graph, node, published_flow
+from apps.flows.tests.support import connection_for, contact_for, edge, graph, node, published_flow
 from apps.messaging.models import (
     ContactChannelIdentity,
     Conversation,
@@ -295,3 +304,186 @@ def test_missing_configuration_and_required_scope_fail_safe(pilot, settings):
     bridge.assert_not_called()
     message.refresh_from_db()
     assert message.external_tracking_attempted_at is None
+
+
+def _episode_message(conversation, execution, node_id, bucket):
+    message = Message.objects.create(
+        conversation=conversation,
+        direction=MessageDirection.OUT,
+        source=MessageSource.AUTOMATION,
+        status=MessageStatus.SENT,
+        idempotency_key=f"exec:{execution.pk}:node:{node_id}:{bucket}",
+        body={"node_id": node_id},
+        provider_message_id=f"mid:{node_id}:{bucket}",
+        provider_recipient_id=RECIPIENT,
+        provider_confirmed_at=timezone.now(),
+        send_attempts=1,
+    )
+    message.dispatched_at = message.created_at
+    message.provider_confirmed_at = timezone.now()
+    message.save(update_fields=["dispatched_at", "provider_confirmed_at"])
+    return message
+
+
+@pytest.fixture
+def s_episodes(pilot):
+    workspace, connection, _, bridge = pilot
+    s_button = {"id": "S", "label": "Já estou seguindo", "action": "postback"}
+    s_config = {"blocks": [{"type": "text", "text": "Synthetic"}], "buttons": [s_button]}
+    delivery = {
+        "blocks": [{"type": "text", "text": "Synthetic"}],
+        "buttons": [{"id": "open", "label": "Abrir", "action": "url", "url": "https://example.test/material"}],
+    }
+    flow = published_flow(
+        workspace,
+        graph(
+            [
+                node("follow", "send_message", s_config),
+                node("check", "instagram_follow"),
+                node("recheck", "send_message", s_config),
+                node("deliver", "send_message", delivery),
+            ],
+            [
+                edge("follow", "btn:S", "check"),
+                edge("recheck", "btn:S", "check"),
+                edge("check", "cond:true", "deliver"),
+                edge("check", "cond:false", "recheck"),
+                edge("check", "error", "recheck"),
+            ],
+        ),
+        name="S episodes",
+    )
+    contact = contact_for(workspace)
+    ContactChannelIdentity.objects.create(
+        contact=contact, channel_connection=connection, platform=connection.platform, platform_user_id=RECIPIENT
+    )
+    conversation = Conversation.objects.create(contact=contact, channel_connection=connection)
+    original = Message.objects.create(
+        conversation=conversation, direction=MessageDirection.IN, status=MessageStatus.READ
+    )
+    execution = FlowExecution.objects.create(
+        flow=flow,
+        flow_version=published_version(flow),
+        contact=contact,
+        channel_connection=connection,
+        started_by=StartedBy.stamp(StartedBy.EXTERNAL_HANDOFF, "a" * 64),
+        status=ExecutionStatus.COMPLETED,
+    )
+    owner = ExternalCampaignHandoff.objects.create(
+        execution=execution,
+        source_message=original,
+        source_job_id="a" * 64,
+        fingerprint="f" * 64,
+        state=ExternalHandoffState.PROCESSING,
+        action_id=uuid4(),
+    )
+    first = _episode_message(conversation, execution, "follow", 0)
+    first.status = MessageStatus.READ
+    first.save(update_fields=["status"])
+    owner.state = ExternalHandoffState.COMPLETED
+    owner.save(update_fields=["state", "updated_at"])
+    episodes = []
+    for sequence, wait_node, send_node, source in [(1, "follow", "recheck", "b"), (2, "recheck", "deliver", "c")]:
+        proof = Message.objects.create(
+            conversation=conversation, direction=MessageDirection.IN, status=MessageStatus.READ
+        )
+        resume = ExternalCampaignHandoffResume.objects.create(
+            handoff=owner,
+            source_message=proof,
+            source_job_id=source * 64,
+            fingerprint="f" * 64,
+            sequence=sequence,
+            wait_token=f"{sequence:032x}",
+            wait_node_id=wait_node,
+            handle="btn:S",
+            state=ExternalHandoffState.PROCESSING,
+            action_id=uuid4(),
+        )
+        outbound = _episode_message(conversation, execution, send_node, sequence)
+        resume.state = ExternalHandoffState.COMPLETED
+        resume.save(update_fields=["state", "updated_at"])
+        episodes.append((resume, outbound))
+    return (workspace, connection, flow, bridge), execution, first, episodes
+
+
+def test_completed_s_episodes_project_distinct_real_outbound_receipts(s_episodes):
+    scope, execution, first, episodes = s_episodes
+    bridge = scope[3]
+    assert "aceitas=3" in invoke(scope, "--node-id", "follow", "--node-id", "recheck", "--execution", str(execution.pk))
+    sent_messages = [first, *(outbound for _, outbound in episodes)]
+    payloads = [call.args[1] for call in bridge.call_args_list]
+    assert [payload["source_message_id"] for payload in payloads] == [str(message.pk) for message in sent_messages]
+    assert [payload["node_id"] for payload in payloads] == ["follow", "recheck", "deliver"]
+    assert [payload["provider_message_id"] for payload in payloads] == [
+        message.provider_message_id for message in sent_messages
+    ]
+    assert all(
+        payload["source_message_id"] != str(resume.source_message_id) for payload in payloads for resume, _ in episodes
+    )
+    assert "selecionadas=0" in invoke(scope, "--node-id", "follow", "--node-id", "recheck")
+    assert bridge.call_count == 3
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "invented_bucket",
+        "unfinished",
+        "wrong_source_contact",
+        "same_source_as_initial",
+        "wrong_wait",
+        "wrong_node",
+        "missing_prompt_ack",
+        "wrong_actual_recipient",
+        "late_message",
+    ],
+)
+def test_s_projection_refuses_missing_or_inconsistent_episode_proof(s_episodes, case):
+    scope, execution, _, episodes = s_episodes
+    workspace, connection, _, bridge = scope
+    resume, delivery = episodes[-1]
+    if case == "invented_bucket":
+        delivery.idempotency_key = f"exec:{execution.pk}:node:deliver:3"
+        delivery.save(update_fields=["idempotency_key"])
+    elif case == "unfinished":
+        resume.state = ExternalHandoffState.PROCESSING
+        resume.save(update_fields=["state", "updated_at"])
+    elif case == "wrong_source_contact":
+        unrelated = Message.objects.create(
+            conversation=Conversation.objects.create(contact=contact_for(workspace), channel_connection=connection),
+            direction=MessageDirection.IN,
+            status=MessageStatus.READ,
+        )
+        ExternalCampaignHandoffResume.objects.for_workspace(workspace).filter(pk=resume.pk).update(
+            source_message=unrelated
+        )
+    elif case == "same_source_as_initial":
+        ExternalCampaignHandoffResume.objects.for_workspace(workspace).filter(pk=resume.pk).update(
+            source_message_id=resume.handoff.source_message_id
+        )
+    elif case == "wrong_wait":
+        resume.handle = "btn:other"
+        resume.save(update_fields=["handle"])
+    elif case == "wrong_node":
+        # follow is the initial prompt, not reachable after the resumed S.
+        delivery.idempotency_key = f"exec:{execution.pk}:node:follow:2"
+        delivery.body = {"node_id": "follow"}
+        delivery.save(update_fields=["idempotency_key", "body"])
+        # Original bucket-0 prompt is unrelated to this negative case.
+        Message.objects.for_workspace(workspace).filter(idempotency_key=f"exec:{execution.pk}:node:follow:0").update(
+            external_tracking_projected_at=timezone.now()
+        )
+    elif case == "missing_prompt_ack":
+        previous = episodes[0][1]
+        previous.status = MessageStatus.FAILED
+        previous.save(update_fields=["status"])
+    elif case == "wrong_actual_recipient":
+        delivery.provider_recipient_id = ACTUAL_RECIPIENT
+        delivery.save(update_fields=["provider_recipient_id"])
+    elif case == "late_message":
+        delivery.provider_confirmed_at = resume.updated_at + timedelta(seconds=1)
+        delivery.save(update_fields=["provider_confirmed_at"])
+    invoke(scope, *(("--node-id", "follow") if case == "wrong_node" else ()))
+    bridge.assert_not_called()
+    delivery.refresh_from_db()
+    assert delivery.external_tracking_projected_at is None
