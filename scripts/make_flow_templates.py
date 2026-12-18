@@ -162,80 +162,85 @@ def comment_on_any(*words: str) -> dict[str, Any]:
 TEMPLATES: list[dict[str, Any]] = [
     {
         "slug": "instagram-comment-to-discount-code",
-        "name": "Comment for a discount code",
-        "triggers": [("comment", "instagram", comment_on_any("code", "CODE", "discount"))],
+        "name": "Comentário para receber cupom de desconto",
+        "triggers": [
+            ("comment", "instagram", comment_on_any("cupom", "desconto", "código", "code", "CODE", "discount"))
+        ],
         "nodes": [
             send(
                 "code",
-                text("Here you go: SAVE10 takes 10% off your first order.", "It works until the end of the month."),
-                buttons=[button("Shop now", "https://example.com/shop", "shop")],
+                text(
+                    "Aqui está! Use SAVE10 para ganhar 10% de desconto na primeira compra.",
+                    "O cupom vale até o fim do mês.",
+                ),
+                buttons=[button("Comprar agora", "https://example.com/shop", "shop")],
             ),
-            act("tag_shopper", tag("Wants a discount")),
+            act("tag_shopper", tag("Quer desconto")),
             wait("hold", 2, "days"),
-            send("nudge", text("Still thinking it over, {{first_name}}? SAVE10 is good until the end of the month.")),
+            send("nudge", text("Ainda pensando, {{first_name}}? O cupom SAVE10 vale até o fim do mês.")),
         ],
         "edges": chain("code", "tag_shopper", "hold", "nudge"),
     },
     {
         "slug": "instagram-story-reply-to-conversation",
-        "name": "Story reply starts a conversation",
+        "name": "Iniciar conversa pela resposta ao Story",
         "triggers": [("story_reply", "instagram", {"keywords": []})],
         "nodes": [
             send(
                 "hello",
-                text("Thanks for replying to my story!"),
-                quick_replies=[quick("buy", "I want to buy"), quick("ask", "I have a question")],
+                text("Que bom que você respondeu ao meu Story!"),
+                quick_replies=[quick("buy", "Quero comprar"), quick("ask", "Tenho uma dúvida")],
             ),
-            act("tag_story", tag("Replied to a story")),
+            act("tag_story", tag("Respondeu ao Story")),
             note(
                 "advice",
-                "Story replies land in the inbox as normal messages. Add your own answers under each quick reply.",
+                "As respostas aos Stories chegam à caixa de entrada como mensagens comuns. Adicione suas próprias respostas a cada opção.",
             ),
         ],
         "edges": chain("hello", "tag_story"),
     },
     {
         "slug": "instagram-story-mention-thank-you",
-        "name": "Thank someone for a story mention",
+        "name": "Agradecer por uma menção no Story",
         "triggers": [("story_mention", "instagram", {})],
         "nodes": [
-            send("thanks", text("Thank you for the mention, {{first_name}}! That genuinely helps.")),
-            act("tag_fan", tag("Mentioned us")),
+            send("thanks", text("Obrigado pela menção, {{first_name}}! Isso ajuda muito.")),
+            act("tag_fan", tag("Mencionou o perfil")),
             wait("hold", 1, "days"),
-            send("offer", text("If you ever want to collaborate properly, just reply here.")),
+            send("offer", text("Se quiser conversar sobre uma parceria, é só responder por aqui.")),
         ],
         "edges": chain("thanks", "tag_fan", "hold", "offer"),
     },
     {
         "slug": "instagram-price-question",
-        "name": "Answer price questions on Instagram",
-        "triggers": [("comment", "instagram", comment_on_any("price", "cost", "how much"))],
+        "name": "Responder perguntas de preço no Instagram",
+        "triggers": [
+            ("comment", "instagram", comment_on_any("preço", "valor", "quanto custa", "price", "cost", "how much"))
+        ],
         "nodes": [
             send(
                 "answer",
-                text("Prices start at £39 and depend on the size you need.", "The full list is on the site:"),
-                buttons=[button("See prices", "https://example.com/pricing", "pricing")],
+                text("Os preços começam em R$ 39 e variam conforme o tamanho.", "Veja a lista completa no site."),
+                buttons=[button("Ver preços", "https://example.com/pricing", "pricing")],
             ),
-            ask("ask_which", "Which one were you looking at?", key="Interested in", kind="custom_field"),
-            act("tag_warm", tag("Asked about price")),
-            send("handover", text("Got it. Someone will come back to you shortly with an exact price.")),
+            ask("ask_which", "Qual produto chamou sua atenção?", key="Produto de interesse", kind="custom_field"),
+            act("tag_warm", tag("Perguntou o preço")),
+            send("handover", text("Entendi! Em breve alguém da equipe vai informar o preço exato por aqui.")),
         ],
         "edges": chain("answer", "ask_which", "tag_warm", "handover") + [("ask_which", "timeout", "tag_warm")],
     },
     {
         "slug": "instagram-link-in-bio-capture",
-        "name": "Link in bio opens a chat",
+        "name": "Abrir conversa pelo link da bio",
         "triggers": [("ref_url", "instagram", {"ref": "bio"})],
         "nodes": [
             send(
                 "hello",
-                text("Hi! You came from my bio link.", "What are you after today?"),
-                quick_replies=[quick("info", "Just looking"), quick("buy", "Ready to buy")],
+                text("Oi! Você chegou pelo link da minha bio.", "O que está buscando hoje?"),
+                quick_replies=[quick("info", "Só pesquisando"), quick("buy", "Quero comprar")],
             ),
-            act("tag_bio", tag("Came from bio link"), field("Signup source", "Instagram bio")),
-            note(
-                "advice", "The reference on this trigger is `bio`. Put the link it gives you in your Instagram profile."
-            ),
+            act("tag_bio", tag("Veio pelo link da bio"), field("Origem do cadastro", "Bio do Instagram")),
+            note("advice", "A referência deste gatilho é `bio`. Coloque o link gerado no seu perfil do Instagram."),
         ],
         "edges": chain("hello", "tag_bio"),
     },

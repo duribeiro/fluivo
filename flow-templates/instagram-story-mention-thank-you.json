@@ -30,7 +30,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Thank you for the mention, {{first_name}}! That genuinely helps.",
+                  "text": "Obrigado pela menção, {{first_name}}! Isso ajuda muito.",
                   "type": "text"
                 }
               ]
@@ -46,7 +46,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Mentioned us",
+                  "tag": "Mencionou o perfil",
                   "verb": "add_tag"
                 }
               ]
@@ -77,7 +77,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "If you ever want to collaborate properly, just reply here.",
+                  "text": "Se quiser conversar sobre uma parceria, é só responder por aqui.",
                   "type": "text"
                 }
               ]
@@ -93,7 +93,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Thank someone for a story mention",
+      "name": "Agradecer por uma menção no Story",
       "triggers": [
         {
           "config": {},
@@ -126,8 +126,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "mentioned us",
-        "name": "Mentioned us",
+        "key": "mencionou o perfil",
+        "name": "Mencionou o perfil",
         "used_by": [
           "flow-1:tag_fan"
         ]

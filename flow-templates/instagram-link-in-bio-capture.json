@@ -18,18 +18,18 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Hi! You came from my bio link.\nWhat are you after today?",
+                  "text": "Oi! Você chegou pelo link da minha bio.\nO que está buscando hoje?",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "info",
-                  "label": "Just looking"
+                  "label": "Só pesquisando"
                 },
                 {
                   "id": "buy",
-                  "label": "Ready to buy"
+                  "label": "Quero comprar"
                 }
               ]
             },
@@ -44,12 +44,12 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Came from bio link",
+                  "tag": "Veio pelo link da bio",
                   "verb": "add_tag"
                 },
                 {
-                  "field": "Signup source",
-                  "value": "Instagram bio",
+                  "field": "Origem do cadastro",
+                  "value": "Bio do Instagram",
                   "verb": "set_field"
                 }
               ]
@@ -63,7 +63,7 @@
           },
           {
             "config": {
-              "text": "The reference on this trigger is `bio`. Put the link it gives you in your Instagram profile."
+              "text": "A referência deste gatilho é `bio`. Coloque o link gerado no seu perfil do Instagram."
             },
             "id": "advice",
             "position": {
@@ -76,7 +76,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Link in bio opens a chat",
+      "name": "Abrir conversa pelo link da bio",
       "triggers": [
         {
           "config": {
@@ -93,8 +93,8 @@
     "comment_posts": [],
     "custom_field": [
       {
-        "key": "signup source",
-        "name": "Signup source",
+        "key": "origem do cadastro",
+        "name": "Origem do cadastro",
         "used_by": [
           "flow-1:tag_bio"
         ]
@@ -119,8 +119,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "came from bio link",
-        "name": "Came from bio link",
+        "key": "veio pelo link da bio",
+        "name": "Veio pelo link da bio",
         "used_by": [
           "flow-1:tag_bio"
         ]

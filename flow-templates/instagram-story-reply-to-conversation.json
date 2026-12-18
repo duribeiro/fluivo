@@ -18,18 +18,18 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Thanks for replying to my story!",
+                  "text": "Que bom que você respondeu ao meu Story!",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "buy",
-                  "label": "I want to buy"
+                  "label": "Quero comprar"
                 },
                 {
                   "id": "ask",
-                  "label": "I have a question"
+                  "label": "Tenho uma dúvida"
                 }
               ]
             },
@@ -44,7 +44,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Replied to a story",
+                  "tag": "Respondeu ao Story",
                   "verb": "add_tag"
                 }
               ]
@@ -58,7 +58,7 @@
           },
           {
             "config": {
-              "text": "Story replies land in the inbox as normal messages. Add your own answers under each quick reply."
+              "text": "As respostas aos Stories chegam à caixa de entrada como mensagens comuns. Adicione suas próprias respostas a cada opção."
             },
             "id": "advice",
             "position": {
@@ -71,7 +71,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Story reply starts a conversation",
+      "name": "Iniciar conversa pela resposta ao Story",
       "triggers": [
         {
           "config": {
@@ -106,8 +106,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "replied to a story",
-        "name": "Replied to a story",
+        "key": "respondeu ao story",
+        "name": "Respondeu ao Story",
         "used_by": [
           "flow-1:tag_story"
         ]

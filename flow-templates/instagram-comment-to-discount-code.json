@@ -30,7 +30,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Here you go: SAVE10 takes 10% off your first order.\nIt works until the end of the month.",
+                  "text": "Aqui está! Use SAVE10 para ganhar 10% de desconto na primeira compra.\nO cupom vale até o fim do mês.",
                   "type": "text"
                 }
               ],
@@ -38,7 +38,7 @@
                 {
                   "action": "url",
                   "id": "shop",
-                  "label": "Shop now",
+                  "label": "Comprar agora",
                   "url": "https://example.com/shop"
                 }
               ]
@@ -54,7 +54,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Wants a discount",
+                  "tag": "Quer desconto",
                   "verb": "add_tag"
                 }
               ]
@@ -85,7 +85,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Still thinking it over, {{first_name}}? SAVE10 is good until the end of the month.",
+                  "text": "Ainda pensando, {{first_name}}? O cupom SAVE10 vale até o fim do mês.",
                   "type": "text"
                 }
               ]
@@ -101,12 +101,15 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Comment for a discount code",
+      "name": "Comentário para receber cupom de desconto",
       "triggers": [
         {
           "config": {
             "exclude_keywords": [],
             "include_keywords": [
+              "cupom",
+              "desconto",
+              "código",
               "code",
               "CODE",
               "discount"
@@ -157,8 +160,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "wants a discount",
-        "name": "Wants a discount",
+        "key": "quer desconto",
+        "name": "Quer desconto",
         "used_by": [
           "flow-1:tag_shopper"
         ]

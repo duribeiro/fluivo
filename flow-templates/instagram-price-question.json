@@ -36,7 +36,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Prices start at £39 and depend on the size you need.\nThe full list is on the site:",
+                  "text": "Os preços começam em R$ 39 e variam conforme o tamanho.\nVeja a lista completa no site.",
                   "type": "text"
                 }
               ],
@@ -44,7 +44,7 @@
                 {
                   "action": "url",
                   "id": "pricing",
-                  "label": "See prices",
+                  "label": "Ver preços",
                   "url": "https://example.com/pricing"
                 }
               ]
@@ -58,13 +58,13 @@
           },
           {
             "config": {
-              "question": "Which one were you looking at?",
+              "question": "Qual produto chamou sua atenção?",
               "reply_type": "text",
               "retry": {
                 "max": 1
               },
               "target": {
-                "key": "Interested in",
+                "key": "Produto de interesse",
                 "type": "custom_field"
               },
               "timeout": {
@@ -84,7 +84,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Asked about price",
+                  "tag": "Perguntou o preço",
                   "verb": "add_tag"
                 }
               ]
@@ -100,7 +100,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Got it. Someone will come back to you shortly with an exact price.",
+                  "text": "Entendi! Em breve alguém da equipe vai informar o preço exato por aqui.",
                   "type": "text"
                 }
               ]
@@ -116,12 +116,15 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Answer price questions on Instagram",
+      "name": "Responder perguntas de preço no Instagram",
       "triggers": [
         {
           "config": {
             "exclude_keywords": [],
             "include_keywords": [
+              "preço",
+              "valor",
+              "quanto custa",
               "price",
               "cost",
               "how much"
@@ -154,8 +157,8 @@
     ],
     "custom_field": [
       {
-        "key": "interested in",
-        "name": "Interested in",
+        "key": "produto de interesse",
+        "name": "Produto de interesse",
         "used_by": [
           "flow-1:ask_which"
         ]
@@ -180,8 +183,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "asked about price",
-        "name": "Asked about price",
+        "key": "perguntou o preço",
+        "name": "Perguntou o preço",
         "used_by": [
           "flow-1:tag_warm"
         ]
