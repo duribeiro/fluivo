@@ -38,6 +38,7 @@ followup timer harmless after the contact has already replied.
 """
 
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -52,6 +53,7 @@ from apps.flows.engine.graph import Graph
 from apps.flows.engine.runner import advance, locked_execution
 from apps.flows.engine.sending import deliver, text_message
 from apps.flows.models import ExecutionStatus, FlowExecution
+from apps.flows.reply_aliases import normalize_reply_alias
 from apps.queueing.locks import contact_lock
 
 __all__ = [
@@ -165,6 +167,7 @@ def buttons_wait(
     followup: Any = None,
     retry_unmatched: Any = None,
     labels: dict[str, str] | None = None,
+    label_claims: Iterable[tuple[str, str]] | None = None,
 ) -> dict[str, Any]:
     """SPEC §9.3's "map of expected ids -> handles", plus its two options.
 
@@ -212,6 +215,14 @@ def buttons_wait(
         "handles": handles,
         "labels": {key.casefold(): value for key, value in (labels or {}).items()},
     }
+    aliases = _aliases_for_wait(
+        buttons or [],
+        quick_replies or [],
+        handles,
+        label_claims if label_claims is not None else (labels or {}).items(),
+    )
+    if aliases:
+        config["aliases"] = aliases
     retry = _retry_block(retry_unmatched, cap=MAX_RETRY_BUTTONS, text_key="text")
     if retry is not None:
         config["retry"] = retry
@@ -219,6 +230,44 @@ def buttons_wait(
     if timeout is not None:
         config["timeout"] = timeout
     return config
+
+
+def _aliases_for_wait(
+    buttons: list[dict[str, Any]],
+    quick_replies: list[dict[str, Any]],
+    handles: dict[str, str],
+    labels: Iterable[tuple[str, str]],
+) -> dict[str, str]:
+    """Freeze only unambiguous aliases, including conflicts with rendered labels.
+
+    Static validation blocks literal collisions at publish. Rendering a label
+    with a contact's name, numeric fallback options, and draft previews can
+    still introduce a conflict. No alias may override those existing choices.
+    """
+    claims: dict[str, set[str]] = {}
+    for label, reply_id in labels:
+        claims.setdefault(normalize_reply_alias(label), set()).add(reply_id)
+
+    aliases: dict[str, str] = {}
+    for prefix, options in (("btn", buttons), ("qr", quick_replies)):
+        for option in options:
+            if not isinstance(option, dict) or option.get("action") == "url":
+                continue
+            reply_id = option.get("id")
+            if not isinstance(reply_id, str) or handles.get(reply_id) != f"{prefix}:{reply_id}":
+                continue
+            values = option.get("aliases")
+            if not isinstance(values, list):
+                continue
+            for value in values:
+                if not isinstance(value, str):
+                    continue
+                key = normalize_reply_alias(value)
+                if key:
+                    claims.setdefault(key, set()).add(reply_id)
+                    aliases[key] = reply_id
+
+    return {key: reply_id for key, reply_id in aliases.items() if claims[key] == {reply_id}}
 
 
 def data_collection_wait(
@@ -303,9 +352,10 @@ def attempt_resume(execution: FlowExecution, event: Any) -> ResumeOutcome:
 def _resume_buttons(execution: FlowExecution, event: Any, config: dict[str, Any]) -> ResumeOutcome:
     handles = _mapping(config.get("handles"))
     labels = _mapping(config.get("labels"))
+    aliases = _mapping(config.get("aliases"))
     payload = getattr(event, "payload", None)
 
-    chosen = _match_choice(payload, handles, labels)
+    chosen = _match_choice(payload, handles, labels, aliases)
     if chosen is not None:
         logger.debug("Execution %s: reply matched %s", execution.pk, chosen)
         moved = advance(execution, Graph(execution.flow_version.graph_json), chosen)
@@ -319,21 +369,28 @@ def _mapping(raw: Any) -> dict[str, Any]:
     return raw if isinstance(raw, dict) else {}
 
 
-def _match_choice(payload: Any, handles: dict[str, Any], labels: dict[str, Any]) -> str | None:
+def _match_choice(payload: Any, handles: dict[str, Any], labels: dict[str, Any], aliases: dict[str, Any]) -> str | None:
     """The handle this reply chose, or ``None``.
 
     Two ways in, in order of reliability: the id a platform sends back for a
     button press, then the label text a platform that has no ids sends instead
     (SPEC §6.2's Telegram reply keyboards). Text matching is trimmed and
     case-folded because a contact typing "yes" chose the "Yes" button.
+    Optional aliases additionally ignore quotation marks at the text's edges.
     """
     button_id = str(getattr(payload, "button_id", "") or "")
     if button_id and button_id in handles:
         return str(handles[button_id])
 
-    text = str(getattr(payload, "text", "") or "").strip().casefold()
+    raw_text = str(getattr(payload, "text", "") or "")
+    text = raw_text.strip().casefold()
     if text and text in labels:
         matched_id = str(labels[text])
+        if matched_id in handles:
+            return str(handles[matched_id])
+    alias = normalize_reply_alias(raw_text)
+    if alias and alias in aliases:
+        matched_id = str(aliases[alias])
         if matched_id in handles:
             return str(handles[matched_id])
     return None

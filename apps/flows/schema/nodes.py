@@ -262,6 +262,10 @@ register_defs(
             "id": f.string(min_length=1, max_length=64, description="The id in this button's btn:<id> handle."),
             "label": f.string(min_length=1, max_length=80),
             "action": f.const("postback"),
+            "aliases": f.array(
+                f.string(max_length=200, description="Texto alternativo que o contato pode digitar."),
+                max_items=20,
+            ),
         },
         required=["id", "label", "action"],
     ),
@@ -270,6 +274,10 @@ register_defs(
         {
             "id": f.string(min_length=1, max_length=64, description="The id in this reply's qr:<id> handle."),
             "label": f.string(min_length=1, max_length=80),
+            "aliases": f.array(
+                f.string(max_length=200, description="Texto alternativo que o contato pode digitar."),
+                max_items=20,
+            ),
         },
         required=["id", "label"],
     ),

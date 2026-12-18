@@ -507,3 +507,38 @@ class TestDuplicateReplyIds:
         )
 
         assert result.document_errors == []
+
+    def test_aliases_are_optional_and_cannot_claim_another_option(self):
+        result = self._validate(
+            [{"id": "go", "label": "Go", "action": "postback", "aliases": ["  “Continue”  "]}],
+            [{"id": "continue", "label": "Continue"}],
+        )
+        assert result.document_errors == []
+        assert not result.is_publishable
+        assert [issue.code for issue in result.graph_errors] == ["ambiguous_reply_alias"]
+
+    def test_conflicting_aliases_compare_after_casefold_and_unquoting(self):
+        result = self._validate(
+            [{"id": "one", "label": "One", "action": "postback", "aliases": [" Straße "]}],
+            [{"id": "two", "label": "Two", "aliases": ['"STRASSE"']}],
+        )
+        assert [issue.code for issue in result.errors] == ["ambiguous_reply_alias"]
+        assert result.errors[0].path == "quick_replies[0].aliases[0]"
+
+    def test_empty_alias_can_autosave_but_not_publish(self):
+        result = self._validate([], [{"id": "one", "label": "One", "aliases": ["  ‘ ’ "]}])
+        assert not result.blocks_save
+        assert [issue.code for issue in result.graph_errors] == ["empty_reply_alias"]
+
+    def test_distinct_aliases_for_one_option_are_publishable(self):
+        result = self._validate(
+            [{"id": "one", "label": "One", "action": "postback", "aliases": ["Go", "‘Advance’"]}],
+            [{"id": "two", "label": "Two", "aliases": ["Later"]}],
+        )
+        assert result.is_publishable
+
+    def test_url_button_cannot_have_reply_aliases(self):
+        result = self._validate(
+            [{"id": "url", "label": "Link", "action": "url", "url": "https://example.test", "aliases": ["Go"]}], []
+        )
+        assert result.blocks_save

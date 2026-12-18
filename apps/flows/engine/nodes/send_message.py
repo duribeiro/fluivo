@@ -97,13 +97,16 @@ class SendMessageNode(Node):
         if not outcome.sent:
             return Continue("default")
 
+        labels = _labels(buttons, quick_replies)
+        numbered = _numbered_options(ctx, outbound)
         wait = buttons_wait(
             ctx.node_id,
             buttons=ctx.config.get("buttons"),
             quick_replies=ctx.config.get("quick_replies"),
             followup=ctx.config.get("followup"),
             retry_unmatched=ctx.config.get("retry_unmatched"),
-            labels=_labels(buttons, quick_replies) | _numbered_options(ctx, outbound),
+            labels=dict(labels) | numbered,
+            label_claims=[*labels, *numbered.items()],
         )
         if wait["handles"] or wait.get("timeout"):
             return Wait(wait)
@@ -357,13 +360,13 @@ def _numbered_options(ctx: NodeContext, outbound: OutboundMessage) -> dict[str, 
     return downgrade(outbound, capabilities).numeric_replies
 
 
-def _labels(buttons: list[Button], quick_replies: list[QuickReply]) -> dict[str, str]:
-    """Rendered label -> id, for platforms that reply with text (SPEC §6.2).
+def _labels(buttons: list[Button], quick_replies: list[QuickReply]) -> list[tuple[str, str]]:
+    """Rendered label/id pairs, for platforms that reply with text (SPEC §6.2).
 
     Built from the *rendered* labels rather than the config, so a quick reply
     reading "Yes, {{first_name}}" matches what the contact was actually shown.
     URL buttons are excluded: they open a link and never come back.
     """
-    labels = {reply.label: reply.id for reply in quick_replies if reply.label}
-    labels.update({button.label: button.id for button in buttons if button.label and not button.is_url})
+    labels = [(reply.label, reply.id) for reply in quick_replies if reply.label]
+    labels.extend((button.label, button.id) for button in buttons if button.label and not button.is_url)
     return labels

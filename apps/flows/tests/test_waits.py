@@ -128,6 +128,45 @@ class TestButtonAndQuickReplyMatching:
         assert isinstance(outcome, Consumed)
         assert _tags(contact) == {"qr-later"}
 
+    @pytest.mark.parametrize("typed", ["  “STRASSE”  ", '  "Straße" ', "  ‘Straße’  "])
+    def test_optional_alias_is_frozen_and_resumes_after_reloading(self, tenancy, facade, typed):
+        connection = connection_for(tenancy.workspace)
+        flow = _choice_flow(tenancy.workspace, quick_replies=[{"id": "go", "label": "Go", "aliases": ["Straße"]}])
+        contact, execution = _parked(tenancy.workspace, flow, connection)
+        execution.refresh_from_db()
+
+        assert execution.wait_config["aliases"] == {"strasse": "go"}
+        outcome = attempt_resume(execution, inbound(connection, text=typed))
+
+        assert isinstance(outcome, Consumed)
+        assert outcome.execution.status == ExecutionStatus.COMPLETED
+        assert _tags(contact) == {"qr-go"}
+
+    def test_postback_alias_works_and_payload_id_has_priority(self, tenancy, facade):
+        connection = connection_for(tenancy.workspace)
+        flow = _choice_flow(
+            tenancy.workspace,
+            buttons=[{"id": "go", "label": "Go", "action": "postback", "aliases": ["Proceed"]}],
+            quick_replies=[{"id": "later", "label": "Later"}],
+        )
+        contact, execution = _parked(tenancy.workspace, flow, connection)
+        assert isinstance(attempt_resume(execution, inbound(connection, text=" “PROCEED” ")), Consumed)
+        assert _tags(contact) == {"btn-go"}
+
+        contact, execution = _parked(tenancy.workspace, flow, connection)
+        assert isinstance(attempt_resume(execution, inbound(connection, button_id="later", text="Proceed")), Consumed)
+        assert _tags(contact) == {"qr-later"}
+
+    def test_existing_wait_without_aliases_does_not_unquote_its_labels(self, tenancy, facade):
+        connection = connection_for(tenancy.workspace)
+        flow = _choice_flow(tenancy.workspace, quick_replies=[{"id": "go", "label": "Go"}])
+        _contact, execution = _parked(tenancy.workspace, flow, connection)
+        execution.refresh_from_db()
+        assert "aliases" not in execution.wait_config
+        assert isinstance(attempt_resume(execution, inbound(connection, text='"Go"')), NotConsumed)
+        execution.refresh_from_db()
+        assert execution.status == ExecutionStatus.WAITING_REPLY
+
     def test_a_rendered_label_is_what_gets_matched(self, tenancy, facade):
         """The contact can only type what they were shown."""
         connection = connection_for(tenancy.workspace)
@@ -612,6 +651,25 @@ class TestWaitBuilders:
         assert config["handles"] == {"a": "btn:a", "b": "qr:b"}
         assert config["type"] == "buttons"
         assert "retry" not in config and "timeout" not in config
+
+    def test_runtime_omits_conflicting_aliases_even_in_drafts(self):
+        config = buttons_wait(
+            "n1",
+            buttons=[{"id": "a", "label": "A", "action": "postback", "aliases": ["Yes", "unique", "1"]}],
+            quick_replies=[{"id": "b", "label": "B", "aliases": [" ‘YES’ "]}],
+            labels={"1": "b"},
+        )
+        assert config["aliases"] == {"unique": "a"}
+
+    def test_runtime_considers_collisions_when_rendered_labels_are_equal(self):
+        config = buttons_wait(
+            "n1",
+            buttons=[{"id": "a", "label": "{{first_name}}", "action": "postback", "aliases": ["Ada"]}],
+            quick_replies=[{"id": "b", "label": "Ada"}],
+            labels={"Ada": "a"},
+            label_claims=[("Ada", "b"), ("Ada", "a")],
+        )
+        assert "aliases" not in config
 
     def test_a_disabled_retry_block_is_dropped(self):
         config = buttons_wait("n1", retry_unmatched={"enabled": False, "max": 5, "text": "x"})

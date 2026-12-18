@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from apps.flows.capabilities import capabilities_for
+from apps.flows.reply_aliases import normalize_reply_alias
 from apps.flows.schema.envelope import validate_document
 from apps.flows.schema.handles import parse_handle
 from apps.flows.schema.issues import Issue
@@ -99,6 +100,7 @@ def validate_graph(graph: Any, *, platforms: Sequence[str] = (), known_size: int
     errors.extend(_check_edges(edges, specs, configs))
     errors.extend(_check_entry_nodes(routable, entries))
     errors.extend(_check_reply_ids(nodes))
+    errors.extend(_check_reply_aliases(nodes))
 
     warnings: list[Issue] = []
     warnings.extend(_capability_warnings(nodes, platforms))
@@ -287,6 +289,54 @@ def _check_reply_ids(nodes: list[dict[str, Any]]) -> list[Issue]:
             )
             for reply_id in clashing
         )
+    return issues
+
+
+def _check_reply_aliases(nodes: list[dict[str, Any]]) -> list[Issue]:
+    """Reject ambiguous or empty aliases at publish time, keeping drafts editable."""
+    issues: list[Issue] = []
+    for node in nodes:
+        if node.get("type") != "send_message":
+            continue
+        config = node["config"]
+        options = [
+            (field_name, index, option)
+            for field_name in ("buttons", "quick_replies")
+            for index, option in enumerate(config.get(field_name, []))
+            if option.get("action") != "url"
+        ]
+        # Literal labels are considered too, so adding an alias cannot steal
+        # an existing choice from another button or quick reply.
+        claims: dict[str, set[tuple[str, int]]] = {}
+        for field_name, index, option in options:
+            label = normalize_reply_alias(option["label"])
+            claims.setdefault(label, set()).add((field_name, index))
+        for field_name, index, option in options:
+            owner = (field_name, index)
+            for alias_index, alias in enumerate(option.get("aliases", [])):
+                key = normalize_reply_alias(alias)
+                path = f"{field_name}[{index}].aliases[{alias_index}]"
+                if not key:
+                    issues.append(
+                        Issue(
+                            code="empty_reply_alias",
+                            message="Digite um texto alternativo válido ou remova este item.",
+                            node_id=node["id"],
+                            path=path,
+                        )
+                    )
+                    continue
+                owners = claims.setdefault(key, set())
+                if owners - {owner}:
+                    issues.append(
+                        Issue(
+                            code="ambiguous_reply_alias",
+                            message="Este texto alternativo corresponde a outra opção desta etapa.",
+                            node_id=node["id"],
+                            path=path,
+                        )
+                    )
+                owners.add(owner)
     return issues
 
 

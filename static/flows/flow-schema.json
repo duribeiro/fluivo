@@ -1117,6 +1117,15 @@
           "const": "postback",
           "type": "string"
         },
+        "aliases": {
+          "items": {
+            "description": "Texto alternativo que o contato pode digitar.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
         "id": {
           "description": "The id in this button's btn:<id> handle.",
           "maxLength": 64,
@@ -1871,6 +1880,15 @@
     "quick_reply": {
       "additionalProperties": false,
       "properties": {
+        "aliases": {
+          "items": {
+            "description": "Texto alternativo que o contato pode digitar.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
         "id": {
           "description": "The id in this reply's qr:<id> handle.",
           "maxLength": 64,

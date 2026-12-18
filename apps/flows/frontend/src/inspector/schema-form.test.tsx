@@ -157,6 +157,35 @@ describe("the generated form's structure", () => {
 });
 
 describe("what a newly added item contains", () => {
+  it.each([
+    ["quick_replies", { id: "one", label: "Escolher" }],
+    ["buttons", { id: "one", label: "Escolher", action: "postback" }],
+  ] as const)("lets the inspector add and save typed aliases for %s", (key, option) => {
+    withoutOverrides();
+    const store = makeStore(
+      makeDetail({
+        schema: 1,
+        nodes: [{
+          id: "n1",
+          type: "send_message",
+          position: { x: 0, y: 0 },
+          config: { blocks: [{ type: "text", text: "Escolha" }], [key]: [option] },
+        }],
+        edges: [],
+      }),
+    );
+    store.getState().setSelection({ nodes: ["n1"], edges: [] });
+    renderWith(store, <StepEditor />);
+
+    fireEvent.click(screen.getByRole("button", { name: "+ Textos alternativos de resposta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar a Textos alternativos de resposta" }));
+    fireEvent.change(screen.getByLabelText("Textos alternativos de resposta"), { target: { value: "Avançar" } });
+
+    const node = toGraph(store.getState()).nodes[0]!;
+    expect(node.config).toMatchObject({ [key]: [{ ...option, aliases: ["Avançar"] }] });
+    expect(validateNode(node).errors).toEqual([]);
+  });
+
   it("reads as real placeholder copy, not an ellipsis", () => {
     withoutOverrides();
     const { store, id } = openMinimal("send_message");
