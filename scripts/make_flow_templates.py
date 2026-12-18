@@ -46,7 +46,7 @@ from apps.flows.portability import export_document, serialize  # noqa: E402
 from apps.organizations.models import Organization  # noqa: E402
 from apps.workspaces.models import Workspace  # noqa: E402
 
-FOLDER = "Starters"
+FOLDER = "Primeiros passos"
 
 
 # ---------------------------------------------------------------------------
@@ -246,35 +246,35 @@ TEMPLATES: list[dict[str, Any]] = [
     },
     {
         "slug": "telegram-welcome-and-faq",
-        "name": "Telegram welcome and FAQ",
+        "name": "Boas-vindas e perguntas frequentes no Telegram",
         "triggers": [
             ("welcome", "telegram", {}),
-            ("keyword", "telegram", keyword("help", "faq", "support")),
+            ("keyword", "telegram", keyword("ajuda", "dúvida", "help", "faq", "support")),
         ],
         "nodes": [
             send(
                 "menu",
-                text("Hi {{first_name}}! Thanks for starting a chat. What can I help with?"),
+                text("Oi, {{first_name}}! Obrigada pela mensagem. Como posso ajudar?"),
                 quick_replies=[
-                    quick("pricing", "Pricing"),
-                    quick("hours", "Opening hours"),
-                    quick("human", "Talk to a person"),
+                    quick("pricing", "Preços"),
+                    quick("hours", "Horário de atendimento"),
+                    quick("human", "Falar com alguém"),
                 ],
                 retry_unmatched={
                     "enabled": True,
                     "max": 2,
-                    "text": "Sorry, I did not catch that. Pick one of the options above.",
+                    "text": "Não consegui entender. Escolha uma das opções acima.",
                 },
             ),
             send(
                 "pricing",
-                text("Our plans start at $19/month and every plan includes a 14-day trial."),
-                buttons=[button("See all plans", "https://example.com/pricing", "plans")],
+                text("Os planos começam em US$ 19 por mês e incluem um teste de 14 dias."),
+                buttons=[button("Ver planos", "https://example.com/pricing", "plans")],
             ),
-            send("hours", text("We answer messages Monday to Friday, 9am-6pm.")),
-            act("flag", tag("Needs a person")),
-            send("human", text("Someone from the team will reply here shortly.")),
-            note("advice", "Edit the three answers to match your business, then set it live."),
+            send("hours", text("Atendemos de segunda a sexta, das 9h às 18h.")),
+            act("flag", tag("Precisa de atendimento")),
+            send("human", text("Alguém da equipe vai responder em breve.")),
+            note("advice", "Adapte as três respostas ao seu negócio antes de publicar."),
         ],
         "edges": [
             ("menu", "qr:pricing", "pricing"),
@@ -285,37 +285,39 @@ TEMPLATES: list[dict[str, Any]] = [
     },
     {
         "slug": "telegram-booking-enquiry",
-        "name": "Take a booking enquiry",
-        "triggers": [("keyword", "telegram", keyword("book", "booking", "appointment"))],
+        "name": "Receber pedidos de agendamento",
+        "triggers": [("keyword", "telegram", keyword("agendar", "agendamento", "book", "booking", "appointment"))],
         "nodes": [
-            send("intro", text("Happy to book you in. Three quick questions.")),
-            ask("ask_name", "What name is the booking under?", key="first_name"),
-            ask("ask_when", "What day and rough time suits you?", key="Preferred time", kind="custom_field"),
-            ask("ask_phone", "What is the best number to reach you on?", key="phone", reply="phone"),
-            act("flag", tag("Booking enquiry"), field("Signup source", "Telegram")),
-            send("done", text("Thanks {{first_name}}. We will confirm the slot here shortly.")),
+            send("intro", text("Vamos agendar. São três perguntas rápidas.")),
+            ask("ask_name", "Em qual nome ficará o agendamento?", key="first_name"),
+            ask("ask_when", "Qual dia e horário você prefere?", key="Horário preferido", kind="custom_field"),
+            ask("ask_phone", "Qual é seu telefone para contato?", key="phone", reply="phone"),
+            act("flag", tag("Pedido de agendamento"), field("Origem do cadastro", "Telegram")),
+            send("done", text("Obrigada, {{first_name}}! Vamos confirmar o horário em breve por aqui.")),
         ],
         "edges": chain("intro", "ask_name", "ask_when", "ask_phone", "flag", "done")
         + [("ask_when", "timeout", "flag"), ("ask_phone", "timeout", "flag")],
     },
     {
         "slug": "telegram-support-triage",
-        "name": "Sort support messages",
-        "triggers": [("keyword", "telegram", keyword("problem", "broken", "not working", "issue"))],
+        "name": "Triagem de solicitações de suporte",
+        "triggers": [
+            ("keyword", "telegram", keyword("problema", "não funciona", "problem", "broken", "not working", "issue"))
+        ],
         "nodes": [
             send(
                 "ask",
-                text("Sorry that is not working. Which is closest?"),
+                text("Vamos resolver isso. Qual opção descreve melhor o problema?"),
                 quick_replies=[
-                    quick("order", "An order"),
-                    quick("account", "My account"),
-                    quick("other", "Something else"),
+                    quick("order", "Um pedido"),
+                    quick("account", "Minha conta"),
+                    quick("other", "Outro assunto"),
                 ],
             ),
-            act("order", tag("Support: order")),
-            act("account", tag("Support: account")),
-            act("other", tag("Support: other")),
-            send("wait", text("Thanks. Someone who handles that will pick this up here.")),
+            act("order", tag("Suporte: pedido")),
+            act("account", tag("Suporte: conta")),
+            act("other", tag("Suporte: outros")),
+            send("wait", text("Obrigada! A equipe responsável vai atender você por aqui.")),
         ],
         "edges": [
             ("ask", "qr:order", "order"),
@@ -328,72 +330,72 @@ TEMPLATES: list[dict[str, Any]] = [
     },
     {
         "slug": "sms-keyword-opt-in",
-        "name": "SMS keyword opt-in",
-        "triggers": [("keyword", "sms", keyword("JOIN", "START", mode="exact"))],
+        "name": "Inscrição por palavra-chave no SMS",
+        "triggers": [("keyword", "sms", keyword("QUERO", "JOIN", "START", mode="exact"))],
         "nodes": [
             send(
                 "confirm",
                 text(
-                    "You are subscribed. Msg & data rates may apply, around 4 messages a month. Reply STOP to opt out."
+                    "Inscrição confirmada. São cerca de quatro mensagens por mês, sujeitas a tarifas. Responda STOP para cancelar."
                 ),
             ),
-            ask("ask_name", "What name should we use?", key="first_name"),
-            act("record", tag("SMS subscriber"), field("Signup source", "SMS keyword")),
-            send("welcome", text("Thanks {{first_name}} - you are all set.")),
+            ask("ask_name", "Como podemos chamar você?", key="first_name"),
+            act("record", tag("Inscrito por SMS"), field("Origem do cadastro", "Palavra-chave SMS")),
+            send("welcome", text("Obrigada, {{first_name}}! Tudo pronto.")),
         ],
         "edges": chain("confirm", "ask_name", "record", "welcome") + [("ask_name", "timeout", "record")],
     },
     {
         "slug": "sms-appointment-reminder",
-        "name": "Remind someone of an appointment",
+        "name": "Lembrete de agendamento",
         "triggers": [("api", "", {})],
         "nodes": [
             send(
                 "remind",
                 text(
-                    "Reminder: your appointment is tomorrow at {{Preferred time}}.",
-                    "Reply R to reschedule or C to cancel.",
+                    "Lembrete: seu agendamento é amanhã às {{Horário preferido}}.",
+                    "Responda R para reagendar ou C para cancelar.",
                 ),
             ),
             wait("hold", 20, "hours"),
-            send("day_of", text("See you today, {{first_name}}. Reply here if anything changes.")),
+            send("day_of", text("Até hoje, {{first_name}}! Responda por aqui se algo mudar.")),
         ],
         "edges": chain("remind", "hold", "day_of"),
     },
     {
         "slug": "sms-review-request",
-        "name": "Ask for a review",
+        "name": "Solicitar uma avaliação",
         "triggers": [("api", "", {})],
         "nodes": [
             wait("settle", 2, "days"),
             send(
                 "ask",
-                text("Hi {{first_name}}, how did we do? A one-line review really helps us."),
-                buttons=[button("Leave a review", "https://example.com/review", "review")],
+                text("Oi, {{first_name}}! Como foi sua experiência? Uma avaliação breve nos ajuda muito."),
+                buttons=[button("Deixar avaliação", "https://example.com/review", "review")],
             ),
-            act("flag", tag("Review requested")),
+            act("flag", tag("Avaliação solicitada")),
             wait("chase", 5, "days"),
-            send("nudge", text("No pressure at all - if you have a minute, the link is still open.")),
+            send("nudge", text("Se tiver um minuto, o link para avaliar continua disponível.")),
         ],
         "edges": chain("settle", "ask", "flag", "chase", "nudge"),
     },
     {
         "slug": "messenger-welcome",
-        "name": "Messenger welcome",
+        "name": "Boas-vindas no Messenger",
         "triggers": [("welcome", "messenger", {})],
         "nodes": [
             send(
                 "hello",
-                text("Hi {{first_name}}! Thanks for messaging.", "What brings you here?"),
+                text("Oi, {{first_name}}! Obrigada pela mensagem.", "Como posso ajudar?"),
                 quick_replies=[
-                    quick("buy", "I want to order"),
-                    quick("ask", "I have a question"),
-                    quick("hours", "Are you open?"),
+                    quick("buy", "Quero fazer um pedido"),
+                    quick("ask", "Tenho uma dúvida"),
+                    quick("hours", "Estão abertos?"),
                 ],
             ),
-            send("order", text("Great. Tell me what you are after and I will check stock.")),
-            send("question", text("Go ahead - what would you like to know?")),
-            send("hours", text("We are open Monday to Saturday, 9am to 6pm.")),
+            send("order", text("Ótimo! Conte o que procura para eu conferir o estoque.")),
+            send("question", text("Pode perguntar. O que deseja saber?")),
+            send("hours", text("Abrimos de segunda a sábado, das 9h às 18h.")),
         ],
         "edges": [
             ("hello", "qr:buy", "order"),
@@ -403,46 +405,53 @@ TEMPLATES: list[dict[str, Any]] = [
     },
     {
         "slug": "messenger-quote-request",
-        "name": "Collect the details for a quote",
-        "triggers": [("keyword", "messenger", keyword("quote", "estimate", "how much"))],
+        "name": "Coletar dados para orçamento",
+        "triggers": [("keyword", "messenger", keyword("orçamento", "quanto", "quote", "estimate", "how much"))],
         "nodes": [
-            send("intro", text("Happy to quote. Three questions and I will pass it to the team.")),
-            ask("ask_job", "What is the job?", key="Job description", kind="custom_field"),
-            ask("ask_where", "Which town or postcode?", key="Postcode", kind="custom_field"),
-            ask("ask_email", "Where should we send the quote?", key="email", reply="email"),
-            act("flag", tag("Quote requested"), field("Signup source", "Messenger")),
-            send("done", text("Thanks. You will have a quote within one working day.")),
+            send("intro", text("Vamos preparar seu orçamento. Responda a três perguntas para encaminhar à equipe.")),
+            ask("ask_job", "Qual serviço você precisa?", key="Descrição do serviço", kind="custom_field"),
+            ask("ask_where", "Qual é sua cidade ou CEP?", key="CEP", kind="custom_field"),
+            ask("ask_email", "Para qual e-mail enviamos o orçamento?", key="email", reply="email"),
+            act("flag", tag("Orçamento solicitado"), field("Origem do cadastro", "Messenger")),
+            send("done", text("Obrigada! Enviaremos o orçamento em até um dia útil.")),
         ],
         "edges": chain("intro", "ask_job", "ask_where", "ask_email", "flag", "done")
         + [("ask_job", "timeout", "flag"), ("ask_where", "timeout", "flag"), ("ask_email", "timeout", "flag")],
     },
     {
         "slug": "messenger-comment-to-dm",
-        "name": "Reply to a Facebook comment privately",
-        "triggers": [("comment", "messenger", comment_on_any("info", "details", "send"))],
+        "name": "Responder comentário do Facebook em particular",
+        "triggers": [("comment", "messenger", comment_on_any("info", "detalhes", "manda", "details", "send"))],
         "nodes": [
-            send("dm", text("Hi! You asked on the post, so here are the details.", "Anything else, just reply here.")),
-            act("flag", tag("Came from a comment")),
+            send(
+                "dm",
+                text(
+                    "Oi! Aqui estão os detalhes que você pediu no comentário.",
+                    "Se precisar de algo mais, responda por aqui.",
+                ),
+            ),
+            act("flag", tag("Veio de um comentário")),
         ],
         "edges": chain("dm", "flag"),
     },
     {
         "slug": "whatsapp-opening-hours",
-        "name": "Answer when you are open",
-        "triggers": [("keyword", "whatsapp", keyword("open", "hours", "opening"))],
+        "name": "Informar horário de atendimento",
+        "triggers": [("keyword", "whatsapp", keyword("horário", "aberto", "open", "hours", "opening"))],
         "nodes": [
             branch("is_open", window("whatsapp", "inside")),
             send(
                 "open_now",
                 text(
-                    "We are open right now - Monday to Friday, 9am to 6pm.", "Ask away and someone will reply shortly."
+                    "Estamos abertos. Atendemos de segunda a sexta, das 9h às 18h.",
+                    "Pode perguntar. Alguém responderá em breve.",
                 ),
             ),
             send(
                 "closed",
                 text(
-                    "We are closed at the moment. We are open Monday to Friday, 9am to 6pm.",
-                    "Leave your question here and we will answer first thing.",
+                    "Estamos fechados no momento. Atendemos de segunda a sexta, das 9h às 18h.",
+                    "Deixe sua pergunta e responderemos assim que possível.",
                 ),
             ),
         ],
@@ -450,43 +459,43 @@ TEMPLATES: list[dict[str, Any]] = [
     },
     {
         "slug": "whatsapp-order-status",
-        "name": "Check an order",
-        "triggers": [("keyword", "whatsapp", keyword("order", "where is", "tracking"))],
+        "name": "Consultar um pedido",
+        "triggers": [("keyword", "whatsapp", keyword("pedido", "rastreamento", "order", "where is", "tracking"))],
         "nodes": [
-            ask("ask_order", "Sure - what is the order number?", key="Order number", kind="custom_field"),
-            act("flag", tag("Order query")),
-            send("checking", text("Thanks. Someone is checking that now and will reply here.")),
+            ask("ask_order", "Qual é o número do pedido?", key="Número do pedido", kind="custom_field"),
+            act("flag", tag("Consulta de pedido")),
+            send("checking", text("Obrigada! A equipe está verificando e vai responder por aqui.")),
             note(
                 "advice",
-                "Connect your shop with an External request step to answer this automatically instead of by hand.",
+                "Conecte sua loja a uma etapa de requisição externa para consultar automaticamente.",
             ),
         ],
         "edges": chain("ask_order", "flag", "checking") + [("ask_order", "timeout", "flag")],
     },
     {
         "slug": "out-of-hours-reply",
-        "name": "Reply outside opening hours",
+        "name": "Responder fora do horário de atendimento",
         "triggers": [("default_reply", "", {})],
         "nodes": [
             branch("shut", window("instagram", "outside")),
             send(
                 "after_hours",
-                text("Thanks for your message. We are away until 9am, and you are first in the queue in the morning."),
+                text("Obrigada pela mensagem! Retornaremos a partir das 9h."),
             ),
-            act("flag", tag("Arrived out of hours")),
+            act("flag", tag("Fora do horário de atendimento")),
         ],
         "edges": [("shut", "cond:true", "after_hours"), ("after_hours", "default", "flag")],
     },
     {
         "slug": "collect-an-email-address",
-        "name": "Ask for an email address",
-        "triggers": [("keyword", "instagram", keyword("newsletter", "subscribe", "list"))],
+        "name": "Solicitar endereço de e-mail",
+        "triggers": [("keyword", "instagram", keyword("inscrever", "lista", "newsletter", "subscribe", "list"))],
         "nodes": [
             branch("already", has_field("email")),
-            send("known", text("You are already on the list with {{email}} - nothing to do.")),
-            ask("ask_email", "What is the best email address for you?", key="email", reply="email"),
-            act("subscribe", tag("Newsletter"), field("Signup source", "Chat")),
-            send("welcome", text("You are on the list. One useful email a month, no more.")),
+            send("known", text("Você já está na lista com o e-mail {{email}}.")),
+            ask("ask_email", "Qual é seu e-mail?", key="email", reply="email"),
+            act("subscribe", tag("Boletim por e-mail"), field("Origem do cadastro", "Conversa")),
+            send("welcome", text("Você está na lista! Enviaremos um e-mail por mês.")),
         ],
         "edges": [
             ("already", "cond:true", "known"),
@@ -497,79 +506,81 @@ TEMPLATES: list[dict[str, Any]] = [
     },
     {
         "slug": "waitlist-signup",
-        "name": "Join a waitlist",
-        "triggers": [("keyword", "instagram", keyword("waitlist", "notify", "restock"))],
+        "name": "Inscrição em lista de espera",
+        "triggers": [("keyword", "instagram", keyword("lista de espera", "avisar", "waitlist", "notify", "restock"))],
         "nodes": [
             ask(
                 "ask_email",
-                "I will let you know the moment it is back. What is your email?",
+                "Vou avisar quando voltar. Qual é seu e-mail?",
                 key="email",
                 reply="email",
             ),
-            act("join", tag("Waitlist"), field("Signup source", "Waitlist")),
-            send("done", text("You are on the waitlist. You will hear from me first.")),
+            act("join", tag("Lista de espera"), field("Origem do cadastro", "Lista de espera")),
+            send("done", text("Você está na lista de espera e receberá o aviso primeiro.")),
         ],
         "edges": chain("ask_email", "join", "done"),
     },
     {
         "slug": "follow-up-an-unanswered-enquiry",
-        "name": "Follow up an enquiry that went quiet",
+        "name": "Retomar uma conversa sem resposta",
         "triggers": [("api", "", {})],
         "nodes": [
             wait("hold", 2, "days"),
             send(
                 "nudge",
                 text(
-                    "Hi {{first_name}}, just checking you got what you needed.",
-                    "Happy to help if anything is still open.",
+                    "Oi, {{first_name}}! Conseguiu o que precisava?",
+                    "Estou por aqui se ainda precisar de ajuda.",
                 ),
             ),
             wait("second", 4, "days"),
             send(
                 "last",
                 text(
-                    "I will leave it there so I am not filling your inbox.",
-                    "Reply any time and I will pick it straight up.",
+                    "Vou encerrar por aqui.",
+                    "Responda quando quiser continuar.",
                 ),
             ),
-            act("flag", tag("Went quiet")),
+            act("flag", tag("Sem resposta")),
         ],
         "edges": chain("hold", "nudge", "second", "last", "flag"),
     },
     {
         "slug": "hand-over-to-a-person",
-        "name": "Hand over to a person",
-        "triggers": [("keyword", "instagram", keyword("human", "agent", "person", "someone"))],
+        "name": "Encaminhar para atendimento humano",
+        "triggers": [
+            ("keyword", "instagram", keyword("atendente", "humano", "pessoa", "human", "agent", "person", "someone"))
+        ],
         "nodes": [
-            send("ack", text("Of course - putting you through to a person now.")),
-            act("flag", tag("Needs a person")),
+            send("ack", text("Claro! Vou encaminhar você para a equipe.")),
+            act("flag", tag("Precisa de atendimento")),
             note(
                 "advice",
-                "Assign this to whoever is on the inbox today. The Action step "
-                "can notify them as well as tag the conversation.",
+                "Atribua a conversa à pessoa responsável pelo atendimento. "
+                "A etapa de ação também permite enviar uma notificação.",
             ),
         ],
         "edges": chain("ack", "flag"),
     },
     {
         "slug": "feedback-after-a-purchase",
-        "name": "Ask how it went after a purchase",
+        "name": "Solicitar avaliação após a compra",
         "triggers": [("api", "", {})],
         "nodes": [
             wait("settle", 3, "days"),
             send(
                 "ask",
-                text("How did you get on with your order, {{first_name}}?"),
-                quick_replies=[quick("good", "All good"), quick("bad", "Not quite right")],
+                text("Como foi sua experiência com o pedido, {{first_name}}?"),
+                quick_replies=[quick("good", "Tudo certo"), quick("bad", "Tive um problema")],
             ),
-            act("happy", tag("Happy customer")),
+            act("happy", tag("Cliente satisfeito")),
             send(
                 "review",
-                text("That is good to hear. A quick review would mean a lot:"),
-                buttons=[button("Leave a review", "https://example.com/review", "review")],
+                text("Que bom! Uma avaliação breve nos ajuda muito."),
+                buttons=[button("Deixar avaliação", "https://example.com/review", "review")],
             ),
-            act("unhappy", tag("Needs a person")),
-            send("fix", text("Sorry to hear that. Tell me what went wrong and I will get it sorted.")),
+            act("unhappy", tag("Precisa de atendimento")),
+            send("fix", text("Conte o que aconteceu para podermos ajudar a resolver.")),
         ],
         "edges": [
             ("settle", "default", "ask"),
@@ -581,29 +592,29 @@ TEMPLATES: list[dict[str, Any]] = [
     },
     {
         "slug": "event-reminder",
-        "name": "Remind people about an event",
-        "triggers": [("keyword", "telegram", keyword("event", "webinar", "class"))],
+        "name": "Lembrete de evento",
+        "triggers": [("keyword", "telegram", keyword("evento", "aula", "event", "webinar", "class"))],
         "nodes": [
             send(
                 "details",
-                text("The next one is Thursday at 7pm, online and free."),
-                buttons=[button("Save your seat", "https://example.com/event", "seat")],
+                text("O próximo evento será na quinta-feira, às 19h, on-line e gratuito."),
+                buttons=[button("Reservar vaga", "https://example.com/event", "seat")],
             ),
-            act("register", tag("Event: interested")),
+            act("register", tag("Interesse no evento")),
             wait("before", 1, "days"),
-            send("remind", text("Tomorrow at 7pm, {{first_name}}. The link arrives an hour before.")),
+            send("remind", text("É amanhã às 19h, {{first_name}}! O link chega uma hora antes.")),
         ],
         "edges": chain("details", "register", "before", "remind"),
     },
     {
         "slug": "first-message-welcome",
-        "name": "Welcome someone new",
+        "name": "Receber novos contatos",
         "triggers": [("welcome", "telegram", {})],
         "nodes": [
-            send("hello", text("Hi {{first_name}} - good to meet you.", "I am the quick way to reach us here.")),
-            act("tag_new", tag("New contact"), field("Signup source", "Chat")),
+            send("hello", text("Oi, {{first_name}}! Prazer em conhecer você.", "Este é nosso canal de atendimento.")),
+            act("tag_new", tag("Novo contato"), field("Origem do cadastro", "Conversa")),
             wait("hold", 3, "hours"),
-            send("offer", text("Anything you want to know, just ask. A person reads everything here too.")),
+            send("offer", text("Se tiver alguma dúvida, pergunte. A equipe também acompanha as mensagens.")),
         ],
         "edges": chain("hello", "tag_new", "hold", "offer"),
     },

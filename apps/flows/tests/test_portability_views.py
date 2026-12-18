@@ -611,7 +611,7 @@ class TestStartingFromATemplate:
         client.post(_url("template_start", tenancy, template_slug="telegram-welcome-and-faq"))
         response = client.get(_url("import_review", tenancy, flow_import_id=_record_for(tenancy).pk))
         assert response.status_code == 200
-        assert "Telegram welcome and FAQ" in response.content.decode()
+        assert "Boas-vindas e perguntas frequentes no Telegram" in response.content.decode()
 
     def test_confirming_creates_the_flow_as_a_draft_with_triggers_off(self, tenancy: Any, client_for: Any) -> None:
         from apps.flows.models import Trigger
@@ -668,10 +668,10 @@ class TestStartingFromATemplate:
 
         response = client_for(tenancy.owner).post(_url("template_start", tenancy, template_slug="broken"))
         assert response.status_code == 400
-        assert response.context["categories"] == ["Starters"]
+        assert response.context["categories"] == ["Primeiros passos"]
         category = next(group for group in response.context["filter_groups"] if group["key"] == "category")
-        assert category["options"] == [{"value": "Starters", "label": "Primeiros passos"}]
-        assert [entry["card"].name for entry in response.context["cards"]] == ["SMS keyword opt-in"]
+        assert category["options"] == [{"value": "Primeiros passos", "label": "Primeiros passos"}]
+        assert [entry["card"].name for entry in response.context["cards"]] == ["Inscrição por palavra-chave no SMS"]
         assert response.context["errors"]
 
     @pytest.mark.parametrize(

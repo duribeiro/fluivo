@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -57,18 +57,18 @@
             "config": {
               "blocks": [
                 {
-                  "text": "How did you get on with your order, {{first_name}}?",
+                  "text": "Como foi sua experiência com o pedido, {{first_name}}?",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "good",
-                  "label": "All good"
+                  "label": "Tudo certo"
                 },
                 {
                   "id": "bad",
-                  "label": "Not quite right"
+                  "label": "Tive um problema"
                 }
               ]
             },
@@ -83,7 +83,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Happy customer",
+                  "tag": "Cliente satisfeito",
                   "verb": "add_tag"
                 }
               ]
@@ -99,7 +99,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "That is good to hear. A quick review would mean a lot:",
+                  "text": "Que bom! Uma avaliação breve nos ajuda muito.",
                   "type": "text"
                 }
               ],
@@ -107,7 +107,7 @@
                 {
                   "action": "url",
                   "id": "review",
-                  "label": "Leave a review",
+                  "label": "Deixar avaliação",
                   "url": "https://example.com/review"
                 }
               ]
@@ -123,7 +123,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Needs a person",
+                  "tag": "Precisa de atendimento",
                   "verb": "add_tag"
                 }
               ]
@@ -139,7 +139,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Sorry to hear that. Tell me what went wrong and I will get it sorted.",
+                  "text": "Conte o que aconteceu para podermos ajudar a resolver.",
                   "type": "text"
                 }
               ]
@@ -155,7 +155,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Ask how it went after a purchase",
+      "name": "Solicitar avaliação após a compra",
       "triggers": [
         {
           "config": {},
@@ -180,15 +180,15 @@
     "sequence": [],
     "tag": [
       {
-        "key": "happy customer",
-        "name": "Happy customer",
+        "key": "cliente satisfeito",
+        "name": "Cliente satisfeito",
         "used_by": [
           "flow-1:happy"
         ]
       },
       {
-        "key": "needs a person",
-        "name": "Needs a person",
+        "key": "precisa de atendimento",
+        "name": "Precisa de atendimento",
         "used_by": [
           "flow-1:unhappy"
         ]

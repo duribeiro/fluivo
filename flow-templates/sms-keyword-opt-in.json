@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -36,7 +36,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "You are subscribed. Msg & data rates may apply, around 4 messages a month. Reply STOP to opt out.",
+                  "text": "Inscrição confirmada. São cerca de quatro mensagens por mês, sujeitas a tarifas. Responda STOP para cancelar.",
                   "type": "text"
                 }
               ]
@@ -50,7 +50,7 @@
           },
           {
             "config": {
-              "question": "What name should we use?",
+              "question": "Como podemos chamar você?",
               "reply_type": "text",
               "retry": {
                 "max": 1
@@ -76,12 +76,12 @@
             "config": {
               "actions": [
                 {
-                  "tag": "SMS subscriber",
+                  "tag": "Inscrito por SMS",
                   "verb": "add_tag"
                 },
                 {
-                  "field": "Signup source",
-                  "value": "SMS keyword",
+                  "field": "Origem do cadastro",
+                  "value": "Palavra-chave SMS",
                   "verb": "set_field"
                 }
               ]
@@ -97,7 +97,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Thanks {{first_name}} - you are all set.",
+                  "text": "Obrigada, {{first_name}}! Tudo pronto.",
                   "type": "text"
                 }
               ]
@@ -113,11 +113,15 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "SMS keyword opt-in",
+      "name": "Inscrição por palavra-chave no SMS",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "exact",
+                "text": "QUERO"
+              },
               {
                 "mode": "exact",
                 "text": "JOIN"
@@ -139,8 +143,8 @@
     "comment_posts": [],
     "custom_field": [
       {
-        "key": "signup source",
-        "name": "Signup source",
+        "key": "origem do cadastro",
+        "name": "Origem do cadastro",
         "used_by": [
           "flow-1:record"
         ]
@@ -165,8 +169,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "sms subscriber",
-        "name": "SMS subscriber",
+        "key": "inscrito por sms",
+        "name": "Inscrito por SMS",
         "used_by": [
           "flow-1:record"
         ]

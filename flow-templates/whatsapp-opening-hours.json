@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -42,7 +42,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "We are open right now - Monday to Friday, 9am to 6pm.\nAsk away and someone will reply shortly.",
+                  "text": "Estamos abertos. Atendemos de segunda a sexta, das 9h às 18h.\nPode perguntar. Alguém responderá em breve.",
                   "type": "text"
                 }
               ]
@@ -58,7 +58,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "We are closed at the moment. We are open Monday to Friday, 9am to 6pm.\nLeave your question here and we will answer first thing.",
+                  "text": "Estamos fechados no momento. Atendemos de segunda a sexta, das 9h às 18h.\nDeixe sua pergunta e responderemos assim que possível.",
                   "type": "text"
                 }
               ]
@@ -74,11 +74,19 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Answer when you are open",
+      "name": "Informar horário de atendimento",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "any_word",
+                "text": "horário"
+              },
+              {
+                "mode": "any_word",
+                "text": "aberto"
+              },
               {
                 "mode": "any_word",
                 "text": "open"

@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -18,7 +18,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Of course - putting you through to a person now.",
+                  "text": "Claro! Vou encaminhar você para a equipe.",
                   "type": "text"
                 }
               ]
@@ -34,7 +34,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Needs a person",
+                  "tag": "Precisa de atendimento",
                   "verb": "add_tag"
                 }
               ]
@@ -48,7 +48,7 @@
           },
           {
             "config": {
-              "text": "Assign this to whoever is on the inbox today. The Action step can notify them as well as tag the conversation."
+              "text": "Atribua a conversa à pessoa responsável pelo atendimento. A etapa de ação também permite enviar uma notificação."
             },
             "id": "advice",
             "position": {
@@ -61,11 +61,23 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Hand over to a person",
+      "name": "Encaminhar para atendimento humano",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "any_word",
+                "text": "atendente"
+              },
+              {
+                "mode": "any_word",
+                "text": "humano"
+              },
+              {
+                "mode": "any_word",
+                "text": "pessoa"
+              },
               {
                 "mode": "any_word",
                 "text": "human"
@@ -113,8 +125,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "needs a person",
-        "name": "Needs a person",
+        "key": "precisa de atendimento",
+        "name": "Precisa de atendimento",
         "used_by": [
           "flow-1:flag"
         ]

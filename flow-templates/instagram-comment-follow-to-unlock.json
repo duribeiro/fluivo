@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Grow",
+      "folder": "Crescimento",
       "graph": {
         "edges": [
           {

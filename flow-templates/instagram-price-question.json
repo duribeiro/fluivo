@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {

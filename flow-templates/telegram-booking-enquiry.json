@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -54,7 +54,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Happy to book you in. Three quick questions.",
+                  "text": "Vamos agendar. São três perguntas rápidas.",
                   "type": "text"
                 }
               ]
@@ -68,7 +68,7 @@
           },
           {
             "config": {
-              "question": "What name is the booking under?",
+              "question": "Em qual nome ficará o agendamento?",
               "reply_type": "text",
               "retry": {
                 "max": 1
@@ -92,13 +92,13 @@
           },
           {
             "config": {
-              "question": "What day and rough time suits you?",
+              "question": "Qual dia e horário você prefere?",
               "reply_type": "text",
               "retry": {
                 "max": 1
               },
               "target": {
-                "key": "Preferred time",
+                "key": "Horário preferido",
                 "type": "custom_field"
               },
               "timeout": {
@@ -116,7 +116,7 @@
           },
           {
             "config": {
-              "question": "What is the best number to reach you on?",
+              "question": "Qual é seu telefone para contato?",
               "reply_type": "phone",
               "retry": {
                 "max": 1
@@ -142,11 +142,11 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Booking enquiry",
+                  "tag": "Pedido de agendamento",
                   "verb": "add_tag"
                 },
                 {
-                  "field": "Signup source",
+                  "field": "Origem do cadastro",
                   "value": "Telegram",
                   "verb": "set_field"
                 }
@@ -163,7 +163,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Thanks {{first_name}}. We will confirm the slot here shortly.",
+                  "text": "Obrigada, {{first_name}}! Vamos confirmar o horário em breve por aqui.",
                   "type": "text"
                 }
               ]
@@ -179,11 +179,19 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Take a booking enquiry",
+      "name": "Receber pedidos de agendamento",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "any_word",
+                "text": "agendar"
+              },
+              {
+                "mode": "any_word",
+                "text": "agendamento"
+              },
               {
                 "mode": "any_word",
                 "text": "book"
@@ -209,15 +217,15 @@
     "comment_posts": [],
     "custom_field": [
       {
-        "key": "preferred time",
-        "name": "Preferred time",
+        "key": "horário preferido",
+        "name": "Horário preferido",
         "used_by": [
           "flow-1:ask_when"
         ]
       },
       {
-        "key": "signup source",
-        "name": "Signup source",
+        "key": "origem do cadastro",
+        "name": "Origem do cadastro",
         "used_by": [
           "flow-1:flag"
         ]
@@ -242,8 +250,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "booking enquiry",
-        "name": "Booking enquiry",
+        "key": "pedido de agendamento",
+        "name": "Pedido de agendamento",
         "used_by": [
           "flow-1:flag"
         ]

@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -24,7 +24,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Reminder: your appointment is tomorrow at {{Preferred time}}.\nReply R to reschedule or C to cancel.",
+                  "text": "Lembrete: seu agendamento é amanhã às {{Horário preferido}}.\nResponda R para reagendar ou C para cancelar.",
                   "type": "text"
                 }
               ]
@@ -55,7 +55,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "See you today, {{first_name}}. Reply here if anything changes.",
+                  "text": "Até hoje, {{first_name}}! Responda por aqui se algo mudar.",
                   "type": "text"
                 }
               ]
@@ -71,7 +71,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Remind someone of an appointment",
+      "name": "Lembrete de agendamento",
       "triggers": [
         {
           "config": {},

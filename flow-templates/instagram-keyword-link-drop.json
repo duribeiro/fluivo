@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Engage",
+      "folder": "Engajamento",
       "graph": {
         "edges": [],
         "nodes": [
@@ -11,15 +11,15 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Here it is, {{first_name}}. No more hunting through the bio.",
+                  "text": "Aqui está o link, {{first_name}}!",
                   "type": "text"
                 },
                 {
-                  "subtitle": "Everything lives here.",
-                  "title": "The page you wanted",
+                  "subtitle": "Confira os detalhes.",
+                  "title": "Página solicitada",
                   "type": "card",
                   "url_button": {
-                    "label": "Open it",
+                    "label": "Abrir",
                     "url": "https://example.com/link"
                   }
                 }
@@ -34,7 +34,7 @@
           },
           {
             "config": {
-              "text": "Put the keyword in the caption and the Story: 'DM me LINK'. One word people can type without thinking beats a sentence they have to remember.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "Informe na legenda ou no Story a palavra-chave a enviar no Direct, por exemplo LINK.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "one_word",
             "position": {
@@ -47,7 +47,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Drop the link in DMs",
+      "name": "Link por palavra-chave no Direct",
       "triggers": [
         {
           "config": {

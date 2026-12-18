@@ -189,7 +189,7 @@ TEMPLATE_COPY: dict[str, TemplateCopy] = {
     ),
     "instagram-comment-follow-to-unlock": TemplateCopy(
         category="Grow",
-        summary=("Pede que a pessoa siga o perfil antes de entregar o material gratuito e etiqueta quem confirma."),
+        summary=("Verifica se a pessoa segue o perfil antes de entregar o material e aplicar a etiqueta."),
     ),
     "instagram-comment-link-in-dm": TemplateCopy(
         category="Convert",

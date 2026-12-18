@@ -141,23 +141,23 @@ def _note(node_id: str, text: str, x: int) -> dict[str, Any]:
 #: alternative is discovering it is not across nineteen files at once.
 _COMMENT_TO_DM_LEAD_MAGNET = TemplateSource(
     filename="instagram-comment-to-dm-lead-magnet.json",
-    name="Comment-to-DM lead magnet",
-    folder="Starters",
+    name="Material gratuito por comentário",
+    folder="Primeiros passos",
     nodes=[
         _node(
             "deliver",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Thanks for commenting! Here is the guide I promised."},
+                    {"type": "text", "text": "Obrigada pelo comentário! Aqui está o guia que prometi."},
                     {
                         "type": "card",
-                        "title": "The starter guide",
-                        "subtitle": "Everything in one PDF.",
-                        "url_button": {"label": "Open the guide", "url": "https://example.com/guide"},
+                        "title": "Guia inicial",
+                        "subtitle": "Tudo em um PDF.",
+                        "url_button": {"label": "Abrir guia", "url": "https://example.com/guide"},
                     },
                 ],
-                "quick_replies": [{"id": "more", "label": "Send me more like this"}],
+                "quick_replies": [{"id": "more", "label": "Quero receber mais"}],
             },
             x=0,
         ),
@@ -165,16 +165,16 @@ _COMMENT_TO_DM_LEAD_MAGNET = TemplateSource(
             "ask_email",
             "data_collection",
             {
-                "question": "Where should I send the next one? Reply with your email address.",
+                "question": "Onde posso enviar o próximo? Responda com seu e-mail.",
                 "reply_type": "email",
                 "target": {"type": "system_field", "key": "email"},
-                "retry": {"max": 2, "invalid_text": "That does not look like an email address - try again?"},
+                "retry": {"max": 2, "invalid_text": "Esse e-mail parece inválido. Pode tentar novamente?"},
                 "timeout": {"enabled": True, "delay": 2, "unit": "days"},
             },
             x=300,
         ),
-        _node("tag_lead", "action", {"actions": [{"verb": "add_tag", "tag": "Lead magnet"}]}, x=600),
-        _node("thanks", "send_message", _text("You are on the list. Talk soon!"), x=900),
+        _node("tag_lead", "action", {"actions": [{"verb": "add_tag", "tag": "Material gratuito"}]}, x=600),
+        _node("thanks", "send_message", _text("Pronto! Você está na lista. Até logo!"), x=900),
     ],
     edges=[
         _edge("deliver", "qr:more", "ask_email"),
@@ -187,9 +187,9 @@ _COMMENT_TO_DM_LEAD_MAGNET = TemplateSource(
             platform="instagram",
             config={
                 "post_scope": "all",
-                "include_keywords": ["guide", "send me"],
+                "include_keywords": ["guia", "quero", "guide", "send me"],
                 "top_level_only": True,
-                "public_reply": {"mode": "random", "texts": ["Just sent it over!", "Check your DMs."]},
+                "public_reply": {"mode": "random", "texts": ["Acabei de enviar!", "Confira seu Direct."]},
                 "like_comment": True,
                 "once_per_contact_per_post": True,
             },
@@ -253,7 +253,7 @@ def _gallery_card(title: str, subtitle: str, label: str, url: str) -> dict[str, 
     return {"title": title, "subtitle": subtitle, "url_button": {"label": label, "url": url}}
 
 
-_REPLACE = "Before you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+_REPLACE = "Antes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
 
 
 # ---------------------------------------------------------------------------
@@ -263,7 +263,7 @@ _REPLACE = "Before you publish: swap every example.com link for your own, rename
 _FOLLOW_TO_UNLOCK = TemplateSource(
     filename="instagram-comment-follow-to-unlock.json",
     name="Siga o perfil para receber o material",
-    folder="Grow",
+    folder="Crescimento",
     nodes=[
         _node(
             "ask",
@@ -352,8 +352,8 @@ _FOLLOW_TO_UNLOCK = TemplateSource(
 
 _LINK_IN_DM = TemplateSource(
     filename="instagram-comment-link-in-dm.json",
-    name="Auto-DM the link from comments",
-    folder="Convert",
+    name="Link automático por comentário",
+    folder="Conversão",
     nodes=[
         _node(
             "opener",
@@ -363,12 +363,11 @@ _LINK_IN_DM = TemplateSource(
                     {
                         "type": "text",
                         "text": (
-                            "Hi {{first_name}}, thanks for commenting! Tap below and I will send the link "
-                            "straight over."
+                            "Oi, {{first_name}}! Obrigada pelo comentário. Toque abaixo para receber o link agora."
                         ),
                     }
                 ],
-                "buttons": [{"id": "send", "label": "Send me the link", "action": "postback"}],
+                "buttons": [{"id": "send", "label": "Quero o link", "action": "postback"}],
             },
             x=0,
         ),
@@ -377,11 +376,11 @@ _LINK_IN_DM = TemplateSource(
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Here you go, straight to the page."},
+                    {"type": "text", "text": "Aqui está o link para a página."},
                     _card(
-                        "What you asked about",
-                        "Everything is on this page.",
-                        "Open the link",
+                        "O que você pediu",
+                        "Confira os detalhes.",
+                        "Abrir link",
                         "https://example.com/link",
                     ),
                 ]
@@ -390,41 +389,44 @@ _LINK_IN_DM = TemplateSource(
         ),
         _note(
             "opening_dm",
-            "The first message exists to open the 24-hour messaging window. Instagram only lets you "
-            "reply inside it, and a tap is what starts the clock. Sending the link straight away works too, "
-            "but you lose the chance to follow up.\n\n" + _REPLACE,
+            "A interação com a primeira mensagem abre a janela de 24 horas. "
+            "O botão permite continuar a conversa. "
+            "Se enviar o link direto, uma nova interação ainda será necessária para retomar.\n\n" + _REPLACE,
             600,
         ),
     ],
     edges=[_edge("opener", "btn:send", "link")],
-    triggers=[_comment("link", "send", "info", replies=("Sent!", "Check your DMs, it is there."))],
+    triggers=[_comment("link", "manda", "informações", "send", "info", replies=("Enviado!", "Confira seu Direct."))],
 )
 
 
 _AFFILIATE_PICKS = TemplateSource(
     filename="instagram-comment-affiliate-picks.json",
-    name="Affiliate picks from comments",
-    folder="Convert",
+    name="Produtos de afiliados por comentário",
+    folder="Conversão",
     nodes=[
         _node(
             "picks",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Here are the three I actually use. Swipe through."},
+                    {"type": "text", "text": "Aqui estão três produtos que uso. Deslize para conferir."},
                     {
                         "type": "gallery",
                         "cards": [
                             _gallery_card(
-                                "First pick", "The one I reach for daily.", "See it", "https://example.com/pick-one"
+                                "Primeira indicação", "Uso no dia a dia.", "Ver produto", "https://example.com/pick-one"
                             ),
                             _gallery_card(
-                                "Second pick", "Best value of the three.", "See it", "https://example.com/pick-two"
+                                "Segunda indicação",
+                                "Melhor custo-benefício.",
+                                "Ver produto",
+                                "https://example.com/pick-two",
                             ),
                             _gallery_card(
-                                "Third pick",
-                                "Worth it if you use it often.",
-                                "See it",
+                                "Terceira indicação",
+                                "Vale a pena para uso frequente.",
+                                "Ver produto",
                                 "https://example.com/pick-three",
                             ),
                         ],
@@ -433,61 +435,64 @@ _AFFILIATE_PICKS = TemplateSource(
             },
             x=0,
         ),
-        _node("tag_shopper", "action", {"actions": [{"verb": "add_tag", "tag": "Affiliate interest"}]}, x=300),
+        _node("tag_shopper", "action", {"actions": [{"verb": "add_tag", "tag": "Interesse em afiliados"}]}, x=300),
         _note(
             "disclosure",
-            "Affiliate links usually have to be disclosed. Say so in the first message. The rules "
-            "differ by country and by network, and the DM is where people read it.\n\n"
-            "A gallery holds up to ten cards. Add your own photos in the builder: a template cannot ship "
-            "images, so every card here is text only until you pick one.\n\n" + _REPLACE,
+            "Identifique os links de afiliados na primeira mensagem, seguindo as regras aplicáveis.\n\n"
+            "Adicione suas fotos na galeria, que comporta até dez cartões."
+            "\n\n" + _REPLACE,
             600,
         ),
     ],
     edges=[_edge("picks", "default", "tag_shopper")],
-    triggers=[_comment("links", "shop", "where", replies=("Sent the links!", "Check your DMs."))],
+    triggers=[_comment("links", "loja", "onde", "shop", "where", replies=("Enviei os links!", "Confira seu Direct."))],
 )
 
 
 _PRODUCT_GALLERY = TemplateSource(
     filename="instagram-comment-product-gallery.json",
-    name="Product lineup in DMs",
-    folder="Convert",
+    name="Catálogo de produtos no Direct",
+    folder="Conversão",
     nodes=[
         _node(
             "lineup",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Here is the full lineup. Anything you want to know?"},
+                    {"type": "text", "text": "Confira o catálogo. Tem alguma dúvida?"},
                     {
                         "type": "gallery",
                         "cards": [
                             _gallery_card(
-                                "The everyday one", "Our bestseller.", "View", "https://example.com/everyday"
+                                "Produto do dia a dia", "O mais vendido.", "Ver", "https://example.com/everyday"
                             ),
-                            _gallery_card("The upgrade", "More of everything.", "View", "https://example.com/upgrade"),
-                            _gallery_card("The bundle", "Both, for less.", "View", "https://example.com/bundle"),
+                            _gallery_card("Versão premium", "Mais recursos.", "Ver", "https://example.com/upgrade"),
+                            _gallery_card("Kit de produtos", "Os dois por menos.", "Ver", "https://example.com/bundle"),
                         ],
                     },
                 ],
                 "quick_replies": [
-                    {"id": "sizing", "label": "How do sizes run?"},
-                    {"id": "shipping", "label": "Shipping and returns"},
+                    {"id": "sizing", "label": "Como são os tamanhos?"},
+                    {"id": "shipping", "label": "Frete e devoluções"},
                 ],
             },
             x=0,
         ),
-        _node("sizing", "send_message", _text("They run true to size. If you are between two, size up."), x=300),
+        _node(
+            "sizing",
+            "send_message",
+            _text("Os tamanhos seguem o padrão. Se estiver entre dois, escolha o maior."),
+            x=300,
+        ),
         _node(
             "shipping",
             "send_message",
-            _text("Free shipping over the threshold, and 30 days to change your mind."),
+            _text("Frete grátis acima do valor mínimo e até 30 dias para devolução."),
             x=300,
         ),
         _note(
             "two_questions",
-            "The two quick replies are the questions that actually stop a sale. Replace them with yours. "
-            "Read your own DMs for a week and use the two you answer most.\n\n" + _REPLACE,
+            "Troque as respostas rápidas pelas dúvidas mais comuns de seus clientes.\n\n" + _REPLACE,
             600,
         ),
     ],
@@ -495,67 +500,88 @@ _PRODUCT_GALLERY = TemplateSource(
         _edge("lineup", "qr:sizing", "sizing"),
         _edge("lineup", "qr:shipping", "shipping"),
     ],
-    triggers=[_comment("lineup", "shop", "products", replies=("Sent the lineup!", "Check your DMs."))],
+    triggers=[
+        _comment(
+            "catálogo",
+            "loja",
+            "produtos",
+            "lineup",
+            "shop",
+            "products",
+            replies=("Enviei o catálogo!", "Confira seu Direct."),
+        )
+    ],
 )
 
 
 _REEL_TO_PRODUCT = TemplateSource(
     filename="instagram-comment-reel-to-product.json",
-    name="Sell from Reel comments",
-    folder="Convert",
+    name="Venda por comentários em Reels",
+    folder="Conversão",
     nodes=[
         _node(
             "pitch",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "That is the one from the Reel. Here it is."},
-                    _card("The thing from the Reel", "In stock now.", "Buy it", "https://example.com/reel-product"),
+                    {"type": "text", "text": "Este é o produto do Reel. Confira!"},
+                    _card("Produto do Reel", "Disponível em estoque.", "Comprar", "https://example.com/reel-product"),
                 ]
             },
             x=0,
         ),
-        _node("tag_interest", "action", {"actions": [{"verb": "add_tag", "tag": "Reel interest"}]}, x=300),
+        _node("tag_interest", "action", {"actions": [{"verb": "add_tag", "tag": "Interesse no Reel"}]}, x=300),
         _note(
             "same_field",
-            "Reel comments arrive on the same Instagram comments field as post comments, so this is an "
-            "ordinary comment trigger. There is no separate Reel trigger. If you only want it on "
-            "Reels, narrow the trigger to specific posts once the Reel is live.\n\n" + _REPLACE,
+            "O gatilho de comentários também inclui Reels. "
+            "Selecione o Reel nas configurações do gatilho "
+            "depois de publicá-lo.\n\n" + _REPLACE,
             600,
         ),
     ],
     edges=[_edge("pitch", "default", "tag_interest")],
-    triggers=[_comment("price", "how much", "link", replies=("Just sent it!", "Check your DMs."))],
+    triggers=[
+        _comment("preço", "quanto", "link", "price", "how much", replies=("Acabei de enviar!", "Confira seu Direct."))
+    ],
 )
 
 
 _RSVP = TemplateSource(
     filename="instagram-comment-rsvp.json",
-    name="Comments into RSVPs",
-    folder="Convert",
+    name="Confirmação de presença por comentário",
+    folder="Conversão",
     nodes=[
         _node(
             "confirm",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "You are in, {{first_name}}. Here are the details."},
-                    _card("Save your spot", "Add it to your calendar.", "Add to calendar", "https://example.com/rsvp"),
+                    {"type": "text", "text": "Presença confirmada, {{first_name}}! Confira os detalhes."},
+                    _card(
+                        "Reserve seu lugar",
+                        "Adicione ao seu calendário.",
+                        "Adicionar à agenda",
+                        "https://example.com/rsvp",
+                    ),
                 ]
             },
             x=0,
         ),
-        _node("tag_rsvp", "action", {"actions": [{"verb": "add_tag", "tag": "RSVP yes"}]}, x=300),
+        _node("tag_rsvp", "action", {"actions": [{"verb": "add_tag", "tag": "Presença confirmada"}]}, x=300),
         _note(
             "reminders",
-            "The tag is the point: broadcast the reminder to everyone carrying 'RSVP yes' the day before. "
-            "A per-person reminder cannot live in this flow because Instagram closes the messaging window "
-            "24 hours after their last message.\n\n" + _REPLACE,
+            "A etiqueta identifica quem confirmou presença. "
+            "O lembrete precisa respeitar a janela de 24 horas "
+            "desde a última mensagem do contato.\n\n" + _REPLACE,
             600,
         ),
     ],
     edges=[_edge("confirm", "default", "tag_rsvp")],
-    triggers=[_comment("in", "join", "rsvp", replies=("You are in!", "Saved you a spot. Check your DMs."))],
+    triggers=[
+        _comment(
+            "vou", "participar", "presença", "join", "rsvp", replies=("Presença confirmada!", "Confira seu Direct.")
+        )
+    ],
 )
 
 
@@ -565,8 +591,8 @@ _RSVP = TemplateSource(
 
 _AUTORESPONDER = TemplateSource(
     filename="instagram-default-reply-autoresponder.json",
-    name="Respond to every DM",
-    folder="Engage",
+    name="Resposta automática no Direct",
+    folder="Engajamento",
     nodes=[
         _node(
             "reply",
@@ -576,15 +602,14 @@ _AUTORESPONDER = TemplateSource(
                     {
                         "type": "text",
                         "text": (
-                            "Hi {{first_name}}, thanks for the message! I read everything here. "
-                            "Pick one below and I can help right away."
+                            "Oi, {{first_name}}! Obrigada pela mensagem. Escolha uma opção abaixo para continuar."
                         ),
                     }
                 ],
                 "quick_replies": [
-                    {"id": "shop", "label": "I want to buy"},
-                    {"id": "help", "label": "I have a question"},
-                    {"id": "human", "label": "Talk to a person"},
+                    {"id": "shop", "label": "Quero comprar"},
+                    {"id": "help", "label": "Tenho uma dúvida"},
+                    {"id": "human", "label": "Falar com alguém"},
                 ],
             },
             x=0,
@@ -594,21 +619,20 @@ _AUTORESPONDER = TemplateSource(
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Everything is here. Shout if you want a recommendation."},
-                    _card("Shop", "The full range.", "Browse", "https://example.com/shop"),
+                    {"type": "text", "text": "Confira os produtos. Se quiser uma recomendação, é só pedir."},
+                    _card("Loja", "Todos os produtos.", "Ver catálogo", "https://example.com/shop"),
                 ]
             },
             x=300,
         ),
-        _node("help", "send_message", _text("Ask away and I will get you an answer."), x=300),
+        _node("help", "send_message", _text("Pode perguntar! Vou buscar uma resposta."), x=300),
         _node("human", "action", {"actions": [{"verb": "open_conversation"}]}, x=300),
-        _node("handoff", "send_message", _text("A person is picking this up now, hang tight."), x=600),
+        _node("handoff", "send_message", _text("Uma pessoa da equipe vai atender você. Aguarde um momento."), x=600),
         _note(
             "personalised_not_ai",
-            "'Personalised' here means {{placeholders}}, not AI: the greeting fills in whatever you know "
-            "about the contact. There is no intent detection in this flow.\n\n"
-            "A default reply runs only when nothing else matched, and at most once per contact per day, "
-            "so keyword automations always win, and nobody gets this twice.\n\n" + _REPLACE,
+            "A saudação usa os dados do contato.\n\n"
+            "A resposta padrão é acionada quando nenhum outro gatilho corresponde, até uma vez por contato por dia."
+            "\n\n" + _REPLACE,
             900,
         ),
     ],
@@ -628,24 +652,23 @@ _AUTORESPONDER = TemplateSource(
 
 _LINK_DROP = TemplateSource(
     filename="instagram-keyword-link-drop.json",
-    name="Drop the link in DMs",
-    folder="Engage",
+    name="Link por palavra-chave no Direct",
+    folder="Engajamento",
     nodes=[
         _node(
             "link",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Here it is, {{first_name}}. No more hunting through the bio."},
-                    _card("The page you wanted", "Everything lives here.", "Open it", "https://example.com/link"),
+                    {"type": "text", "text": "Aqui está o link, {{first_name}}!"},
+                    _card("Página solicitada", "Confira os detalhes.", "Abrir", "https://example.com/link"),
                 ]
             },
             x=0,
         ),
         _note(
             "one_word",
-            "Put the keyword in the caption and the Story: 'DM me LINK'. One word people can type without "
-            "thinking beats a sentence they have to remember.\n\n" + _REPLACE,
+            "Informe na legenda ou no Story a palavra-chave a enviar no Direct, por exemplo LINK.\n\n" + _REPLACE,
             300,
         ),
     ],
@@ -655,96 +678,101 @@ _LINK_DROP = TemplateSource(
 
 _YOUTUBE = TemplateSource(
     filename="instagram-keyword-youtube-subscribe.json",
-    name="Send people to YouTube",
-    folder="Grow",
+    name="Encaminhar para o YouTube",
+    folder="Crescimento",
     nodes=[
         _node(
             "send",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "The full version is on YouTube. Here you go."},
-                    _card("Watch the long version", "New one every week.", "Watch now", "https://example.com/youtube"),
+                    {"type": "text", "text": "A versão completa está no YouTube. Confira!"},
+                    _card(
+                        "Assista à versão completa",
+                        "Vídeo novo toda semana.",
+                        "Assistir",
+                        "https://example.com/youtube",
+                    ),
                 ]
             },
             x=0,
         ),
-        _node("tag_viewer", "action", {"actions": [{"verb": "add_tag", "tag": "YouTube viewer"}]}, x=300),
+        _node("tag_viewer", "action", {"actions": [{"verb": "add_tag", "tag": "Público do YouTube"}]}, x=300),
         _note(
             "own_url",
-            "Replace the placeholder with your own channel URL. A template cannot ship a real link to "
-            "somebody else's channel.\n\n" + _REPLACE,
+            "Use a URL do seu próprio canal.\n\n" + _REPLACE,
             600,
         ),
     ],
     edges=[_edge("send", "default", "tag_viewer")],
-    triggers=[_keyword("VIDEO", "WATCH", "YT")],
+    triggers=[_keyword("VÍDEO", "VIDEO", "ASSISTIR", "WATCH", "YT")],
 )
 
 
 _WHERE_IS_THIS_FROM = TemplateSource(
     filename="instagram-keyword-where-is-this-from.json",
-    name="Answer 'where is this from?'",
-    folder="Engage",
+    name="Responder de onde veio o produto",
+    folder="Engajamento",
     nodes=[
         _node(
             "answer",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Good eye. Here is the exact one."},
-                    _card("The one you spotted", "Same colour, same size.", "See it", "https://example.com/that-one"),
+                    {"type": "text", "text": "Boa escolha! Aqui está o produto."},
+                    _card(
+                        "O produto que você viu",
+                        "Mesma cor, mesmo tamanho.",
+                        "Ver produto",
+                        "https://example.com/that-one",
+                    ),
                 ]
             },
             x=0,
         ),
-        _node("tag_question", "action", {"actions": [{"verb": "add_tag", "tag": "Product question"}]}, x=300),
+        _node("tag_question", "action", {"actions": [{"verb": "add_tag", "tag": "Dúvida sobre produto"}]}, x=300),
         _note(
             "not_live_comments",
-            "ManyChat runs its version of this on Live comments. There is no live-comment trigger here, so "
-            "this listens for the words in a DM instead. Say the keyword out loud during the Live and it "
-            "does the same job.\n\n"
-            "'where' matches as a whole word anywhere in the message, so 'where is this from?' and 'where "
-            "did you get that' both land.\n\n" + _REPLACE,
+            "Durante uma live, peça que enviem a palavra-chave pelo Direct. A regra corresponde a palavras inteiras, como ‘onde’ ou ‘link’.\n\n"
+            + _REPLACE,
             600,
         ),
     ],
     edges=[_edge("answer", "default", "tag_question")],
-    triggers=[_keyword("where", "link", mode="any_word")],
+    triggers=[_keyword("onde", "link", "where", mode="any_word")],
 )
 
 
 _COURSE_EARLY_ACCESS = TemplateSource(
     filename="instagram-keyword-course-early-access.json",
-    name="Early access to the launch",
-    folder="Convert",
+    name="Acesso antecipado ao lançamento",
+    folder="Conversão",
     nodes=[
         _node(
             "pitch",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "It opens Thursday, and this list gets in first."},
+                    {"type": "text", "text": "Abre na quinta-feira, e quem está nesta lista entra primeiro."},
                     _card(
-                        "Early access", "Before anyone else.", "See what is inside", "https://example.com/early-access"
+                        "Acesso antecipado", "Entre antes de todos.", "Ver detalhes", "https://example.com/early-access"
                     ),
                 ],
-                "quick_replies": [{"id": "notify", "label": "Put me on the list"}],
+                "quick_replies": [{"id": "notify", "label": "Entrar na lista"}],
             },
             x=0,
         ),
-        _node("tag_waitlist", "action", {"actions": [{"verb": "add_tag", "tag": "Waitlist"}]}, x=300),
+        _node("tag_waitlist", "action", {"actions": [{"verb": "add_tag", "tag": "Lista de espera"}]}, x=300),
         _node(
             "confirm",
             "send_message",
-            _text("You are on it. I will message you the moment doors open."),
+            _text("Você está na lista! Aviso quando as inscrições abrirem."),
             x=600,
         ),
         _note(
             "launch_day",
-            "On launch day, broadcast to everyone carrying 'Waitlist'. This flow cannot message them later "
-            "by itself: Instagram closes the 24-hour window after their last message, so the promise is kept "
-            "by the broadcast, not by this graph.\n\n" + _REPLACE,
+            "A etiqueta identifica a lista de espera. No lançamento, envie avisos apenas aos contatos elegíveis dentro da janela de mensagens.\n\n"
+            + _REPLACE,
             900,
         ),
     ],
@@ -752,26 +780,26 @@ _COURSE_EARLY_ACCESS = TemplateSource(
         _edge("pitch", "qr:notify", "tag_waitlist"),
         _edge("tag_waitlist", "default", "confirm"),
     ],
-    triggers=[_keyword("EARLY", "ACCESS", "COURSE")],
+    triggers=[_keyword("ACESSO", "CURSO", "EARLY", "ACCESS", "COURSE")],
 )
 
 
 _EMAIL_CAPTURE = TemplateSource(
     filename="instagram-keyword-email-capture.json",
-    name="Grow the email list",
-    folder="Grow",
+    name="Captação de e-mails",
+    folder="Crescimento",
     nodes=[
         _node(
             "offer",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Happy to send it. Where should it go?"},
-                    {"type": "text", "text": "One email a week, unsubscribe whenever. Nothing else."},
+                    {"type": "text", "text": "Posso enviar por e-mail. Para qual endereço?"},
+                    {"type": "text", "text": "Um e-mail por semana. Você pode cancelar quando quiser."},
                 ],
                 "quick_replies": [
-                    {"id": "yes", "label": "Send it over"},
-                    {"id": "no", "label": "Not right now"},
+                    {"id": "yes", "label": "Pode enviar"},
+                    {"id": "no", "label": "Agora não"},
                 ],
             },
             x=0,
@@ -780,34 +808,31 @@ _EMAIL_CAPTURE = TemplateSource(
             "ask_email",
             "data_collection",
             {
-                "question": "Perfect. What is your email address?",
+                "question": "Perfeito! Qual é o seu e-mail?",
                 "reply_type": "email",
                 "target": {"type": "system_field", "key": "email"},
-                "retry": {"max": 2, "invalid_text": "That does not look like an email address. Try once more?"},
+                "retry": {"max": 2, "invalid_text": "Esse e-mail parece inválido. Pode tentar novamente?"},
                 "timeout": {"enabled": True, "delay": 6, "unit": "hours"},
             },
             x=300,
         ),
-        _node("tag_subscriber", "action", {"actions": [{"verb": "add_tag", "tag": "Email list"}]}, x=600),
+        _node("tag_subscriber", "action", {"actions": [{"verb": "add_tag", "tag": "Lista de e-mails"}]}, x=600),
         _node(
             "deliver",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Sent. It should land in a minute."},
-                    _card("Your download", "Grab it here too.", "Open it", "https://example.com/download"),
+                    {"type": "text", "text": "Pronto! Seu material está aqui."},
+                    _card("Seu material", "Acesse também por aqui.", "Abrir", "https://example.com/download"),
                 ]
             },
             x=900,
         ),
-        _node("declined", "send_message", _text("All good. The offer stands whenever you want it."), x=300),
+        _node("declined", "send_message", _text("Tudo bem! O material fica disponível quando quiser."), x=300),
         _note(
             "consent",
-            "The email answer records consent along with the address, which is the record you want if "
-            "anybody ever asks how a contact joined the list. Keep the sentence about what you send and how "
-            "to leave: that is the part the consent record refers to.\n\n"
-            "This captures the address; it does not send email. Push the list to your email tool and send "
-            "from there.\n\n" + _REPLACE,
+            "Mantenha a informação sobre frequência e cancelamento. A etapa registra o e-mail e o consentimento; o envio é configurado na sua ferramenta de e-mail.\n\n"
+            + _REPLACE,
             1200,
         ),
     ],
@@ -817,26 +842,26 @@ _EMAIL_CAPTURE = TemplateSource(
         _edge("ask_email", "default", "tag_subscriber"),
         _edge("tag_subscriber", "default", "deliver"),
     ],
-    triggers=[_keyword("GUIDE", "FREEBIE", "EBOOK")],
+    triggers=[_keyword("GUIA", "MATERIAL", "GUIDE", "FREEBIE", "EBOOK")],
 )
 
 
 _SMS_LIST = TemplateSource(
     filename="instagram-keyword-sms-list.json",
-    name="Grow the SMS list",
-    folder="Grow",
+    name="Captação de contatos por SMS",
+    folder="Crescimento",
     nodes=[
         _node(
             "offer",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Drops go out by text first. Want in?"},
-                    {"type": "text", "text": "A couple of texts a month. Reply STOP any time and they end."},
+                    {"type": "text", "text": "As novidades chegam primeiro por SMS. Quer receber?"},
+                    {"type": "text", "text": "Algumas mensagens por mês. Responda STOP para cancelar."},
                 ],
                 "quick_replies": [
-                    {"id": "join", "label": "Text me the drops"},
-                    {"id": "skip", "label": "No thanks"},
+                    {"id": "join", "label": "Quero receber SMS"},
+                    {"id": "skip", "label": "Não, obrigada"},
                 ],
             },
             x=0,
@@ -845,24 +870,21 @@ _SMS_LIST = TemplateSource(
             "ask_phone",
             "data_collection",
             {
-                "question": "What is the best number for you? Include the country code.",
+                "question": "Qual é seu telefone, com o código do país?",
                 "reply_type": "phone",
                 "target": {"type": "system_field", "key": "phone"},
-                "retry": {"max": 2, "invalid_text": "That number did not parse. Try it with the country code?"},
+                "retry": {"max": 2, "invalid_text": "Telefone inválido. Informe também o código do país."},
                 "timeout": {"enabled": True, "delay": 6, "unit": "hours"},
             },
             x=300,
         ),
-        _node("tag_sms", "action", {"actions": [{"verb": "add_tag", "tag": "SMS subscriber"}]}, x=600),
-        _node("confirm", "send_message", _text("You are on the list. First text comes with the next drop."), x=900),
-        _node("skip", "send_message", _text("No problem. Everything still goes out here too."), x=300),
+        _node("tag_sms", "action", {"actions": [{"verb": "add_tag", "tag": "Inscrito por SMS"}]}, x=600),
+        _node("confirm", "send_message", _text("Você está na lista! O primeiro SMS chega na próxima novidade."), x=900),
+        _node("skip", "send_message", _text("Tudo bem! As novidades também saem por aqui."), x=300),
         _note(
             "consent_and_stop",
-            "The phone answer records consent with the number, and the SMS channel answers STOP and HELP on "
-            "its own. Keep the sentence saying how often you text and how to stop: in most countries that "
-            "sentence is the legal part, not a nicety.\n\n"
-            "This collects numbers. It does not text anybody. Sending is a broadcast to the tag, or the "
-            "'Move the conversation to SMS' template.\n\n" + _REPLACE,
+            "Mantenha a frequência e a instrução STOP. O número e o consentimento são registrados; configure os envios por SMS para a etiqueta.\n\n"
+            + _REPLACE,
             1200,
         ),
     ],
@@ -872,14 +894,14 @@ _SMS_LIST = TemplateSource(
         _edge("ask_phone", "default", "tag_sms"),
         _edge("tag_sms", "default", "confirm"),
     ],
-    triggers=[_keyword("TEXTME", "DROPS", "SMS")],
+    triggers=[_keyword("NOVIDADES", "SMS", "TEXTME", "DROPS")],
 )
 
 
 _DM_TO_SMS = TemplateSource(
     filename="instagram-keyword-dm-to-sms.json",
-    name="Move the conversation to SMS",
-    folder="Grow",
+    name="Continuar a conversa por SMS",
+    folder="Crescimento",
     nodes=[
         _node(
             "offer",
@@ -889,14 +911,14 @@ _DM_TO_SMS = TemplateSource(
                     {
                         "type": "text",
                         "text": (
-                            "Instagram closes this chat 24 hours after your last message. Text is easier. "
-                            "Want me to move us over?"
+                            "O Instagram limita as respostas a 24 horas após sua última mensagem. "
+                            "Quer continuar por SMS?"
                         ),
                     }
                 ],
                 "quick_replies": [
-                    {"id": "yes", "label": "Yes, text me"},
-                    {"id": "no", "label": "Stay here"},
+                    {"id": "yes", "label": "Sim, por SMS"},
+                    {"id": "no", "label": "Continuar aqui"},
                 ],
             },
             x=0,
@@ -905,10 +927,10 @@ _DM_TO_SMS = TemplateSource(
             "ask_phone",
             "data_collection",
             {
-                "question": "What number should I use? Include the country code.",
+                "question": "Qual telefone devo usar? Inclua o código do país.",
                 "reply_type": "phone",
                 "target": {"type": "system_field", "key": "phone"},
-                "retry": {"max": 2, "invalid_text": "That number did not parse. Try it with the country code?"},
+                "retry": {"max": 2, "invalid_text": "Telefone inválido. Informe também o código do país."},
                 "timeout": {"enabled": True, "delay": 6, "unit": "hours"},
             },
             x=300,
@@ -916,25 +938,21 @@ _DM_TO_SMS = TemplateSource(
         _node(
             "first_text",
             "send_sms",
-            {"text": "It is me, from Instagram. Reply here and I will pick it up. Reply STOP to end these."},
+            {"text": "Sou eu, do Instagram. Responda aqui para continuar. Envie STOP para cancelar."},
             x=600,
         ),
-        _node("tag_moved", "action", {"actions": [{"verb": "add_tag", "tag": "Moved to SMS"}]}, x=900),
+        _node("tag_moved", "action", {"actions": [{"verb": "add_tag", "tag": "Migrou para SMS"}]}, x=900),
         _node(
             "sms_failed",
             "send_message",
-            _text("That did not go through, so let us carry on here instead."),
+            _text("O SMS não foi enviado. Vamos continuar por aqui."),
             x=900,
         ),
-        _node("stay", "send_message", _text("Staying right here then. What did you want to know?"), x=300),
+        _node("stay", "send_message", _text("Vamos continuar aqui. O que você deseja saber?"), x=300),
         _note(
             "two_channels",
-            "This flow needs two connections: Instagram for the trigger and SMS for the text. Only the "
-            "Instagram one is asked for at import, because the requirements list is built from triggers and "
-            "nothing here triggers on SMS. Connect SMS in Settings before you publish, or the Send SMS step "
-            "takes its error path every time.\n\n"
-            "That error path is wired on purpose: no SMS connection and no phone number both land there, so "
-            "the conversation carries on in the DM instead of stopping dead.\n\n" + _REPLACE,
+            "Conecte Instagram e SMS antes de publicar. Se faltar conexão ou telefone ou o envio falhar, a conversa continua no Direct.\n\n"
+            + _REPLACE,
             1200,
         ),
     ],
@@ -945,25 +963,25 @@ _DM_TO_SMS = TemplateSource(
         _edge("first_text", "default", "tag_moved"),
         _edge("first_text", "error", "sms_failed"),
     ],
-    triggers=[_keyword("TEXT", "SMS")],
+    triggers=[_keyword("MENSAGEM", "TEXT", "SMS")],
 )
 
 
 _FAQ_HUB = TemplateSource(
     filename="instagram-keyword-faq-hub.json",
-    name="Answer the usual questions",
-    folder="Engage",
+    name="Respostas para dúvidas frequentes",
+    folder="Engajamento",
     nodes=[
         _node(
             "hub",
             "send_message",
             {
-                "blocks": [{"type": "text", "text": "Hi {{first_name}}! Here are the things people ask most."}],
+                "blocks": [{"type": "text", "text": "Oi, {{first_name}}! Veja as dúvidas mais frequentes."}],
                 "quick_replies": [
-                    {"id": "pricing", "label": "What does it cost?"},
-                    {"id": "shipping", "label": "Shipping"},
-                    {"id": "returns", "label": "Returns"},
-                    {"id": "human", "label": "Something else"},
+                    {"id": "pricing", "label": "Qual é o preço?"},
+                    {"id": "shipping", "label": "Frete"},
+                    {"id": "returns", "label": "Devoluções"},
+                    {"id": "human", "label": "Outra dúvida"},
                 ],
             },
             x=0,
@@ -973,8 +991,11 @@ _FAQ_HUB = TemplateSource(
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Plans start at $19 a month, and the annual one saves two months."},
-                    _card("Pricing", "Every plan side by side.", "Compare plans", "https://example.com/pricing"),
+                    {
+                        "type": "text",
+                        "text": "Os planos começam em US$ 19 por mês, e o anual custa o equivalente a dez mensalidades.",
+                    },
+                    _card("Preços", "Compare as opções.", "Comparar planos", "https://example.com/pricing"),
                 ]
             },
             x=300,
@@ -982,25 +1003,21 @@ _FAQ_HUB = TemplateSource(
         _node(
             "shipping",
             "send_message",
-            _text("Orders leave within two working days, and you get a tracking link the moment they do."),
+            _text("Enviamos os pedidos em até dois dias úteis. Você recebe o link de rastreamento após o envio."),
             x=300,
         ),
         _node(
             "returns",
             "send_message",
-            _text("Thirty days, no questions. Message here and I will send a returns label."),
+            _text("Você tem 30 dias para devolver. Fale por aqui para receber a etiqueta de devolução."),
             x=300,
         ),
         _node("human", "action", {"actions": [{"verb": "open_conversation"}]}, x=300),
-        _node("handoff", "send_message", _text("Passing this to a person now. You will hear back shortly."), x=600),
+        _node("handoff", "send_message", _text("Uma pessoa da equipe vai atender você em breve."), x=600),
         _note(
             "one_trigger",
-            "One trigger, one hub, four answers. A trigger cannot pick which node a flow starts at, so "
-            "'one keyword per question' would mean one flow per question. The hub is the shape that works.\n\n"
-            "Matching is literal: exact, contains, or whole-word. There is no fuzzy or semantic matching, so "
-            "add the spellings people actually type rather than hoping for the best.\n\n"
-            "Four quick replies because four fit on a phone. Instagram allows thirteen; nobody reads "
-            "thirteen.\n\n" + _REPLACE,
+            "Configure as palavras-chave que o público realmente usa e adapte as quatro respostas rápidas às dúvidas mais comuns.\n\n"
+            + _REPLACE,
             900,
         ),
     ],
@@ -1011,21 +1028,21 @@ _FAQ_HUB = TemplateSource(
         _edge("hub", "qr:human", "human"),
         _edge("human", "default", "handoff"),
     ],
-    triggers=[_keyword("FAQ", "HELP", "QUESTION", "SUPPORT")],
+    triggers=[_keyword("DÚVIDA", "AJUDA", "FAQ", "HELP", "QUESTION", "SUPPORT")],
 )
 
 
 _QUALIFY_QUIZ = TemplateSource(
     filename="instagram-keyword-qualify-quiz.json",
-    name="Qualify with a quiz",
-    folder="Engage",
+    name="Qualificação com questionário",
+    folder="Engajamento",
     nodes=[
         _node(
             "intro",
             "send_message",
             {
-                "blocks": [{"type": "text", "text": "Two questions and I will point you at the right thing."}],
-                "quick_replies": [{"id": "start", "label": "Go on then"}],
+                "blocks": [{"type": "text", "text": "Responda a duas perguntas para receber uma indicação."}],
+                "quick_replies": [{"id": "start", "label": "Começar"}],
             },
             x=0,
         ),
@@ -1033,25 +1050,25 @@ _QUALIFY_QUIZ = TemplateSource(
             "stage",
             "send_message",
             {
-                "blocks": [{"type": "text", "text": "Where are you right now?"}],
+                "blocks": [{"type": "text", "text": "Em que fase você está?"}],
                 "quick_replies": [
-                    {"id": "starting", "label": "Just starting"},
-                    {"id": "growing", "label": "Growing"},
-                    {"id": "established", "label": "Established"},
+                    {"id": "starting", "label": "Começando"},
+                    {"id": "growing", "label": "Crescendo"},
+                    {"id": "established", "label": "Consolidado"},
                 ],
             },
             x=300,
         ),
-        _node("tag_starting", "action", {"actions": [{"verb": "add_tag", "tag": "Quiz: starting out"}]}, x=600),
-        _node("tag_growing", "action", {"actions": [{"verb": "add_tag", "tag": "Quiz: growing"}]}, x=600),
-        _node("tag_established", "action", {"actions": [{"verb": "add_tag", "tag": "Quiz: established"}]}, x=600),
+        _node("tag_starting", "action", {"actions": [{"verb": "add_tag", "tag": "Quiz: começando"}]}, x=600),
+        _node("tag_growing", "action", {"actions": [{"verb": "add_tag", "tag": "Quiz: crescendo"}]}, x=600),
+        _node("tag_established", "action", {"actions": [{"verb": "add_tag", "tag": "Quiz: consolidado"}]}, x=600),
         _node(
             "offer_starting",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Start here. It is the shortest path to a first result."},
-                    _card("The starter", "Built for day one.", "Take a look", "https://example.com/starter"),
+                    {"type": "text", "text": "Comece por aqui para alcançar os primeiros resultados."},
+                    _card("Plano inicial", "Para quem está começando.", "Ver detalhes", "https://example.com/starter"),
                 ]
             },
             x=900,
@@ -1061,8 +1078,10 @@ _QUALIFY_QUIZ = TemplateSource(
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "You are past the basics. This is the one that scales with you."},
-                    _card("The growth plan", "For when it is working.", "Take a look", "https://example.com/growth"),
+                    {"type": "text", "text": "Você já passou do básico. Esta opção acompanha seu crescimento."},
+                    _card(
+                        "Plano de crescimento", "Para a próxima etapa.", "Ver detalhes", "https://example.com/growth"
+                    ),
                 ]
             },
             x=900,
@@ -1072,8 +1091,8 @@ _QUALIFY_QUIZ = TemplateSource(
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "At your size this is usually a conversation rather than a page."},
-                    _card("Talk to us", "Tell us what you need.", "Book a call", "https://example.com/call"),
+                    {"type": "text", "text": "Nesta fase, vale conversar diretamente com a equipe."},
+                    _card("Fale com a equipe", "Conte o que precisa.", "Agendar conversa", "https://example.com/call"),
                 ]
             },
             x=900,
@@ -1082,10 +1101,10 @@ _QUALIFY_QUIZ = TemplateSource(
             "ask_email",
             "data_collection",
             {
-                "question": "Want the full breakdown by email? Drop your address and I will send it.",
+                "question": "Quer receber os detalhes por e-mail? Informe seu endereço.",
                 "reply_type": "email",
                 "target": {"type": "system_field", "key": "email"},
-                "retry": {"max": 2, "invalid_text": "That does not look like an email address. Try once more?"},
+                "retry": {"max": 2, "invalid_text": "Esse e-mail parece inválido. Pode tentar novamente?"},
                 "timeout": {"enabled": True, "delay": 6, "unit": "hours"},
             },
             x=1200,
@@ -1096,15 +1115,12 @@ _QUALIFY_QUIZ = TemplateSource(
             {"match": "all", "rules": [{"source": "system_field", "key": "email", "op": "has_value"}]},
             x=1500,
         ),
-        _node("thanks", "send_message", _text("On its way. Thanks for playing along."), x=1800),
-        _node("no_email", "send_message", _text("No bother. Everything above still stands."), x=1800),
+        _node("thanks", "send_message", _text("Pronto! Obrigada por responder."), x=1800),
+        _node("no_email", "send_message", _text("Tudo bem! As opções continuam disponíveis."), x=1800),
         _note(
             "tags_are_the_point",
-            "The three tags are what this is for. Afterwards you can broadcast to one group without "
-            "touching the other two, which is the whole reason to ask.\n\n"
-            "The condition reads a contact field, not a tag. Contact-field rules cost nothing at import "
-            "time, while a tag rule has to be matched or created first. Either works; this one is the "
-            "cheaper default.\n\n" + _REPLACE,
+            "As etiquetas segmentam os contatos por fase. A condição final verifica se o e-mail foi informado.\n\n"
+            + _REPLACE,
             2100,
         ),
     ],
@@ -1124,7 +1140,7 @@ _QUALIFY_QUIZ = TemplateSource(
         _edge("has_email", "cond:true", "thanks"),
         _edge("has_email", "cond:false", "no_email"),
     ],
-    triggers=[_keyword("QUIZ", "HELPME")],
+    triggers=[_keyword("QUIZ", "AJUDA", "HELPME")],
 )
 
 
@@ -1134,17 +1150,17 @@ _QUALIFY_QUIZ = TemplateSource(
 
 _COLLAB_REQUESTS = TemplateSource(
     filename="instagram-story-collab-requests.json",
-    name="Sort collab requests from Stories",
-    folder="Grow",
+    name="Pedidos de parceria pelos Stories",
+    folder="Crescimento",
     nodes=[
         _node(
             "intro",
             "send_message",
             {
-                "blocks": [{"type": "text", "text": "Thanks for replying! Quick one so I send this the right way."}],
+                "blocks": [{"type": "text", "text": "Obrigada por responder! Escolha uma opção para continuar."}],
                 "quick_replies": [
-                    {"id": "brand", "label": "I am a brand"},
-                    {"id": "creator", "label": "I am a creator"},
+                    {"id": "brand", "label": "Sou uma marca"},
+                    {"id": "creator", "label": "Sou criador(a)"},
                 ],
             },
             x=0,
@@ -1153,25 +1169,25 @@ _COLLAB_REQUESTS = TemplateSource(
             "ask_details",
             "data_collection",
             {
-                "question": "Tell me the brand and roughly what you have in mind. A sentence is plenty.",
+                "question": "Conte o nome da marca e o que tem em mente. Uma frase basta.",
                 "reply_type": "text",
-                "target": {"type": "custom_field", "key": "Collab brief"},
-                "retry": {"max": 1, "invalid_text": "Did not catch that. One more go?"},
+                "target": {"type": "custom_field", "key": "Resumo da parceria"},
+                "retry": {"max": 1, "invalid_text": "Não consegui entender. Pode tentar novamente?"},
                 "timeout": {"enabled": True, "delay": 12, "unit": "hours"},
             },
             x=300,
         ),
-        _node("tag_collab", "action", {"actions": [{"verb": "add_tag", "tag": "Collab request"}]}, x=600),
+        _node("tag_collab", "action", {"actions": [{"verb": "add_tag", "tag": "Pedido de parceria"}]}, x=600),
         _node(
             "wrap",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Got it. I go through these on Fridays and will come back to you."},
+                    {"type": "text", "text": "Recebi! Analiso as propostas às sextas-feiras e retorno por aqui."},
                     _card(
-                        "Rates and audience",
-                        "Everything in one place.",
-                        "See the media kit",
+                        "Valores e público",
+                        "Confira todos os detalhes.",
+                        "Ver mídia kit",
                         "https://example.com/media-kit",
                     ),
                 ]
@@ -1181,15 +1197,13 @@ _COLLAB_REQUESTS = TemplateSource(
         _node(
             "creator_reply",
             "send_message",
-            _text("Always up for a creator collab. Tell me what you are thinking and I will reply here."),
+            _text("Adoro parcerias com criadores. Conte sua ideia e respondo por aqui."),
             x=300,
         ),
         _note(
             "one_field",
-            "The brief lands in a contact field, so it is on the contact record when you open the "
-            "conversation rather than buried in the thread.\n\n"
-            "Story replies only count while the Story is live. Once it expires the trigger has nothing to "
-            "fire on, so post the prompt on a schedule you can keep.\n\n" + _REPLACE,
+            "O pedido fica salvo no campo do contato. Mantenha o Story ativo para que as respostas possam acionar o fluxo.\n\n"
+            + _REPLACE,
             1200,
         ),
     ],
@@ -1205,6 +1219,7 @@ _COLLAB_REQUESTS = TemplateSource(
             platform="instagram",
             config={
                 "keywords": [
+                    {"text": "parceria", "mode": "any_word"},
                     {"text": "collab", "mode": "any_word"},
                     {"text": "partner", "mode": "any_word"},
                     {"text": "work together", "mode": "contains"},
@@ -1217,40 +1232,37 @@ _COLLAB_REQUESTS = TemplateSource(
 
 _LIMITED_TIME_OFFER = TemplateSource(
     filename="instagram-story-limited-time-offer.json",
-    name="Limited-time offer from Stories",
-    folder="Convert",
+    name="Oferta por tempo limitado nos Stories",
+    folder="Conversão",
     nodes=[
         _node(
             "offer",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Here is the code from the Story. It is good for today only."},
-                    _card("Your code", "Applies at checkout.", "Use it now", "https://example.com/offer"),
+                    {"type": "text", "text": "Aqui está o código do Story. Válido somente hoje."},
+                    _card("Seu código", "Use na finalização da compra.", "Usar agora", "https://example.com/offer"),
                 ]
             },
             x=0,
         ),
-        _node("tag_offer", "action", {"actions": [{"verb": "add_tag", "tag": "Story offer"}]}, x=300),
+        _node("tag_offer", "action", {"actions": [{"verb": "add_tag", "tag": "Oferta do Story"}]}, x=300),
         _node("wait", "smart_delay", {"mode": "duration", "duration": {"value": 20, "unit": "hours"}}, x=600),
         _node(
             "nudge",
             "send_message",
             {
                 "blocks": [
-                    {"type": "text", "text": "Last call on that code, {{first_name}}. It stops working tonight."},
-                    _card("Still yours", "Until midnight.", "Use it now", "https://example.com/offer"),
+                    {"type": "text", "text": "Última chance, {{first_name}}! O código vence hoje à noite."},
+                    _card("Seu código ainda vale", "Até meia-noite.", "Usar agora", "https://example.com/offer"),
                 ]
             },
             x=900,
         ),
         _note(
             "twenty_hours",
-            "Twenty hours, not twenty-four. Instagram closes the messaging window 24 hours after the "
-            "contact's last message, and a reminder scheduled at the edge of it arrives to a closed door.\n\n"
-            "The deadline lives in the copy rather than in the delay. A fixed date baked into a template is "
-            "already in the past by the time somebody downloads it, so the flow counts hours from the reply "
-            "instead.\n\n" + _REPLACE,
+            "O lembrete após 20 horas respeita a janela de 24 horas do Instagram. Ajuste a validade da oferta antes de publicar.\n\n"
+            + _REPLACE,
             1200,
         ),
     ],
@@ -1265,6 +1277,8 @@ _LIMITED_TIME_OFFER = TemplateSource(
             platform="instagram",
             config={
                 "keywords": [
+                    {"text": "oferta", "mode": "any_word"},
+                    {"text": "cupom", "mode": "any_word"},
                     {"text": "offer", "mode": "any_word"},
                     {"text": "code", "mode": "any_word"},
                     {"text": "deal", "mode": "any_word"},

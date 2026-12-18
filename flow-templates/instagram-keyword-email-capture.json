@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Grow",
+      "folder": "Crescimento",
       "graph": {
         "edges": [
           {
@@ -36,22 +36,22 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Happy to send it. Where should it go?",
+                  "text": "Posso enviar por e-mail. Para qual endereço?",
                   "type": "text"
                 },
                 {
-                  "text": "One email a week, unsubscribe whenever. Nothing else.",
+                  "text": "Um e-mail por semana. Você pode cancelar quando quiser.",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "yes",
-                  "label": "Send it over"
+                  "label": "Pode enviar"
                 },
                 {
                   "id": "no",
-                  "label": "Not right now"
+                  "label": "Agora não"
                 }
               ]
             },
@@ -64,10 +64,10 @@
           },
           {
             "config": {
-              "question": "Perfect. What is your email address?",
+              "question": "Perfeito! Qual é o seu e-mail?",
               "reply_type": "email",
               "retry": {
-                "invalid_text": "That does not look like an email address. Try once more?",
+                "invalid_text": "Esse e-mail parece inválido. Pode tentar novamente?",
                 "max": 2
               },
               "target": {
@@ -91,7 +91,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Email list",
+                  "tag": "Lista de e-mails",
                   "verb": "add_tag"
                 }
               ]
@@ -107,15 +107,15 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Sent. It should land in a minute.",
+                  "text": "Pronto! Seu material está aqui.",
                   "type": "text"
                 },
                 {
-                  "subtitle": "Grab it here too.",
-                  "title": "Your download",
+                  "subtitle": "Acesse também por aqui.",
+                  "title": "Seu material",
                   "type": "card",
                   "url_button": {
-                    "label": "Open it",
+                    "label": "Abrir",
                     "url": "https://example.com/download"
                   }
                 }
@@ -132,7 +132,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "All good. The offer stands whenever you want it.",
+                  "text": "Tudo bem! O material fica disponível quando quiser.",
                   "type": "text"
                 }
               ]
@@ -146,7 +146,7 @@
           },
           {
             "config": {
-              "text": "The email answer records consent along with the address, which is the record you want if anybody ever asks how a contact joined the list. Keep the sentence about what you send and how to leave: that is the part the consent record refers to.\n\nThis captures the address; it does not send email. Push the list to your email tool and send from there.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "Mantenha a informação sobre frequência e cancelamento. A etapa registra o e-mail e o consentimento; o envio é configurado na sua ferramenta de e-mail.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "consent",
             "position": {
@@ -159,11 +159,19 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Grow the email list",
+      "name": "Captação de e-mails",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "exact",
+                "text": "GUIA"
+              },
+              {
+                "mode": "exact",
+                "text": "MATERIAL"
+              },
               {
                 "mode": "exact",
                 "text": "GUIDE"
@@ -207,8 +215,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "email list",
-        "name": "Email list",
+        "key": "lista de e-mails",
+        "name": "Lista de e-mails",
         "used_by": [
           "flow-1:tag_subscriber"
         ]

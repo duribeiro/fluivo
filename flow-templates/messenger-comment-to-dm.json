@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -18,7 +18,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Hi! You asked on the post, so here are the details.\nAnything else, just reply here.",
+                  "text": "Oi! Aqui estão os detalhes que você pediu no comentário.\nSe precisar de algo mais, responda por aqui.",
                   "type": "text"
                 }
               ]
@@ -34,7 +34,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Came from a comment",
+                  "tag": "Veio de um comentário",
                   "verb": "add_tag"
                 }
               ]
@@ -50,13 +50,15 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Reply to a Facebook comment privately",
+      "name": "Responder comentário do Facebook em particular",
       "triggers": [
         {
           "config": {
             "exclude_keywords": [],
             "include_keywords": [
               "info",
+              "detalhes",
+              "manda",
               "details",
               "send"
             ],
@@ -106,8 +108,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "came from a comment",
-        "name": "Came from a comment",
+        "key": "veio de um comentário",
+        "name": "Veio de um comentário",
         "used_by": [
           "flow-1:flag"
         ]

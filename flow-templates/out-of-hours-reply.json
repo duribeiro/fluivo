@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -42,7 +42,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Thanks for your message. We are away until 9am, and you are first in the queue in the morning.",
+                  "text": "Obrigada pela mensagem! Retornaremos a partir das 9h.",
                   "type": "text"
                 }
               ]
@@ -58,7 +58,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Arrived out of hours",
+                  "tag": "Fora do horário de atendimento",
                   "verb": "add_tag"
                 }
               ]
@@ -74,7 +74,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Reply outside opening hours",
+      "name": "Responder fora do horário de atendimento",
       "triggers": [
         {
           "config": {},
@@ -99,8 +99,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "arrived out of hours",
-        "name": "Arrived out of hours",
+        "key": "fora do horário de atendimento",
+        "name": "Fora do horário de atendimento",
         "used_by": [
           "flow-1:flag"
         ]

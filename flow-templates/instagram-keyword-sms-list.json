@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Grow",
+      "folder": "Crescimento",
       "graph": {
         "edges": [
           {
@@ -36,22 +36,22 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Drops go out by text first. Want in?",
+                  "text": "As novidades chegam primeiro por SMS. Quer receber?",
                   "type": "text"
                 },
                 {
-                  "text": "A couple of texts a month. Reply STOP any time and they end.",
+                  "text": "Algumas mensagens por mês. Responda STOP para cancelar.",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "join",
-                  "label": "Text me the drops"
+                  "label": "Quero receber SMS"
                 },
                 {
                   "id": "skip",
-                  "label": "No thanks"
+                  "label": "Não, obrigada"
                 }
               ]
             },
@@ -64,10 +64,10 @@
           },
           {
             "config": {
-              "question": "What is the best number for you? Include the country code.",
+              "question": "Qual é seu telefone, com o código do país?",
               "reply_type": "phone",
               "retry": {
-                "invalid_text": "That number did not parse. Try it with the country code?",
+                "invalid_text": "Telefone inválido. Informe também o código do país.",
                 "max": 2
               },
               "target": {
@@ -91,7 +91,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "SMS subscriber",
+                  "tag": "Inscrito por SMS",
                   "verb": "add_tag"
                 }
               ]
@@ -107,7 +107,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "You are on the list. First text comes with the next drop.",
+                  "text": "Você está na lista! O primeiro SMS chega na próxima novidade.",
                   "type": "text"
                 }
               ]
@@ -123,7 +123,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "No problem. Everything still goes out here too.",
+                  "text": "Tudo bem! As novidades também saem por aqui.",
                   "type": "text"
                 }
               ]
@@ -137,7 +137,7 @@
           },
           {
             "config": {
-              "text": "The phone answer records consent with the number, and the SMS channel answers STOP and HELP on its own. Keep the sentence saying how often you text and how to stop: in most countries that sentence is the legal part, not a nicety.\n\nThis collects numbers. It does not text anybody. Sending is a broadcast to the tag, or the 'Move the conversation to SMS' template.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "Mantenha a frequência e a instrução STOP. O número e o consentimento são registrados; configure os envios por SMS para a etiqueta.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "consent_and_stop",
             "position": {
@@ -150,11 +150,19 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Grow the SMS list",
+      "name": "Captação de contatos por SMS",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "exact",
+                "text": "NOVIDADES"
+              },
+              {
+                "mode": "exact",
+                "text": "SMS"
+              },
               {
                 "mode": "exact",
                 "text": "TEXTME"
@@ -162,10 +170,6 @@
               {
                 "mode": "exact",
                 "text": "DROPS"
-              },
-              {
-                "mode": "exact",
-                "text": "SMS"
               }
             ]
           },
@@ -198,8 +202,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "sms subscriber",
-        "name": "SMS subscriber",
+        "key": "inscrito por sms",
+        "name": "Inscrito por SMS",
         "used_by": [
           "flow-1:tag_sms"
         ]

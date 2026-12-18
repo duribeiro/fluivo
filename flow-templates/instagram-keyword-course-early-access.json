@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Convert",
+      "folder": "Conversão",
       "graph": {
         "edges": [
           {
@@ -24,15 +24,15 @@
             "config": {
               "blocks": [
                 {
-                  "text": "It opens Thursday, and this list gets in first.",
+                  "text": "Abre na quinta-feira, e quem está nesta lista entra primeiro.",
                   "type": "text"
                 },
                 {
-                  "subtitle": "Before anyone else.",
-                  "title": "Early access",
+                  "subtitle": "Entre antes de todos.",
+                  "title": "Acesso antecipado",
                   "type": "card",
                   "url_button": {
-                    "label": "See what is inside",
+                    "label": "Ver detalhes",
                     "url": "https://example.com/early-access"
                   }
                 }
@@ -40,7 +40,7 @@
               "quick_replies": [
                 {
                   "id": "notify",
-                  "label": "Put me on the list"
+                  "label": "Entrar na lista"
                 }
               ]
             },
@@ -55,7 +55,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Waitlist",
+                  "tag": "Lista de espera",
                   "verb": "add_tag"
                 }
               ]
@@ -71,7 +71,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "You are on it. I will message you the moment doors open.",
+                  "text": "Você está na lista! Aviso quando as inscrições abrirem.",
                   "type": "text"
                 }
               ]
@@ -85,7 +85,7 @@
           },
           {
             "config": {
-              "text": "On launch day, broadcast to everyone carrying 'Waitlist'. This flow cannot message them later by itself: Instagram closes the 24-hour window after their last message, so the promise is kept by the broadcast, not by this graph.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "A etiqueta identifica a lista de espera. No lançamento, envie avisos apenas aos contatos elegíveis dentro da janela de mensagens.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "launch_day",
             "position": {
@@ -98,11 +98,19 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Early access to the launch",
+      "name": "Acesso antecipado ao lançamento",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "exact",
+                "text": "ACESSO"
+              },
+              {
+                "mode": "exact",
+                "text": "CURSO"
+              },
               {
                 "mode": "exact",
                 "text": "EARLY"
@@ -146,8 +154,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "waitlist",
-        "name": "Waitlist",
+        "key": "lista de espera",
+        "name": "Lista de espera",
         "used_by": [
           "flow-1:tag_waitlist"
         ]

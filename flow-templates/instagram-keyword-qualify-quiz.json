@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Engage",
+      "folder": "Engajamento",
       "graph": {
         "edges": [
           {
@@ -96,14 +96,14 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Two questions and I will point you at the right thing.",
+                  "text": "Responda a duas perguntas para receber uma indicação.",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "start",
-                  "label": "Go on then"
+                  "label": "Começar"
                 }
               ]
             },
@@ -118,22 +118,22 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Where are you right now?",
+                  "text": "Em que fase você está?",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "starting",
-                  "label": "Just starting"
+                  "label": "Começando"
                 },
                 {
                   "id": "growing",
-                  "label": "Growing"
+                  "label": "Crescendo"
                 },
                 {
                   "id": "established",
-                  "label": "Established"
+                  "label": "Consolidado"
                 }
               ]
             },
@@ -148,7 +148,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Quiz: starting out",
+                  "tag": "Quiz: começando",
                   "verb": "add_tag"
                 }
               ]
@@ -164,7 +164,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Quiz: growing",
+                  "tag": "Quiz: crescendo",
                   "verb": "add_tag"
                 }
               ]
@@ -180,7 +180,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Quiz: established",
+                  "tag": "Quiz: consolidado",
                   "verb": "add_tag"
                 }
               ]
@@ -196,15 +196,15 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Start here. It is the shortest path to a first result.",
+                  "text": "Comece por aqui para alcançar os primeiros resultados.",
                   "type": "text"
                 },
                 {
-                  "subtitle": "Built for day one.",
-                  "title": "The starter",
+                  "subtitle": "Para quem está começando.",
+                  "title": "Plano inicial",
                   "type": "card",
                   "url_button": {
-                    "label": "Take a look",
+                    "label": "Ver detalhes",
                     "url": "https://example.com/starter"
                   }
                 }
@@ -221,15 +221,15 @@
             "config": {
               "blocks": [
                 {
-                  "text": "You are past the basics. This is the one that scales with you.",
+                  "text": "Você já passou do básico. Esta opção acompanha seu crescimento.",
                   "type": "text"
                 },
                 {
-                  "subtitle": "For when it is working.",
-                  "title": "The growth plan",
+                  "subtitle": "Para a próxima etapa.",
+                  "title": "Plano de crescimento",
                   "type": "card",
                   "url_button": {
-                    "label": "Take a look",
+                    "label": "Ver detalhes",
                     "url": "https://example.com/growth"
                   }
                 }
@@ -246,15 +246,15 @@
             "config": {
               "blocks": [
                 {
-                  "text": "At your size this is usually a conversation rather than a page.",
+                  "text": "Nesta fase, vale conversar diretamente com a equipe.",
                   "type": "text"
                 },
                 {
-                  "subtitle": "Tell us what you need.",
-                  "title": "Talk to us",
+                  "subtitle": "Conte o que precisa.",
+                  "title": "Fale com a equipe",
                   "type": "card",
                   "url_button": {
-                    "label": "Book a call",
+                    "label": "Agendar conversa",
                     "url": "https://example.com/call"
                   }
                 }
@@ -269,10 +269,10 @@
           },
           {
             "config": {
-              "question": "Want the full breakdown by email? Drop your address and I will send it.",
+              "question": "Quer receber os detalhes por e-mail? Informe seu endereço.",
               "reply_type": "email",
               "retry": {
-                "invalid_text": "That does not look like an email address. Try once more?",
+                "invalid_text": "Esse e-mail parece inválido. Pode tentar novamente?",
                 "max": 2
               },
               "target": {
@@ -314,7 +314,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "On its way. Thanks for playing along.",
+                  "text": "Pronto! Obrigada por responder.",
                   "type": "text"
                 }
               ]
@@ -330,7 +330,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "No bother. Everything above still stands.",
+                  "text": "Tudo bem! As opções continuam disponíveis.",
                   "type": "text"
                 }
               ]
@@ -344,7 +344,7 @@
           },
           {
             "config": {
-              "text": "The three tags are what this is for. Afterwards you can broadcast to one group without touching the other two, which is the whole reason to ask.\n\nThe condition reads a contact field, not a tag. Contact-field rules cost nothing at import time, while a tag rule has to be matched or created first. Either works; this one is the cheaper default.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "As etiquetas segmentam os contatos por fase. A condição final verifica se o e-mail foi informado.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "tags_are_the_point",
             "position": {
@@ -357,7 +357,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Qualify with a quiz",
+      "name": "Qualificação com questionário",
       "triggers": [
         {
           "config": {
@@ -365,6 +365,10 @@
               {
                 "mode": "exact",
                 "text": "QUIZ"
+              },
+              {
+                "mode": "exact",
+                "text": "AJUDA"
               },
               {
                 "mode": "exact",
@@ -401,22 +405,22 @@
     "sequence": [],
     "tag": [
       {
-        "key": "quiz: starting out",
-        "name": "Quiz: starting out",
+        "key": "quiz: começando",
+        "name": "Quiz: começando",
         "used_by": [
           "flow-1:tag_starting"
         ]
       },
       {
-        "key": "quiz: growing",
-        "name": "Quiz: growing",
+        "key": "quiz: crescendo",
+        "name": "Quiz: crescendo",
         "used_by": [
           "flow-1:tag_growing"
         ]
       },
       {
-        "key": "quiz: established",
-        "name": "Quiz: established",
+        "key": "quiz: consolidado",
+        "name": "Quiz: consolidado",
         "used_by": [
           "flow-1:tag_established"
         ]

@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -36,28 +36,28 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Hi {{first_name}}! Thanks for starting a chat. What can I help with?",
+                  "text": "Oi, {{first_name}}! Obrigada pela mensagem. Como posso ajudar?",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "pricing",
-                  "label": "Pricing"
+                  "label": "Preços"
                 },
                 {
                   "id": "hours",
-                  "label": "Opening hours"
+                  "label": "Horário de atendimento"
                 },
                 {
                   "id": "human",
-                  "label": "Talk to a person"
+                  "label": "Falar com alguém"
                 }
               ],
               "retry_unmatched": {
                 "enabled": true,
                 "max": 2,
-                "text": "Sorry, I did not catch that. Pick one of the options above."
+                "text": "Não consegui entender. Escolha uma das opções acima."
               }
             },
             "id": "menu",
@@ -71,7 +71,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Our plans start at $19/month and every plan includes a 14-day trial.",
+                  "text": "Os planos começam em US$ 19 por mês e incluem um teste de 14 dias.",
                   "type": "text"
                 }
               ],
@@ -79,7 +79,7 @@
                 {
                   "action": "url",
                   "id": "plans",
-                  "label": "See all plans",
+                  "label": "Ver planos",
                   "url": "https://example.com/pricing"
                 }
               ]
@@ -95,7 +95,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "We answer messages Monday to Friday, 9am-6pm.",
+                  "text": "Atendemos de segunda a sexta, das 9h às 18h.",
                   "type": "text"
                 }
               ]
@@ -111,7 +111,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Needs a person",
+                  "tag": "Precisa de atendimento",
                   "verb": "add_tag"
                 }
               ]
@@ -127,7 +127,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Someone from the team will reply here shortly.",
+                  "text": "Alguém da equipe vai responder em breve.",
                   "type": "text"
                 }
               ]
@@ -141,7 +141,7 @@
           },
           {
             "config": {
-              "text": "Edit the three answers to match your business, then set it live."
+              "text": "Adapte as três respostas ao seu negócio antes de publicar."
             },
             "id": "advice",
             "position": {
@@ -154,7 +154,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Telegram welcome and FAQ",
+      "name": "Boas-vindas e perguntas frequentes no Telegram",
       "triggers": [
         {
           "config": {},
@@ -164,6 +164,14 @@
         {
           "config": {
             "keywords": [
+              {
+                "mode": "any_word",
+                "text": "ajuda"
+              },
+              {
+                "mode": "any_word",
+                "text": "dúvida"
+              },
               {
                 "mode": "any_word",
                 "text": "help"
@@ -208,8 +216,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "needs a person",
-        "name": "Needs a person",
+        "key": "precisa de atendimento",
+        "name": "Precisa de atendimento",
         "used_by": [
           "flow-1:flag"
         ]

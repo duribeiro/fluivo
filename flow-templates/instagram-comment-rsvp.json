@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Convert",
+      "folder": "Conversão",
       "graph": {
         "edges": [
           {
@@ -18,15 +18,15 @@
             "config": {
               "blocks": [
                 {
-                  "text": "You are in, {{first_name}}. Here are the details.",
+                  "text": "Presença confirmada, {{first_name}}! Confira os detalhes.",
                   "type": "text"
                 },
                 {
-                  "subtitle": "Add it to your calendar.",
-                  "title": "Save your spot",
+                  "subtitle": "Adicione ao seu calendário.",
+                  "title": "Reserve seu lugar",
                   "type": "card",
                   "url_button": {
-                    "label": "Add to calendar",
+                    "label": "Adicionar à agenda",
                     "url": "https://example.com/rsvp"
                   }
                 }
@@ -43,7 +43,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "RSVP yes",
+                  "tag": "Presença confirmada",
                   "verb": "add_tag"
                 }
               ]
@@ -57,7 +57,7 @@
           },
           {
             "config": {
-              "text": "The tag is the point: broadcast the reminder to everyone carrying 'RSVP yes' the day before. A per-person reminder cannot live in this flow because Instagram closes the messaging window 24 hours after their last message.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "A etiqueta identifica quem confirmou presença. O lembrete precisa respeitar a janela de 24 horas desde a última mensagem do contato.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "reminders",
             "position": {
@@ -70,12 +70,14 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Comments into RSVPs",
+      "name": "Confirmação de presença por comentário",
       "triggers": [
         {
           "config": {
             "include_keywords": [
-              "in",
+              "vou",
+              "participar",
+              "presença",
               "join",
               "rsvp"
             ],
@@ -85,8 +87,8 @@
             "public_reply": {
               "mode": "random",
               "texts": [
-                "You are in!",
-                "Saved you a spot. Check your DMs."
+                "Presença confirmada!",
+                "Confira seu Direct."
               ]
             },
             "top_level_only": true
@@ -120,8 +122,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "rsvp yes",
-        "name": "RSVP yes",
+        "key": "presença confirmada",
+        "name": "Presença confirmada",
         "used_by": [
           "flow-1:tag_rsvp"
         ]

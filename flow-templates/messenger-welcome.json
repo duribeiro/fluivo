@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -30,22 +30,22 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Hi {{first_name}}! Thanks for messaging.\nWhat brings you here?",
+                  "text": "Oi, {{first_name}}! Obrigada pela mensagem.\nComo posso ajudar?",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "buy",
-                  "label": "I want to order"
+                  "label": "Quero fazer um pedido"
                 },
                 {
                   "id": "ask",
-                  "label": "I have a question"
+                  "label": "Tenho uma dúvida"
                 },
                 {
                   "id": "hours",
-                  "label": "Are you open?"
+                  "label": "Estão abertos?"
                 }
               ]
             },
@@ -60,7 +60,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Great. Tell me what you are after and I will check stock.",
+                  "text": "Ótimo! Conte o que procura para eu conferir o estoque.",
                   "type": "text"
                 }
               ]
@@ -76,7 +76,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Go ahead - what would you like to know?",
+                  "text": "Pode perguntar. O que deseja saber?",
                   "type": "text"
                 }
               ]
@@ -92,7 +92,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "We are open Monday to Saturday, 9am to 6pm.",
+                  "text": "Abrimos de segunda a sábado, das 9h às 18h.",
                   "type": "text"
                 }
               ]
@@ -108,7 +108,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Messenger welcome",
+      "name": "Boas-vindas no Messenger",
       "triggers": [
         {
           "config": {},

@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Grow",
+      "folder": "Crescimento",
       "graph": {
         "edges": [
           {
@@ -18,15 +18,15 @@
             "config": {
               "blocks": [
                 {
-                  "text": "The full version is on YouTube. Here you go.",
+                  "text": "A versão completa está no YouTube. Confira!",
                   "type": "text"
                 },
                 {
-                  "subtitle": "New one every week.",
-                  "title": "Watch the long version",
+                  "subtitle": "Vídeo novo toda semana.",
+                  "title": "Assista à versão completa",
                   "type": "card",
                   "url_button": {
-                    "label": "Watch now",
+                    "label": "Assistir",
                     "url": "https://example.com/youtube"
                   }
                 }
@@ -43,7 +43,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "YouTube viewer",
+                  "tag": "Público do YouTube",
                   "verb": "add_tag"
                 }
               ]
@@ -57,7 +57,7 @@
           },
           {
             "config": {
-              "text": "Replace the placeholder with your own channel URL. A template cannot ship a real link to somebody else's channel.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "Use a URL do seu próprio canal.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "own_url",
             "position": {
@@ -70,14 +70,22 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Send people to YouTube",
+      "name": "Encaminhar para o YouTube",
       "triggers": [
         {
           "config": {
             "keywords": [
               {
                 "mode": "exact",
+                "text": "VÍDEO"
+              },
+              {
+                "mode": "exact",
                 "text": "VIDEO"
+              },
+              {
+                "mode": "exact",
+                "text": "ASSISTIR"
               },
               {
                 "mode": "exact",
@@ -118,8 +126,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "youtube viewer",
-        "name": "YouTube viewer",
+        "key": "público do youtube",
+        "name": "Público do YouTube",
         "used_by": [
           "flow-1:tag_viewer"
         ]

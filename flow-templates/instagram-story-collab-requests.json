@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Grow",
+      "folder": "Crescimento",
       "graph": {
         "edges": [
           {
@@ -36,18 +36,18 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Thanks for replying! Quick one so I send this the right way.",
+                  "text": "Obrigada por responder! Escolha uma opção para continuar.",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "brand",
-                  "label": "I am a brand"
+                  "label": "Sou uma marca"
                 },
                 {
                   "id": "creator",
-                  "label": "I am a creator"
+                  "label": "Sou criador(a)"
                 }
               ]
             },
@@ -60,14 +60,14 @@
           },
           {
             "config": {
-              "question": "Tell me the brand and roughly what you have in mind. A sentence is plenty.",
+              "question": "Conte o nome da marca e o que tem em mente. Uma frase basta.",
               "reply_type": "text",
               "retry": {
-                "invalid_text": "Did not catch that. One more go?",
+                "invalid_text": "Não consegui entender. Pode tentar novamente?",
                 "max": 1
               },
               "target": {
-                "key": "Collab brief",
+                "key": "Resumo da parceria",
                 "type": "custom_field"
               },
               "timeout": {
@@ -87,7 +87,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Collab request",
+                  "tag": "Pedido de parceria",
                   "verb": "add_tag"
                 }
               ]
@@ -103,15 +103,15 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Got it. I go through these on Fridays and will come back to you.",
+                  "text": "Recebi! Analiso as propostas às sextas-feiras e retorno por aqui.",
                   "type": "text"
                 },
                 {
-                  "subtitle": "Everything in one place.",
-                  "title": "Rates and audience",
+                  "subtitle": "Confira todos os detalhes.",
+                  "title": "Valores e público",
                   "type": "card",
                   "url_button": {
-                    "label": "See the media kit",
+                    "label": "Ver mídia kit",
                     "url": "https://example.com/media-kit"
                   }
                 }
@@ -128,7 +128,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Always up for a creator collab. Tell me what you are thinking and I will reply here.",
+                  "text": "Adoro parcerias com criadores. Conte sua ideia e respondo por aqui.",
                   "type": "text"
                 }
               ]
@@ -142,7 +142,7 @@
           },
           {
             "config": {
-              "text": "The brief lands in a contact field, so it is on the contact record when you open the conversation rather than buried in the thread.\n\nStory replies only count while the Story is live. Once it expires the trigger has nothing to fire on, so post the prompt on a schedule you can keep.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "O pedido fica salvo no campo do contato. Mantenha o Story ativo para que as respostas possam acionar o fluxo.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "one_field",
             "position": {
@@ -155,11 +155,15 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Sort collab requests from Stories",
+      "name": "Pedidos de parceria pelos Stories",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "any_word",
+                "text": "parceria"
+              },
               {
                 "mode": "any_word",
                 "text": "collab"
@@ -185,8 +189,8 @@
     "comment_posts": [],
     "custom_field": [
       {
-        "key": "collab brief",
-        "name": "Collab brief",
+        "key": "resumo da parceria",
+        "name": "Resumo da parceria",
         "used_by": [
           "flow-1:ask_details"
         ]
@@ -211,8 +215,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "collab request",
-        "name": "Collab request",
+        "key": "pedido de parceria",
+        "name": "Pedido de parceria",
         "used_by": [
           "flow-1:tag_collab"
         ]

@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Convert",
+      "folder": "Conversão",
       "graph": {
         "edges": [
           {
@@ -18,32 +18,32 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Here are the three I actually use. Swipe through.",
+                  "text": "Aqui estão três produtos que uso. Deslize para conferir.",
                   "type": "text"
                 },
                 {
                   "cards": [
                     {
-                      "subtitle": "The one I reach for daily.",
-                      "title": "First pick",
+                      "subtitle": "Uso no dia a dia.",
+                      "title": "Primeira indicação",
                       "url_button": {
-                        "label": "See it",
+                        "label": "Ver produto",
                         "url": "https://example.com/pick-one"
                       }
                     },
                     {
-                      "subtitle": "Best value of the three.",
-                      "title": "Second pick",
+                      "subtitle": "Melhor custo-benefício.",
+                      "title": "Segunda indicação",
                       "url_button": {
-                        "label": "See it",
+                        "label": "Ver produto",
                         "url": "https://example.com/pick-two"
                       }
                     },
                     {
-                      "subtitle": "Worth it if you use it often.",
-                      "title": "Third pick",
+                      "subtitle": "Vale a pena para uso frequente.",
+                      "title": "Terceira indicação",
                       "url_button": {
-                        "label": "See it",
+                        "label": "Ver produto",
                         "url": "https://example.com/pick-three"
                       }
                     }
@@ -63,7 +63,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Affiliate interest",
+                  "tag": "Interesse em afiliados",
                   "verb": "add_tag"
                 }
               ]
@@ -77,7 +77,7 @@
           },
           {
             "config": {
-              "text": "Affiliate links usually have to be disclosed. Say so in the first message. The rules differ by country and by network, and the DM is where people read it.\n\nA gallery holds up to ten cards. Add your own photos in the builder: a template cannot ship images, so every card here is text only until you pick one.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "Identifique os links de afiliados na primeira mensagem, seguindo as regras aplicáveis.\n\nAdicione suas fotos na galeria, que comporta até dez cartões.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "disclosure",
             "position": {
@@ -90,12 +90,14 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Affiliate picks from comments",
+      "name": "Produtos de afiliados por comentário",
       "triggers": [
         {
           "config": {
             "include_keywords": [
               "links",
+              "loja",
+              "onde",
               "shop",
               "where"
             ],
@@ -105,8 +107,8 @@
             "public_reply": {
               "mode": "random",
               "texts": [
-                "Sent the links!",
-                "Check your DMs."
+                "Enviei os links!",
+                "Confira seu Direct."
               ]
             },
             "top_level_only": true
@@ -140,8 +142,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "affiliate interest",
-        "name": "Affiliate interest",
+        "key": "interesse em afiliados",
+        "name": "Interesse em afiliados",
         "used_by": [
           "flow-1:tag_shopper"
         ]

@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -51,7 +51,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Hi {{first_name}}, just checking you got what you needed.\nHappy to help if anything is still open.",
+                  "text": "Oi, {{first_name}}! Conseguiu o que precisava?\nEstou por aqui se ainda precisar de ajuda.",
                   "type": "text"
                 }
               ]
@@ -82,7 +82,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "I will leave it there so I am not filling your inbox.\nReply any time and I will pick it straight up.",
+                  "text": "Vou encerrar por aqui.\nResponda quando quiser continuar.",
                   "type": "text"
                 }
               ]
@@ -98,7 +98,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Went quiet",
+                  "tag": "Sem resposta",
                   "verb": "add_tag"
                 }
               ]
@@ -114,7 +114,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Follow up an enquiry that went quiet",
+      "name": "Retomar uma conversa sem resposta",
       "triggers": [
         {
           "config": {},
@@ -139,8 +139,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "went quiet",
-        "name": "Went quiet",
+        "key": "sem resposta",
+        "name": "Sem resposta",
         "used_by": [
           "flow-1:flag"
         ]

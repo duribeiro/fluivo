@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -30,7 +30,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Hi {{first_name}} - good to meet you.\nI am the quick way to reach us here.",
+                  "text": "Oi, {{first_name}}! Prazer em conhecer você.\nEste é nosso canal de atendimento.",
                   "type": "text"
                 }
               ]
@@ -46,12 +46,12 @@
             "config": {
               "actions": [
                 {
-                  "tag": "New contact",
+                  "tag": "Novo contato",
                   "verb": "add_tag"
                 },
                 {
-                  "field": "Signup source",
-                  "value": "Chat",
+                  "field": "Origem do cadastro",
+                  "value": "Conversa",
                   "verb": "set_field"
                 }
               ]
@@ -82,7 +82,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Anything you want to know, just ask. A person reads everything here too.",
+                  "text": "Se tiver alguma dúvida, pergunte. A equipe também acompanha as mensagens.",
                   "type": "text"
                 }
               ]
@@ -98,7 +98,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Welcome someone new",
+      "name": "Receber novos contatos",
       "triggers": [
         {
           "config": {},
@@ -113,8 +113,8 @@
     "comment_posts": [],
     "custom_field": [
       {
-        "key": "signup source",
-        "name": "Signup source",
+        "key": "origem do cadastro",
+        "name": "Origem do cadastro",
         "used_by": [
           "flow-1:tag_new"
         ]
@@ -139,8 +139,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "new contact",
-        "name": "New contact",
+        "key": "novo contato",
+        "name": "Novo contato",
         "used_by": [
           "flow-1:tag_new"
         ]

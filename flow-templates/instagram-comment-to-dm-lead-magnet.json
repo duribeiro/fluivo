@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -30,15 +30,15 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Thanks for commenting! Here is the guide I promised.",
+                  "text": "Obrigada pelo comentário! Aqui está o guia que prometi.",
                   "type": "text"
                 },
                 {
-                  "subtitle": "Everything in one PDF.",
-                  "title": "The starter guide",
+                  "subtitle": "Tudo em um PDF.",
+                  "title": "Guia inicial",
                   "type": "card",
                   "url_button": {
-                    "label": "Open the guide",
+                    "label": "Abrir guia",
                     "url": "https://example.com/guide"
                   }
                 }
@@ -46,7 +46,7 @@
               "quick_replies": [
                 {
                   "id": "more",
-                  "label": "Send me more like this"
+                  "label": "Quero receber mais"
                 }
               ]
             },
@@ -59,10 +59,10 @@
           },
           {
             "config": {
-              "question": "Where should I send the next one? Reply with your email address.",
+              "question": "Onde posso enviar o próximo? Responda com seu e-mail.",
               "reply_type": "email",
               "retry": {
-                "invalid_text": "That does not look like an email address - try again?",
+                "invalid_text": "Esse e-mail parece inválido. Pode tentar novamente?",
                 "max": 2
               },
               "target": {
@@ -86,7 +86,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Lead magnet",
+                  "tag": "Material gratuito",
                   "verb": "add_tag"
                 }
               ]
@@ -102,7 +102,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "You are on the list. Talk soon!",
+                  "text": "Pronto! Você está na lista. Até logo!",
                   "type": "text"
                 }
               ]
@@ -118,11 +118,13 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Comment-to-DM lead magnet",
+      "name": "Material gratuito por comentário",
       "triggers": [
         {
           "config": {
             "include_keywords": [
+              "guia",
+              "quero",
               "guide",
               "send me"
             ],
@@ -132,8 +134,8 @@
             "public_reply": {
               "mode": "random",
               "texts": [
-                "Just sent it over!",
-                "Check your DMs."
+                "Acabei de enviar!",
+                "Confira seu Direct."
               ]
             },
             "top_level_only": true
@@ -167,8 +169,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "lead magnet",
-        "name": "Lead magnet",
+        "key": "material gratuito",
+        "name": "Material gratuito",
         "used_by": [
           "flow-1:tag_lead"
         ]

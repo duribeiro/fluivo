@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -60,7 +60,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Happy to quote. Three questions and I will pass it to the team.",
+                  "text": "Vamos preparar seu orçamento. Responda a três perguntas para encaminhar à equipe.",
                   "type": "text"
                 }
               ]
@@ -74,13 +74,13 @@
           },
           {
             "config": {
-              "question": "What is the job?",
+              "question": "Qual serviço você precisa?",
               "reply_type": "text",
               "retry": {
                 "max": 1
               },
               "target": {
-                "key": "Job description",
+                "key": "Descrição do serviço",
                 "type": "custom_field"
               },
               "timeout": {
@@ -98,13 +98,13 @@
           },
           {
             "config": {
-              "question": "Which town or postcode?",
+              "question": "Qual é sua cidade ou CEP?",
               "reply_type": "text",
               "retry": {
                 "max": 1
               },
               "target": {
-                "key": "Postcode",
+                "key": "CEP",
                 "type": "custom_field"
               },
               "timeout": {
@@ -122,7 +122,7 @@
           },
           {
             "config": {
-              "question": "Where should we send the quote?",
+              "question": "Para qual e-mail enviamos o orçamento?",
               "reply_type": "email",
               "retry": {
                 "max": 1
@@ -148,11 +148,11 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Quote requested",
+                  "tag": "Orçamento solicitado",
                   "verb": "add_tag"
                 },
                 {
-                  "field": "Signup source",
+                  "field": "Origem do cadastro",
                   "value": "Messenger",
                   "verb": "set_field"
                 }
@@ -169,7 +169,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Thanks. You will have a quote within one working day.",
+                  "text": "Obrigada! Enviaremos o orçamento em até um dia útil.",
                   "type": "text"
                 }
               ]
@@ -185,11 +185,19 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Collect the details for a quote",
+      "name": "Coletar dados para orçamento",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "any_word",
+                "text": "orçamento"
+              },
+              {
+                "mode": "any_word",
+                "text": "quanto"
+              },
               {
                 "mode": "any_word",
                 "text": "quote"
@@ -215,22 +223,22 @@
     "comment_posts": [],
     "custom_field": [
       {
-        "key": "job description",
-        "name": "Job description",
+        "key": "descrição do serviço",
+        "name": "Descrição do serviço",
         "used_by": [
           "flow-1:ask_job"
         ]
       },
       {
-        "key": "postcode",
-        "name": "Postcode",
+        "key": "cep",
+        "name": "CEP",
         "used_by": [
           "flow-1:ask_where"
         ]
       },
       {
-        "key": "signup source",
-        "name": "Signup source",
+        "key": "origem do cadastro",
+        "name": "Origem do cadastro",
         "used_by": [
           "flow-1:flag"
         ]
@@ -255,8 +263,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "quote requested",
-        "name": "Quote requested",
+        "key": "orçamento solicitado",
+        "name": "Orçamento solicitado",
         "used_by": [
           "flow-1:flag"
         ]

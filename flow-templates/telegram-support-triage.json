@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -48,22 +48,22 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Sorry that is not working. Which is closest?",
+                  "text": "Vamos resolver isso. Qual opção descreve melhor o problema?",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "order",
-                  "label": "An order"
+                  "label": "Um pedido"
                 },
                 {
                   "id": "account",
-                  "label": "My account"
+                  "label": "Minha conta"
                 },
                 {
                   "id": "other",
-                  "label": "Something else"
+                  "label": "Outro assunto"
                 }
               ]
             },
@@ -78,7 +78,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Support: order",
+                  "tag": "Suporte: pedido",
                   "verb": "add_tag"
                 }
               ]
@@ -94,7 +94,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Support: account",
+                  "tag": "Suporte: conta",
                   "verb": "add_tag"
                 }
               ]
@@ -110,7 +110,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Support: other",
+                  "tag": "Suporte: outros",
                   "verb": "add_tag"
                 }
               ]
@@ -126,7 +126,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Thanks. Someone who handles that will pick this up here.",
+                  "text": "Obrigada! A equipe responsável vai atender você por aqui.",
                   "type": "text"
                 }
               ]
@@ -142,11 +142,19 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Sort support messages",
+      "name": "Triagem de solicitações de suporte",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "any_word",
+                "text": "problema"
+              },
+              {
+                "mode": "any_word",
+                "text": "não funciona"
+              },
               {
                 "mode": "any_word",
                 "text": "problem"
@@ -194,22 +202,22 @@
     "sequence": [],
     "tag": [
       {
-        "key": "support: order",
-        "name": "Support: order",
+        "key": "suporte: pedido",
+        "name": "Suporte: pedido",
         "used_by": [
           "flow-1:order"
         ]
       },
       {
-        "key": "support: account",
-        "name": "Support: account",
+        "key": "suporte: conta",
+        "name": "Suporte: conta",
         "used_by": [
           "flow-1:account"
         ]
       },
       {
-        "key": "support: other",
-        "name": "Support: other",
+        "key": "suporte: outros",
+        "name": "Suporte: outros",
         "used_by": [
           "flow-1:other"
         ]

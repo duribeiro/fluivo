@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -51,7 +51,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Hi {{first_name}}, how did we do? A one-line review really helps us.",
+                  "text": "Oi, {{first_name}}! Como foi sua experiência? Uma avaliação breve nos ajuda muito.",
                   "type": "text"
                 }
               ],
@@ -59,7 +59,7 @@
                 {
                   "action": "url",
                   "id": "review",
-                  "label": "Leave a review",
+                  "label": "Deixar avaliação",
                   "url": "https://example.com/review"
                 }
               ]
@@ -75,7 +75,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Review requested",
+                  "tag": "Avaliação solicitada",
                   "verb": "add_tag"
                 }
               ]
@@ -106,7 +106,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "No pressure at all - if you have a minute, the link is still open.",
+                  "text": "Se tiver um minuto, o link para avaliar continua disponível.",
                   "type": "text"
                 }
               ]
@@ -122,7 +122,7 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Ask for a review",
+      "name": "Solicitar uma avaliação",
       "triggers": [
         {
           "config": {},
@@ -147,8 +147,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "review requested",
-        "name": "Review requested",
+        "key": "avaliação solicitada",
+        "name": "Avaliação solicitada",
         "used_by": [
           "flow-1:flag"
         ]

@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Grow",
+      "folder": "Crescimento",
       "graph": {
         "edges": [
           {
@@ -42,18 +42,18 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Instagram closes this chat 24 hours after your last message. Text is easier. Want me to move us over?",
+                  "text": "O Instagram limita as respostas a 24 horas após sua última mensagem. Quer continuar por SMS?",
                   "type": "text"
                 }
               ],
               "quick_replies": [
                 {
                   "id": "yes",
-                  "label": "Yes, text me"
+                  "label": "Sim, por SMS"
                 },
                 {
                   "id": "no",
-                  "label": "Stay here"
+                  "label": "Continuar aqui"
                 }
               ]
             },
@@ -66,10 +66,10 @@
           },
           {
             "config": {
-              "question": "What number should I use? Include the country code.",
+              "question": "Qual telefone devo usar? Inclua o código do país.",
               "reply_type": "phone",
               "retry": {
-                "invalid_text": "That number did not parse. Try it with the country code?",
+                "invalid_text": "Telefone inválido. Informe também o código do país.",
                 "max": 2
               },
               "target": {
@@ -91,7 +91,7 @@
           },
           {
             "config": {
-              "text": "It is me, from Instagram. Reply here and I will pick it up. Reply STOP to end these."
+              "text": "Sou eu, do Instagram. Responda aqui para continuar. Envie STOP para cancelar."
             },
             "id": "first_text",
             "position": {
@@ -104,7 +104,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Moved to SMS",
+                  "tag": "Migrou para SMS",
                   "verb": "add_tag"
                 }
               ]
@@ -120,7 +120,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "That did not go through, so let us carry on here instead.",
+                  "text": "O SMS não foi enviado. Vamos continuar por aqui.",
                   "type": "text"
                 }
               ]
@@ -136,7 +136,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Staying right here then. What did you want to know?",
+                  "text": "Vamos continuar aqui. O que você deseja saber?",
                   "type": "text"
                 }
               ]
@@ -150,7 +150,7 @@
           },
           {
             "config": {
-              "text": "This flow needs two connections: Instagram for the trigger and SMS for the text. Only the Instagram one is asked for at import, because the requirements list is built from triggers and nothing here triggers on SMS. Connect SMS in Settings before you publish, or the Send SMS step takes its error path every time.\n\nThat error path is wired on purpose: no SMS connection and no phone number both land there, so the conversation carries on in the DM instead of stopping dead.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "Conecte Instagram e SMS antes de publicar. Se faltar conexão ou telefone ou o envio falhar, a conversa continua no Direct.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "two_channels",
             "position": {
@@ -163,11 +163,15 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Move the conversation to SMS",
+      "name": "Continuar a conversa por SMS",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "exact",
+                "text": "MENSAGEM"
+              },
               {
                 "mode": "exact",
                 "text": "TEXT"
@@ -207,8 +211,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "moved to sms",
-        "name": "Moved to SMS",
+        "key": "migrou para sms",
+        "name": "Migrou para SMS",
         "used_by": [
           "flow-1:tag_moved"
         ]

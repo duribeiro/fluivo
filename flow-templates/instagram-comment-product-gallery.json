@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Convert",
+      "folder": "Conversão",
       "graph": {
         "edges": [
           {
@@ -24,32 +24,32 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Here is the full lineup. Anything you want to know?",
+                  "text": "Confira o catálogo. Tem alguma dúvida?",
                   "type": "text"
                 },
                 {
                   "cards": [
                     {
-                      "subtitle": "Our bestseller.",
-                      "title": "The everyday one",
+                      "subtitle": "O mais vendido.",
+                      "title": "Produto do dia a dia",
                       "url_button": {
-                        "label": "View",
+                        "label": "Ver",
                         "url": "https://example.com/everyday"
                       }
                     },
                     {
-                      "subtitle": "More of everything.",
-                      "title": "The upgrade",
+                      "subtitle": "Mais recursos.",
+                      "title": "Versão premium",
                       "url_button": {
-                        "label": "View",
+                        "label": "Ver",
                         "url": "https://example.com/upgrade"
                       }
                     },
                     {
-                      "subtitle": "Both, for less.",
-                      "title": "The bundle",
+                      "subtitle": "Os dois por menos.",
+                      "title": "Kit de produtos",
                       "url_button": {
-                        "label": "View",
+                        "label": "Ver",
                         "url": "https://example.com/bundle"
                       }
                     }
@@ -60,11 +60,11 @@
               "quick_replies": [
                 {
                   "id": "sizing",
-                  "label": "How do sizes run?"
+                  "label": "Como são os tamanhos?"
                 },
                 {
                   "id": "shipping",
-                  "label": "Shipping and returns"
+                  "label": "Frete e devoluções"
                 }
               ]
             },
@@ -79,7 +79,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "They run true to size. If you are between two, size up.",
+                  "text": "Os tamanhos seguem o padrão. Se estiver entre dois, escolha o maior.",
                   "type": "text"
                 }
               ]
@@ -95,7 +95,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Free shipping over the threshold, and 30 days to change your mind.",
+                  "text": "Frete grátis acima do valor mínimo e até 30 dias para devolução.",
                   "type": "text"
                 }
               ]
@@ -109,7 +109,7 @@
           },
           {
             "config": {
-              "text": "The two quick replies are the questions that actually stop a sale. Replace them with yours. Read your own DMs for a week and use the two you answer most.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "Troque as respostas rápidas pelas dúvidas mais comuns de seus clientes.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "two_questions",
             "position": {
@@ -122,11 +122,14 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Product lineup in DMs",
+      "name": "Catálogo de produtos no Direct",
       "triggers": [
         {
           "config": {
             "include_keywords": [
+              "catálogo",
+              "loja",
+              "produtos",
               "lineup",
               "shop",
               "products"
@@ -137,8 +140,8 @@
             "public_reply": {
               "mode": "random",
               "texts": [
-                "Sent the lineup!",
-                "Check your DMs."
+                "Enviei o catálogo!",
+                "Confira seu Direct."
               ]
             },
             "top_level_only": true

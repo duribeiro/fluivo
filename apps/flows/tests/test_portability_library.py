@@ -384,7 +384,7 @@ class TestTheGalleryCards:
         cards = template_cards()
         assert [card.slug for card in cards] == ["somebody-elses"]
         assert cards[0].summary == ""
-        assert cards[0].name == "Telegram welcome and FAQ"
+        assert cards[0].name == "Boas-vindas e perguntas frequentes no Telegram"
 
     def test_an_invalid_file_produces_no_card_and_does_not_raise(self, settings: Any, tmp_path: Any) -> None:
         """One bad drop-in costs that template its card, not the whole page."""
@@ -463,19 +463,23 @@ class TestTheGalleryCards:
         raw = (library_path() / "telegram-welcome-and-faq.json").read_text(encoding="utf-8")
         target.write_text(raw, encoding="utf-8")
         settings.BASE_DIR = tmp_path
-        assert template_cards()[0].name == "Telegram welcome and FAQ"
+        assert template_cards()[0].name == "Boas-vindas e perguntas frequentes no Telegram"
 
         # Same byte length — three characters swapped for three others — and the
         # mtime deliberately restored, which is the case (mtime, size) misses.
         before = target.stat()
-        renamed = raw.replace('"name": "Telegram welcome and FAQ"', '"name": "Telegram welcome and Faq"', 1)
+        renamed = raw.replace(
+            '"name": "Boas-vindas e perguntas frequentes no Telegram"',
+            '"name": "Boas-vindas e perguntas frequentes no TELEGRAM"',
+            1,
+        )
         assert renamed != raw
         target.write_text(renamed, encoding="utf-8")
         os.utime(target, ns=(before.st_atime_ns, before.st_mtime_ns))
         assert target.stat().st_size == before.st_size
         assert target.stat().st_mtime_ns == before.st_mtime_ns
 
-        assert template_cards()[0].name == "Telegram welcome and Faq"
+        assert template_cards()[0].name == "Boas-vindas e perguntas frequentes no TELEGRAM"
 
     def test_a_slug_with_a_trailing_newline_is_refused_by_the_pattern(self) -> None:
         """``\\Z`` and not ``$``: the latter also matches before a trailing newline,

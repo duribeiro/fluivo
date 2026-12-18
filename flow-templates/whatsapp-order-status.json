@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -28,13 +28,13 @@
         "nodes": [
           {
             "config": {
-              "question": "Sure - what is the order number?",
+              "question": "Qual é o número do pedido?",
               "reply_type": "text",
               "retry": {
                 "max": 1
               },
               "target": {
-                "key": "Order number",
+                "key": "Número do pedido",
                 "type": "custom_field"
               },
               "timeout": {
@@ -54,7 +54,7 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Order query",
+                  "tag": "Consulta de pedido",
                   "verb": "add_tag"
                 }
               ]
@@ -70,7 +70,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Thanks. Someone is checking that now and will reply here.",
+                  "text": "Obrigada! A equipe está verificando e vai responder por aqui.",
                   "type": "text"
                 }
               ]
@@ -84,7 +84,7 @@
           },
           {
             "config": {
-              "text": "Connect your shop with an External request step to answer this automatically instead of by hand."
+              "text": "Conecte sua loja a uma etapa de requisição externa para consultar automaticamente."
             },
             "id": "advice",
             "position": {
@@ -97,11 +97,19 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Check an order",
+      "name": "Consultar um pedido",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "any_word",
+                "text": "pedido"
+              },
+              {
+                "mode": "any_word",
+                "text": "rastreamento"
+              },
               {
                 "mode": "any_word",
                 "text": "order"
@@ -127,8 +135,8 @@
     "comment_posts": [],
     "custom_field": [
       {
-        "key": "order number",
-        "name": "Order number",
+        "key": "número do pedido",
+        "name": "Número do pedido",
         "used_by": [
           "flow-1:ask_order"
         ]
@@ -153,8 +161,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "order query",
-        "name": "Order query",
+        "key": "consulta de pedido",
+        "name": "Consulta de pedido",
         "used_by": [
           "flow-1:flag"
         ]

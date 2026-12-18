@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Starters",
+      "folder": "Primeiros passos",
       "graph": {
         "edges": [
           {
@@ -54,7 +54,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "You are already on the list with {{email}} - nothing to do.",
+                  "text": "Você já está na lista com o e-mail {{email}}.",
                   "type": "text"
                 }
               ]
@@ -68,7 +68,7 @@
           },
           {
             "config": {
-              "question": "What is the best email address for you?",
+              "question": "Qual é seu e-mail?",
               "reply_type": "email",
               "retry": {
                 "max": 1
@@ -94,12 +94,12 @@
             "config": {
               "actions": [
                 {
-                  "tag": "Newsletter",
+                  "tag": "Boletim por e-mail",
                   "verb": "add_tag"
                 },
                 {
-                  "field": "Signup source",
-                  "value": "Chat",
+                  "field": "Origem do cadastro",
+                  "value": "Conversa",
                   "verb": "set_field"
                 }
               ]
@@ -115,7 +115,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "You are on the list. One useful email a month, no more.",
+                  "text": "Você está na lista! Enviaremos um e-mail por mês.",
                   "type": "text"
                 }
               ]
@@ -131,11 +131,19 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Ask for an email address",
+      "name": "Solicitar endereço de e-mail",
       "triggers": [
         {
           "config": {
             "keywords": [
+              {
+                "mode": "any_word",
+                "text": "inscrever"
+              },
+              {
+                "mode": "any_word",
+                "text": "lista"
+              },
               {
                 "mode": "any_word",
                 "text": "newsletter"
@@ -161,8 +169,8 @@
     "comment_posts": [],
     "custom_field": [
       {
-        "key": "signup source",
-        "name": "Signup source",
+        "key": "origem do cadastro",
+        "name": "Origem do cadastro",
         "used_by": [
           "flow-1:subscribe"
         ]
@@ -187,8 +195,8 @@
     "sequence": [],
     "tag": [
       {
-        "key": "newsletter",
-        "name": "Newsletter",
+        "key": "boletim por e-mail",
+        "name": "Boletim por e-mail",
         "used_by": [
           "flow-1:subscribe"
         ]

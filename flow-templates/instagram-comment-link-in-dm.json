@@ -3,7 +3,7 @@
   "entry": "flow-1",
   "flows": [
     {
-      "folder": "Convert",
+      "folder": "Conversão",
       "graph": {
         "edges": [
           {
@@ -18,7 +18,7 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Hi {{first_name}}, thanks for commenting! Tap below and I will send the link straight over.",
+                  "text": "Oi, {{first_name}}! Obrigada pelo comentário. Toque abaixo para receber o link agora.",
                   "type": "text"
                 }
               ],
@@ -26,7 +26,7 @@
                 {
                   "action": "postback",
                   "id": "send",
-                  "label": "Send me the link"
+                  "label": "Quero o link"
                 }
               ]
             },
@@ -41,15 +41,15 @@
             "config": {
               "blocks": [
                 {
-                  "text": "Here you go, straight to the page.",
+                  "text": "Aqui está o link para a página.",
                   "type": "text"
                 },
                 {
-                  "subtitle": "Everything is on this page.",
-                  "title": "What you asked about",
+                  "subtitle": "Confira os detalhes.",
+                  "title": "O que você pediu",
                   "type": "card",
                   "url_button": {
-                    "label": "Open the link",
+                    "label": "Abrir link",
                     "url": "https://example.com/link"
                   }
                 }
@@ -64,7 +64,7 @@
           },
           {
             "config": {
-              "text": "The first message exists to open the 24-hour messaging window. Instagram only lets you reply inside it, and a tap is what starts the clock. Sending the link straight away works too, but you lose the chance to follow up.\n\nBefore you publish: swap every example.com link for your own, rename the tags to match yours, and rewrite the copy in your voice."
+              "text": "A interação com a primeira mensagem abre a janela de 24 horas. O botão permite continuar a conversa. Se enviar o link direto, uma nova interação ainda será necessária para retomar.\n\nAntes de publicar, substitua os links de exemplo, adapte as etiquetas e revise as mensagens."
             },
             "id": "opening_dm",
             "position": {
@@ -77,12 +77,14 @@
         "schema": 1
       },
       "key": "flow-1",
-      "name": "Auto-DM the link from comments",
+      "name": "Link automático por comentário",
       "triggers": [
         {
           "config": {
             "include_keywords": [
               "link",
+              "manda",
+              "informações",
               "send",
               "info"
             ],
@@ -92,8 +94,8 @@
             "public_reply": {
               "mode": "random",
               "texts": [
-                "Sent!",
-                "Check your DMs, it is there."
+                "Enviado!",
+                "Confira seu Direct."
               ]
             },
             "top_level_only": true
