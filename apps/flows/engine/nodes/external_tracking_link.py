@@ -53,8 +53,8 @@ class ExternalTrackingLinkNode(Node):
             return Continue("error")
 
         _write_output(ctx, output, "")
-        socket_path = settings.EXTERNAL_CAMPAIGN_TRACKING_SOCKET
-        if not isinstance(socket_path, str) or not os.path.isabs(socket_path) or "\x00" in socket_path:
+        socket_path = configured_socket_path()
+        if socket_path is None:
             return Continue("error")
 
         try:
@@ -92,6 +92,14 @@ def _write_output(ctx: NodeContext, variable: str, value: str) -> None:
         if key != variable and key.casefold() == variable.casefold():
             ctx.set_variable(key, value)
     ctx.set_variable(variable, value)
+
+
+def configured_socket_path() -> str | None:
+    """Both bridge operations use the one deployment-owned absolute path."""
+    path = settings.EXTERNAL_CAMPAIGN_TRACKING_SOCKET
+    if not isinstance(path, str) or not os.path.isabs(path) or "\x00" in path:
+        return None
+    return path
 
 
 def _verified_payload(ctx: NodeContext) -> dict[str, str] | None:
@@ -190,7 +198,7 @@ def _read_response(client: socket.socket, deadline: float) -> bytes:
     status_line, *lines = header.split(b"\r\n")
     status = status_line.split(b" ", 2)
     if len(status) < 2 or status[0] not in {b"HTTP/1.0", b"HTTP/1.1"} or status[1] != b"200":
-        raise TrackingBridgeError("Tracking bridge rejected the registration.")
+        raise TrackingBridgeError("Tracking bridge rejected the request.")
 
     headers: dict[bytes, bytes] = {}
     for line in lines:
@@ -226,12 +234,19 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def _approved_url(body: bytes) -> str:
+def _response_object(body: bytes) -> dict[str, Any]:
     try:
         response = json.loads(body.decode("utf-8"), object_pairs_hook=_unique_object)
     except (UnicodeDecodeError, ValueError, RecursionError) as error:
         raise TrackingBridgeError("Invalid tracking bridge JSON.") from error
-    if not isinstance(response, dict) or set(response) != {"url"}:
+    if not isinstance(response, dict):
+        raise TrackingBridgeError("Invalid tracking bridge response document.")
+    return response
+
+
+def _approved_url(body: bytes) -> str:
+    response = _response_object(body)
+    if set(response) != {"url"}:
         raise TrackingBridgeError("Invalid tracking bridge response document.")
     url = response["url"]
     # _preserve_external_tracking_url is the shared prefix exemption used by
@@ -250,12 +265,24 @@ def _approved_url(body: bytes) -> str:
 
 
 def _register_link(socket_path: str, payload: dict[str, str]) -> str:
-    """One bounded POST to the fixed Unix socket, with no redirect or retry."""
+    return _approved_url(_post_bridge(socket_path, payload, confirmation=False))
+
+
+def confirm_send(socket_path: str, payload: dict[str, str | int]) -> None:
+    """Confirm an already accepted message. Only an exact true ACK succeeds."""
+    response = _response_object(_post_bridge(socket_path, payload, confirmation=True))
+    if set(response) != {"accepted"} or response["accepted"] is not True:
+        raise TrackingBridgeError("Tracking bridge did not accept the confirmation.")
+
+
+def _post_bridge(socket_path: str, payload: dict[str, Any], *, confirmation: bool) -> bytes:
+    """One bounded POST to a fixed operation, with no redirect or retry."""
     request_body = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("ascii")
     if len(request_body) > _MAX_REQUEST_BYTES or not hasattr(socket, "AF_UNIX"):
         raise TrackingBridgeError("Tracking bridge request unavailable.")
+    path = b"/confirm" if confirmation else b"/register"
     headers = (
-        b"POST /register HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nConnection: close\r\n"
+        b"POST " + path + b" HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nConnection: close\r\n"
         b"Content-Length: " + str(len(request_body)).encode("ascii") + b"\r\n\r\n"
     )
     deadline = time.monotonic() + _DEADLINE_SECONDS
@@ -264,5 +291,4 @@ def _register_link(socket_path: str, payload: dict[str, str]) -> str:
         client.connect(socket_path)
         client.settimeout(_remaining(deadline))
         client.sendall(headers + request_body)
-        body = _read_response(client, deadline)
-    return _approved_url(body)
+        return _read_response(client, deadline)

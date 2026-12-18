@@ -346,6 +346,10 @@ class Message(WorkspaceScopedModel):
     #: The recipient comes from the provider's response, never the requested ID.
     provider_recipient_id = models.CharField(max_length=30, blank=True, default="")
     provider_confirmed_at = models.DateTimeField(null=True, blank=True)
+    #: The operator-controlled external tracking projection. An attempt does
+    #: not mean the bridge accepted it; only its affirmative ACK sets projected_at.
+    external_tracking_attempted_at = models.DateTimeField(null=True, blank=True)
+    external_tracking_projected_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=16, choices=MessageStatus.choices, default=MessageStatus.QUEUED)
     error = models.CharField(max_length=200, blank=True, default="")
     #: Outbound: SPEC §9.4's ``exec:{execution_id}:node:{node_id}:{attempt}``.
@@ -401,6 +405,11 @@ class Message(WorkspaceScopedModel):
         indexes = [
             models.Index(fields=["conversation", "created_at"], name="message_conv_created_idx"),
             models.Index(fields=["workspace", "status"], name="message_ws_status_idx"),
+            models.Index(
+                fields=["workspace", "external_tracking_attempted_at", "provider_confirmed_at"],
+                condition=models.Q(external_tracking_projected_at__isnull=True, provider_confirmed_at__isnull=False),
+                name="message_ext_track_pending_idx",
+            ),
         ]
 
     def __str__(self) -> str:

@@ -262,6 +262,38 @@ def test_fixed_local_http_transport(monkeypatch, bridge_path, simulated_unix_soc
     assert all(0 < timeout <= 5 for timeout in fake.timeouts)
 
 
+def test_confirmation_uses_fixed_operation_and_exact_ack(monkeypatch, bridge_path, simulated_unix_socket):
+    fake = FakeSocket(wire_response(b'{"accepted":true}'))
+    monkeypatch.setattr(tracking.socket, "socket", lambda *_: fake)
+    payload = {"source_message_id": "synthetic", "send_attempts": 1, "confirmed_at_ms": 12345}
+    tracking.confirm_send(bridge_path, payload)
+    head, body = fake.request.split(b"\r\n\r\n", 1)
+    assert head.startswith(b"POST /confirm HTTP/1.1\r\nHost: localhost\r\n")
+    assert json.loads(body) == payload
+    assert fake.path == bridge_path
+    assert all(0 < timeout <= 5 for timeout in fake.timeouts)
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        wire_response(b'{"accepted":false}'),
+        wire_response(b'{"accepted":1}'),
+        wire_response(b'{"accepted":true,"extra":null}'),
+        wire_response(b'{"accepted":true,"accepted":false}'),
+        wire_response(b'{"accepted":true}', b"403 Forbidden"),
+        wire_response(b'{"accepted":true}', b"302 Found"),
+    ],
+)
+def test_confirmation_rejects_nonaffirmative_or_ambiguous_response(
+    monkeypatch, bridge_path, simulated_unix_socket, response
+):
+    fake = FakeSocket(response)
+    monkeypatch.setattr(tracking.socket, "socket", lambda *_: fake)
+    with pytest.raises(tracking.TrackingBridgeError):
+        tracking.confirm_send(bridge_path, {"source_message_id": "synthetic"})
+
+
 @pytest.mark.parametrize(
     "response",
     [
