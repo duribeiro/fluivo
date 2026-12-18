@@ -68,7 +68,7 @@ REJECTED_MESSAGE = (
 #: signed in to the right account and typed the wrong number.
 SENDER_MESSAGE = (
     "Those credentials work, but that account does not hold that number or messaging service. "
-    "Check the number is in E.164 form (+15551234567), or paste the messaging service SID (MG…)."
+    "Confira se o número está no formato E.164 (+15551234567) ou cole o SID do serviço de mensagens (MG…)."
 )
 
 #: Twilio's own identifier shapes, checked before either is interpolated into a

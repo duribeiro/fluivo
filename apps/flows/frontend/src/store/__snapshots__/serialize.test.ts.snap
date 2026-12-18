@@ -135,7 +135,7 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
       "config": {
         "blocks": [
           {
-            "text": "New message",
+            "text": "Nova mensagem",
             "type": "text",
           },
         ],
@@ -253,7 +253,7 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
     },
     {
       "config": {
-        "question": "What is your answer?",
+        "question": "Qual é a sua resposta?",
         "reply_type": "text",
         "target": {
           "key": "field",
@@ -269,7 +269,7 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
     },
     {
       "config": {
-        "text": "New message",
+        "text": "Nova mensagem",
       },
       "id": "n11",
       "position": {
@@ -280,8 +280,8 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
     },
     {
       "config": {
-        "html_body": "<p>Hello {{first_name}}</p>",
-        "subject": "Subject",
+        "html_body": "<p>Olá {{first_name}}</p>",
+        "subject": "Assunto",
       },
       "id": "n12",
       "position": {
@@ -292,7 +292,7 @@ exports[`toGraph / fromGraph > is stable as a canonical snapshot 1`] = `
     },
     {
       "config": {
-        "text": "New message",
+        "text": "Nova mensagem",
       },
       "id": "n13",
       "position": {

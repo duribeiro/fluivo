@@ -32,7 +32,7 @@ the menu with the other twice-a-year action.
         <div class="list-row-meta">Em {{ tag.contact_count }} contato{{ tag.contact_count|pluralize }}</div>
       </div>
 
-      <button type="button" class="btn-pill-secondary btn-pill-sm flex-shrink-0" @click="renaming = true; merging = false; $nextTick(() => $refs.name.focus())">Rename</button>
+      <button type="button" class="btn-pill-secondary btn-pill-sm flex-shrink-0" @click="renaming = true; merging = false; $nextTick(() => $refs.name.focus())">Renomear</button>
 
       <button type="button" class="btn-icon-round flex-shrink-0" @click="openMenu($event)" aria-haspopup="menu" :aria-expanded="menuOpen ? 'true' : 'false'" aria-label="Mais ações para {{ tag.name }}">
         <svg width="17" height="17" fill="currentColor" stroke="none" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>

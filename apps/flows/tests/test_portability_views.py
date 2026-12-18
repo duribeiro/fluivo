@@ -188,7 +188,7 @@ class TestReviewAndConfirm:
 
         assert response.status_code == 200
         assert b"https://api.example.com/leads" in response.content
-        assert b"External requests" in response.content
+        assert "Solicitações externas" in response.content.decode()
 
     def test_imported_text_reaches_the_page_escaped(self, tenancy: Any, client_for: Any) -> None:
         """A template's flow name is a stranger's text like any other."""
@@ -325,7 +325,7 @@ class TestReviewAndConfirm:
         response = client.post(_url("import_confirm", tenancy, flow_import_id=record.pk))
 
         assert response.status_code == 204
-        assert b"Not ready to import" in response["HX-Trigger"].encode()
+        assert json.loads(response["HX-Trigger"])["showToast"]["title"] == "Importação pendente"
         assert Flow.objects.for_workspace(tenancy.workspace).count() == before
         record.refresh_from_db()
         assert record.status == FlowImportStatus.PENDING
@@ -386,7 +386,7 @@ class TestReviewAndConfirm:
         response = client.post(_url("import_confirm", tenancy, flow_import_id=record.pk))
 
         assert response.status_code == 204
-        assert b"Not ready to import" in response["HX-Trigger"].encode()
+        assert json.loads(response["HX-Trigger"])["showToast"]["title"] == "Importação pendente"
         assert Flow.objects.for_workspace(tenancy.workspace).count() == before
         assert not Trigger.objects.for_workspace(tenancy.workspace).filter(type="ref_url").exists()
 
@@ -481,7 +481,7 @@ class TestTheTemplateGallery:
         as a blocking question, which is one click too late to be a warning."""
         response = client_for(tenancy.owner).get(_url("template_gallery", tenancy))
 
-        assert b"Needs Instagram" in response.content
+        assert b"Requer Instagram" in response.content
 
     def test_the_warning_goes_away_once_the_platform_is_connected(self, tenancy: Any, client_for: Any) -> None:
         from apps.flows.tests.support import connection_for
@@ -490,7 +490,7 @@ class TestTheTemplateGallery:
 
         response = client_for(tenancy.owner).get(_url("template_gallery", tenancy))
 
-        assert b"Needs Instagram" not in response.content
+        assert b"Requer Instagram" not in response.content
         assert b"Instagram" in response.content
 
     def test_a_connection_that_cannot_send_does_not_count_as_connected(self, tenancy: Any, client_for: Any) -> None:
@@ -506,7 +506,7 @@ class TestTheTemplateGallery:
 
         response = client_for(tenancy.owner).get(_url("template_gallery", tenancy))
 
-        assert b"Needs Instagram" in response.content
+        assert b"Requer Instagram" in response.content
 
     @pytest.mark.parametrize("role", [WorkspaceRole.AGENT, WorkspaceRole.VIEWER])
     def test_a_role_without_edit_flows_is_refused(self, tenancy: Any, client_for: Any, role: str) -> None:
@@ -669,6 +669,8 @@ class TestStartingFromATemplate:
         response = client_for(tenancy.owner).post(_url("template_start", tenancy, template_slug="broken"))
         assert response.status_code == 400
         assert response.context["categories"] == ["Starters"]
+        category = next(group for group in response.context["filter_groups"] if group["key"] == "category")
+        assert category["options"] == [{"value": "Starters", "label": "Primeiros passos"}]
         assert [entry["card"].name for entry in response.context["cards"]] == ["SMS keyword opt-in"]
         assert response.context["errors"]
 

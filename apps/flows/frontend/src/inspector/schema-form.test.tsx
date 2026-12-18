@@ -208,7 +208,7 @@ describe("what a newly added item contains", () => {
     fireEvent.click(screen.getByRole("button", { name: "Adicionar a Botões" }));
 
     const buttons = (store.getState().config[id] as { buttons: Record<string, unknown>[] }).buttons;
-    expect(buttons[0]?.["label"]).toBe("Button");
+    expect(buttons[0]?.["label"]).toBe("Botão");
     expect(JSON.stringify(buttons)).not.toContain("…");
   });
 

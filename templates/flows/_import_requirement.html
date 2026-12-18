@@ -18,7 +18,7 @@ hand-posted field cannot introduce one.
     <div class="flex flex-wrap items-baseline justify-between gap-2">
         <p class="text-sm font-medium" style="color: var(--text-primary);">
             {% if resolution.problem %}<span class="import-ask-flag">Requer uma resposta</span>{% endif %}
-            {% if requirement.name %}{{ requirement.name }}{% else %}<span style="color: var(--text-tertiary);">Sem nome {{ kind }}</span>{% endif %}
+            {% if requirement.name %}{{ requirement.name }}{% else %}<span style="color: var(--text-tertiary);">Sem nome</span>{% endif %}
             {% if requirement.detail and kind != "custom_field" %}
             <span class="text-xs font-normal" style="color: var(--text-tertiary);">({{ requirement.detail }})</span>
             {% endif %}
@@ -57,8 +57,8 @@ hand-posted field cannot introduce one.
              as matching nothing — switching the scope to "all" on the user's
              behalf would silently widen what a stranger's trigger watches.
            {% endcomment %}
-           placeholder="{% if kind == 'comment_posts' %}Post ids, comma separated. Blank matches no posts{% else %}Leave blank to omit{% endif %}"
-           aria-label="Value for {{ requirement.name|default:kind }}">
+           placeholder="{% if kind == 'comment_posts' %}IDs de publicações, separados por vírgulas. Em branco, nenhuma publicação será monitorada.{% else %}Deixe em branco para omitir{% endif %}"
+           aria-label="Valor para {{ requirement.name|default:kind }}">
 
     {% elif kind == "platform" %}
     {% comment %}
@@ -69,7 +69,7 @@ hand-posted field cannot introduce one.
       to stop being the accidental answer.
     {% endcomment %}
     <select name="{{ kind }}|{{ requirement.key }}|id" class="form-input-styled w-full mt-2"
-            aria-label="Account for the {{ requirement.name|default:requirement.key }} trigger(s)">
+            aria-label="Conta para os gatilhos de {{ requirement.name|default:requirement.key }}">
         <option value="">Escolher…</option>
         {% for option in options %}
         <option value="{{ option.id }}" {% if resolution.target_id == option.id %}selected{% endif %}>{{ option.label }}</option>
@@ -88,7 +88,7 @@ hand-posted field cannot introduce one.
     {% endcomment %}
     {% if not options %}
     <p class="text-xs mt-1.5" style="color: var(--text-tertiary);">
-        No {{ requirement.name|default:requirement.key }} conectado. Você pode
+        Nenhuma conta de {{ requirement.name|default:requirement.key }} conectada. Você pode
         <a href="{{ connect_url }}" class="btn-text-hover-primary" style="text-decoration: underline;">conectar um canal</a>
         ou escolher um depois da importação.
     </p>
@@ -124,7 +124,7 @@ hand-posted field cannot introduce one.
          x-data="{ how: '{{ resolution.action|escapejs }}' }">
         <select name="{{ kind }}|{{ requirement.key }}|action" class="form-input-styled" style="width: 11rem;"
                 x-model="how"
-                aria-label="What to do with {{ requirement.name|default:kind }}">
+                aria-label="O que fazer com {{ requirement.name|default:kind }}">
             <option value="">Escolher…</option>
             {% if requirement.creatable %}
             <option value="create" {% if resolution.action == "create" %}selected{% endif %}>Criar</option>
@@ -138,14 +138,14 @@ hand-posted field cannot introduce one.
         {% if requirement.creatable %}
         <input type="text" name="{{ kind }}|{{ requirement.key }}|name" value="{{ resolution.name|default:requirement.name }}"
                x-show="how === 'create'" x-cloak
-               maxlength="100" placeholder="Call it…" class="form-input-styled" style="width: 12rem;"
-               aria-label="Name for the new {{ kind }}">
+               maxlength="100" placeholder="Nome…" class="form-input-styled" style="width: 12rem;"
+               aria-label="Nome do novo item">
         {% endif %}
 
         {% if kind == "custom_field" %}
         <select name="{{ kind }}|{{ requirement.key }}|field_type" class="form-input-styled" style="width: 9rem;"
                 x-show="how === 'create'" x-cloak
-                aria-label="What this field holds">
+                aria-label="Tipo de conteúdo deste campo">
             {% for value, label in field_types %}
             <option value="{{ value }}" {% if resolution.literal == value %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
@@ -154,19 +154,19 @@ hand-posted field cannot introduce one.
 
         {% if kind == "media" %}
         <select name="{{ kind }}|{{ requirement.key }}|id" class="form-input-styled" style="width: 12rem;"
-                aria-label="Media asset">
+                aria-label="Arquivo de mídia">
             <option value="">Escolher um arquivo…</option>
             {% for option in options %}
             <option value="{{ option.id }}" {% if resolution.target_id == option.id %}selected{% endif %}>{{ option.label }}</option>
             {% endfor %}
         </select>
         <input type="url" name="{{ kind }}|{{ requirement.key }}|url" value="{{ resolution.literal }}"
-               placeholder="…or paste a URL" class="form-input-styled" style="width: 16rem;"
-               aria-label="Media URL">
+               placeholder="…ou cole uma URL" class="form-input-styled" style="width: 16rem;"
+               aria-label="URL da mídia">
         {% else %}
         <select name="{{ kind }}|{{ requirement.key }}|id" class="form-input-styled" style="width: 14rem;"
                 x-show="how === 'map'" x-cloak
-                aria-label="Which existing one">
+                aria-label="Qual item existente usar">
             <option value="">Escolher…</option>
             {% for option in options %}
             <option value="{{ option.id }}" {% if resolution.target_id == option.id %}selected{% endif %}>{{ option.label }}</option>

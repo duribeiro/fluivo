@@ -24,19 +24,19 @@ __all__ = ["REQUIREMENT_KIND_HELP", "REQUIREMENT_KIND_LABELS", "card_contexts"]
 #: cards and by the import review page's sections, so the same thing cannot be
 #: called two different names one page apart.
 REQUIREMENT_KIND_LABELS: dict[str, str] = {
-    "tag": "Tags",
-    "custom_field": "Custom fields",
-    "sequence": "Sequences",
-    "segment": "Segments",
-    "member": "Members",
-    "flow": "Other flows",
-    "media": "Media",
-    "platform": "Channels",
-    "request_header": "Request headers",
-    "whatsapp_template": "WhatsApp templates",
-    "link_handle": "Ref link handles",
-    "from_override": "Email sender addresses",
-    "comment_posts": "Comment trigger posts",
+    "tag": "Etiquetas",
+    "custom_field": "Campos personalizados",
+    "sequence": "Sequências",
+    "segment": "Segmentos",
+    "member": "Membros",
+    "flow": "Outros fluxos",
+    "media": "Mídia",
+    "platform": "Canais",
+    "request_header": "Cabeçalhos de solicitação",
+    "whatsapp_template": "Modelos do WhatsApp",
+    "link_handle": "Usuários dos links de referência",
+    "from_override": "Endereços de remetentes de e-mail",
+    "comment_posts": "Publicações dos gatilhos de comentário",
 }
 
 
@@ -45,19 +45,25 @@ REQUIREMENT_KIND_LABELS: dict[str, str] = {
 #: new kind that got one and not the other would render a bare slug as a heading
 #: or a heading with nothing under it.
 REQUIREMENT_KIND_HELP: dict[str, str] = {
-    "tag": ("Create these tags or match them to tags you already use."),
-    "custom_field": ("Create these fields or match them to existing ones. Field types cannot be changed later."),
-    "sequence": ("New sequences arrive empty. Add their messages after importing."),
-    "segment": "Choose an existing saved contact filter.",
-    "member": "Choose who gets assigned or notified. Defaults to you.",
-    "flow": "Choose the flows this one hands over to.",
-    "media": "Pick an image or file from your library, or paste a link to use instead.",
-    "platform": ("Choose an account for each trigger. Every account may include other supported channels."),
-    "request_header": "Add your own headers. The export removed any secrets.",
-    "whatsapp_template": "Make sure these approved templates exist in your WhatsApp account.",
-    "link_handle": "The public @handle a link was built from was stripped when the file was made.",
-    "from_override": "The sending address was stripped when the file was made.",
-    "comment_posts": ("Enter the posts to watch. Blank means no posts, so the trigger will not run."),
+    "tag": ("Crie estas etiquetas ou associe-as às que você já usa."),
+    "custom_field": (
+        "Crie estes campos ou associe-os a campos existentes. O tipo de campo não pode ser alterado depois."
+    ),
+    "sequence": ("As novas sequências são criadas vazias. Adicione suas mensagens após importar."),
+    "segment": "Escolha um filtro de contatos já salvo.",
+    "member": "Escolha quem será responsável ou receberá a notificação. Por padrão, será você.",
+    "flow": "Escolha os fluxos para os quais este fluxo encaminhará os contatos.",
+    "media": "Selecione uma imagem ou arquivo da biblioteca ou cole um link.",
+    "platform": (
+        "Escolha uma conta para cada gatilho. A opção de todas as contas pode incluir outros canais compatíveis."
+    ),
+    "request_header": "Adicione seus cabeçalhos. As credenciais foram removidas na exportação.",
+    "whatsapp_template": "Confira se estes modelos aprovados existem na sua conta do WhatsApp.",
+    "link_handle": "O @usuário público usado no link foi removido na exportação.",
+    "from_override": "O endereço do remetente foi removido na exportação.",
+    "comment_posts": (
+        "Informe as publicações a monitorar. Em branco, nenhuma será monitorada e o gatilho não será acionado."
+    ),
 }
 
 

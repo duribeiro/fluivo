@@ -263,9 +263,9 @@ def take_offline(flow: Flow) -> int:
     with transaction.atomic():
         locked = Flow.objects.for_workspace(flow.workspace_id).select_for_update().get(pk=flow.pk)
         if locked.status != FlowStatus.ACTIVE:
-            raise FlowNotLiveError("Only a live flow can be set offline.")
+            raise FlowNotLiveError("Somente um fluxo publicado pode ser desativado.")
         if Flow.objects.for_workspace(flow.workspace_id).filter(pk=locked.pk, broadcasts__isnull=False).exists():
-            raise FlowNotLiveError("This flow belongs to a broadcast. Cancel the broadcast to stop it.")
+            raise FlowNotLiveError("Este fluxo pertence a um disparo. Cancele o disparo para interrompê-lo.")
 
         _versions(locked).filter(published=True).update(published=False)
         locked.status = FlowStatus.OFFLINE

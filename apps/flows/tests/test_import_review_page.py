@@ -43,7 +43,7 @@ class TestAnUnansweredQuestionIsFindable:
         body = _review(client_for, tenancy)
 
         assert "is-unanswered" in body
-        assert "Needs an answer" in body
+        assert "Requer uma resposta" in body
 
     def test_the_reason_survives_an_empty_picker(self, client_for, tenancy) -> None:
         """The regression itself.
@@ -54,16 +54,16 @@ class TestAnUnansweredQuestionIsFindable:
         """
         body = _review(client_for, tenancy)
 
-        assert "No Instagram account is connected" in body, "the empty-picker note is gone"
-        assert "Pick the Instagram account this trigger should watch" in body, (
+        assert "Nenhuma conta de Instagram conectada" in body, "the empty-picker note is gone"
+        assert "Escolha a conta de Instagram que este gatilho deve monitorar" in body, (
             "the blocking question renders no reason at all, which is what shipped"
         )
 
     def test_the_footer_names_what_is_missing_rather_than_counting_it(self, client_for, tenancy) -> None:
         body = _review(client_for, tenancy)
 
-        assert "Still needed:" in body
-        assert "Channels: Instagram" in body
+        assert "Ainda falta:" in body
+        assert "Canais: Instagram" in body
 
     def test_the_footer_links_to_the_control_that_answers_it(self, client_for, tenancy) -> None:
         """A name is better than a count; a name you can click is better again."""
@@ -121,7 +121,7 @@ class TestImportIsOneClick:
         # template arrives as a draft, and that is where reading happens.
         imported = Flow.objects.for_workspace(tenancy.workspace).get(name="Ask for an email address")
         assert response.redirect_chain[-1][0].endswith(f"/flows/{imported.pk}/edit/")
-        assert "Imported as a draft" in response.content.decode()
+        assert "Importado como rascunho" in response.content.decode()
 
     def test_a_bundle_lands_on_the_list_because_there_is_no_single_flow_to_open(self, client_for, tenancy) -> None:
         record = self._start(tenancy)
@@ -137,7 +137,7 @@ class TestImportIsOneClick:
         )
 
         assert response.redirect_chain[-1][0].endswith("/flows/")
-        assert "2 flows arrived as drafts" in response.content.decode()
+        assert "2 fluxos foram importados como rascunhos" in response.content.decode()
 
     def test_an_unanswered_question_comes_back_flagged_rather_than_refusing(self, client_for, tenancy) -> None:
         """The trap, from the other side: clicking Import with a blank answer
@@ -153,7 +153,7 @@ class TestImportIsOneClick:
         record.refresh_from_db()
         assert record.status == FlowImportStatus.PENDING, "nothing may be created from an incomplete plan"
         assert "is-unanswered" in body
-        assert "Channels: Instagram" in body
+        assert "Canais: Instagram" in body
 
     def test_the_answers_reaching_the_importer_are_the_ones_submitted(self, client_for, tenancy) -> None:
         """The heart of it: one request, so the stored mapping cannot be stale."""
@@ -172,7 +172,7 @@ class TestImportIsOneClick:
     def test_the_button_is_never_disabled(self, client_for, tenancy) -> None:
         """A disabled control is how this was unexplainable in the first place."""
         body = _review(client_for, tenancy)
-        row = body[body.index("Import 1 flow") - 400 : body.index("Import 1 flow")]
+        row = body[body.index("Importar 1 fluxo") - 400 : body.index("Importar 1 fluxo")]
 
         assert "disabled" not in row
 
@@ -201,5 +201,5 @@ class TestAnsweringItClearsThePage:
         body = client_for(tenancy.owner).get(f"/w/{tenancy.workspace.id}/flows/imports/{record.pk}/").content.decode()
 
         assert "is-unanswered" not in body
-        assert "Still to answer:" not in body
-        assert "Import 1 flow" in body
+        assert "Ainda falta:" not in body
+        assert "Importar 1 fluxo" in body

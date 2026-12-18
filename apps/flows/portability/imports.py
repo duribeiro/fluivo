@@ -556,7 +556,9 @@ def _notes(document: dict[str, Any], resolutions: list[Resolution] | None = None
     notes: list[str] = []
     for flow in document["flows"]:
         for issue in validate_graph(flow["graph"]).graph_errors:
-            notes.append(f"{flow['name']}: {issue.message} It imports as a draft and cannot be published until fixed.")
+            notes.append(
+                f"{flow['name']}: {issue.message} O fluxo será importado como rascunho e só poderá ser publicado após a correção."
+            )
 
     requirements = requirements_for(document)
     derived = {(requirement.kind, requirement.key) for requirement in requirements}
@@ -572,22 +574,21 @@ def _notes(document: dict[str, Any], resolutions: list[Resolution] | None = None
         requirement = resolution.requirement
         if requirement.kind == "platform" and resolution.action == ACTION_BLANK and not resolution.problem:
             notes.append(
-                f"The {_platform_label(requirement.key)} triggers will listen on every account their kind works "
-                f"on, including channels beyond {requirement.key}. "
-                f"Pick an account to keep them where the file had them."
+                f"Os gatilhos de {_platform_label(requirement.key)} monitorarão todas as contas compatíveis, "
+                f"incluindo canais além de {_platform_label(requirement.key)}. "
+                "Escolha uma conta para mantê-los no canal indicado pelo arquivo."
             )
         if requirement.kind == refs.KIND_COMMENT_POSTS and not _post_ids(resolution.literal):
             notes.append(
-                "A comment trigger watches specific posts and none are listed, so it will match nothing "
-                "until you add some post ids."
+                "Um gatilho de comentário está configurado para publicações específicas, mas nenhuma foi informada. "
+                "Ele só será acionado depois que você inserir os IDs das publicações."
             )
 
     stale = declared - derived
     if stale:
         notes.append(
-            f"This file says it needs {len(stale)} thing{'' if len(stale) == 1 else 's'} that nothing in it "
-            f"actually uses. "
-            f"They are ignored: what has to be supplied is worked out from the flows themselves."
+            f"O arquivo declara {len(stale)} requisito(s) sem uso. "
+            "Eles serão ignorados. Os requisitos necessários são calculados a partir dos próprios fluxos."
         )
     return notes
 
@@ -644,8 +645,8 @@ def _resolve(workspace: Any, requirement: Requirement, answer: dict[str, Any]) -
             resolution.name = str(target[1])
             return resolution
         resolution.problem = (
-            f"Pick the {_platform_label(requirement.key)} account this trigger should watch, "
-            f"or choose to let it watch them all."
+            f"Escolha a conta de {_platform_label(requirement.key)} que este gatilho deve monitorar, "
+            "ou selecione a opção de todas as contas compatíveis."
         )
         return resolution
 
@@ -661,19 +662,21 @@ def _resolve(workspace: Any, requirement: Requirement, answer: dict[str, Any]) -
             # the substituted document and fails there — where the trigger it
             # belongs to is dropped, or the graph is stored in a shape the
             # schema refuses and only the next publish finds out.
-            resolution.problem = f"At most {limit} characters."
+            resolution.problem = f"No máximo {limit} caracteres."
         return resolution
 
     if resolution.action == ACTION_BLANK:
         if not requirement.optional:
-            resolution.problem = f"This {noun} is required for the flow to run."
+            resolution.problem = "Este requisito é obrigatório para executar o fluxo."
             return resolution
         resolution.literal = str(answer.get("value") or "")
         return resolution
 
     if resolution.action == ACTION_CREATE:
         if not requirement.creatable:
-            resolution.problem = f"A {noun} cannot be created from a template; pick an existing one."
+            resolution.problem = (
+                "Não é possível criar este tipo de item a partir de um modelo. Selecione um item existente."
+            )
             return resolution
         return _resolve_create(workspace, resolution, requirement, answer, noun)
 
@@ -687,13 +690,13 @@ def _resolve(workspace: Any, requirement: Requirement, answer: dict[str, Any]) -
                 # "Every connection of a matching platform" is a real answer
                 # (SPEC §5), and it is what an unfilled channel picker means.
                 return resolution
-            resolution.problem = f"Pick a {noun} in this workspace."
+            resolution.problem = "Selecione um item deste tipo neste espaço de trabalho."
             return resolution
         resolution.target_id = str(target[0])
         resolution.name = str(target[1])
         return resolution
 
-    resolution.problem = f"Choose what this {noun} should become."
+    resolution.problem = "Escolha como atender a este requisito."
     return resolution
 
 
@@ -731,13 +734,13 @@ def _resolve_create(
     if requirement.kind != refs.KIND_TAG:
         taken = _find_by_name(workspace, Requirement(kind=requirement.kind, key="", name=resolution.name))
         if taken is not None:
-            resolution.problem = f"A {noun} called “{resolution.name}” already exists. Use the existing one instead."
+            resolution.problem = f"Já existe um item deste tipo com o nome “{resolution.name}”. Use o item existente."
             return resolution
 
     if requirement.kind == refs.KIND_CUSTOM_FIELD:
         resolution.literal = str(answer.get("field_type") or requirement.detail or "text")
         if resolution.literal not in _field_type_values():
-            resolution.problem = "That is not a field type."
+            resolution.problem = "Esse tipo de campo é inválido."
     return resolution
 
 

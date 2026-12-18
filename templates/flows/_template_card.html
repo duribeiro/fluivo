@@ -47,7 +47,7 @@ inside Alpine's evaluator on every card, on every render of the core Flows page.
     Only the missing ones are listed: a connected channel is already named in
     the card's head, and repeating it as a chip was noise.
     {% endcomment %}
-    <div class="flex flex-wrap items-center gap-1.5 empty:hidden">{% for platform in entry.platforms %}{% if not platform.connected %}<span class="status-pill status-pill-warning">Needs {{ platform.label }}</span>{% endif %}{% endfor %}{% for need in entry.needs %}<span class="status-pill">Needs {{ need|lower }}</span>{% endfor %}{% if entry.card.calls_out %}<span class="status-pill" title="This template contains a step that sends a request to another service.">Faz solicitações externas</span>{% endif %}</div>
+    <div class="flex flex-wrap items-center gap-1.5 empty:hidden">{% for platform in entry.platforms %}{% if not platform.connected %}<span class="status-pill status-pill-warning">Requer {{ platform.label }}</span>{% endif %}{% endfor %}{% for need in entry.needs %}<span class="status-pill">Requer {{ need|lower }}</span>{% endfor %}{% if entry.card.calls_out %}<span class="status-pill" title="Este modelo contém uma etapa que envia uma solicitação para outro serviço.">Faz solicitações externas</span>{% endif %}</div>
     {% comment %}
       "Faz solicitações externas": installing a template only ever touches your
       own workspace — except for this. An external_request node sends whatever
@@ -62,7 +62,7 @@ inside Alpine's evaluator on every card, on every render of the core Flows page.
     {% endcomment %}
     <form method="post" action="{{ entry.start_url }}" class="mt-auto flex items-center justify-between gap-3 pt-1">
         {% csrf_token %}
-        <span class="text-[12px]" style="color: var(--text-tertiary);">{{ entry.card.step_count }} step{{ entry.card.step_count|pluralize }}{% if not entry.triggers %} · iniciado por outro fluxo{% endif %}</span>
+        <span class="text-[12px]" style="color: var(--text-tertiary);">{{ entry.card.step_count }} etapa{{ entry.card.step_count|pluralize }}{% if not entry.triggers %} · iniciado por outro fluxo{% endif %}</span>
         <button type="submit" class="btn-pill-secondary btn-pill-sm">Usar modelo</button>
     </form>
 </article>

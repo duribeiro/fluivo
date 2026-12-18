@@ -3,7 +3,7 @@ The import wizard's stepper (HANDOFF §4: "Flow import wizard … use the steppe
 rail"). Two pages and one act: pick a file or a template, answer what it
 needs, import it. `current` is 1 or 2; the third step is the button on page 2.
 {% endcomment %}
-<ol class="stepper mb-6" aria-label="Import steps">
+<ol class="stepper mb-6" aria-label="Etapas da importação">
     <li><span class="stepper-step {% if current == 1 %}is-current{% else %}is-done{% endif %}" {% if current == 1 %}aria-current="step"{% endif %}>
         <span class="stepper-index">{% if current == 1 %}1{% else %}<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span class="sr-only">Concluído:</span>{% endif %}</span>
         <span class="stepper-label">Escolher arquivo</span>

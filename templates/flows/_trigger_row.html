@@ -55,7 +55,7 @@ summary and (for ref triggers) its per-connection links.
       its width to them and wrapped one word per line.
     {% endcomment %}
     <div class="flex w-full flex-wrap items-center gap-1.5">
-        <label class="switch" title="{% if row.trigger.enabled %}Pause{% else %}Enable{% endif %} this trigger">
+        <label class="switch" title="{% if row.trigger.enabled %}Pausar{% else %}Ativar{% endif %} este gatilho">
             <input type="checkbox" role="switch" {% if row.trigger.enabled %}checked{% endif %}
                    aria-label="Gatilho ativo"
                    hx-post="{% url 'flows:trigger_toggle' workspace_id=request.workspace.id flow_id=flow.id trigger_id=row.trigger.id %}"

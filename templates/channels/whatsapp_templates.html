@@ -65,7 +65,7 @@
                 </form>
               {% endif %}
               <form method="post" x-data
-                    @submit="if (!window.confirm('Delete this template? This cannot be undone.')) $event.preventDefault()"
+                    @submit="if (!window.confirm('Excluir este modelo? Essa ação não pode ser desfeita.')) $event.preventDefault()"
                     action="{% url 'channels:whatsapp_template_delete' workspace_id=request.workspace.id template_id=row.template.id %}">
                 {% csrf_token %}
                 <button type="submit" class="btn-danger-link">Excluir</button>

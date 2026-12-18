@@ -159,183 +159,191 @@ STARTER_CATEGORY = "Starters"
 TEMPLATE_COPY: dict[str, TemplateCopy] = {
     "collect-an-email-address": TemplateCopy(
         category="Grow",
-        summary=("Asks for an email address, checks it looks real, and saves it to the contact before replying."),
+        summary=("Solicita o e-mail, verifica seu formato e salva no contato antes de responder."),
     ),
     "event-reminder": TemplateCopy(
         category="Engage",
-        summary=("Signs someone up for an event over Telegram, then messages them again nearer the time."),
+        summary=("Inscreve a pessoa em um evento pelo Telegram e envia um lembrete quando ele se aproxima."),
     ),
     "feedback-after-a-purchase": TemplateCopy(
         category="Engage",
-        summary=("Waits until the order has landed, asks how it went, and routes the answer by what they say."),
+        summary=("Aguarda a entrega do pedido, solicita uma avaliação e encaminha de acordo com a resposta."),
     ),
     "first-message-welcome": TemplateCopy(
         category="Starters",
-        summary=("The first thing a new Telegram contact hears, with a follow-up a little later."),
+        summary=("Recebe novos contatos no Telegram e envia outra mensagem um pouco depois."),
     ),
     "follow-up-an-unanswered-enquiry": TemplateCopy(
         category="Convert",
-        summary=("Chases an enquiry that went quiet twice, spaced out, then tags it so you can see who never replied."),
+        summary=(
+            "Retoma duas vezes, em momentos diferentes, uma conversa interrompida e identifica quem não respondeu."
+        ),
     ),
     "hand-over-to-a-person": TemplateCopy(
         category="Engage",
-        summary=("Takes the conversation off automation and assigns it to a teammate, with a note saying why."),
+        summary=("Interrompe a automação e atribui a conversa a alguém da equipe, com uma nota explicando o motivo."),
     ),
     "instagram-comment-affiliate-picks": TemplateCopy(
         category="Convert",
-        summary=(
-            "A comment on the post sends a swipeable gallery of your affiliate picks, each card linking straight out."
-        ),
+        summary=("Envia uma galeria de produtos de afiliados para quem comenta, com um link direto em cada cartão."),
     ),
     "instagram-comment-follow-to-unlock": TemplateCopy(
         category="Grow",
-        summary=("Ask for the follow before you hand over the freebie, then tag whoever confirms."),
+        summary=("Pede que a pessoa siga o perfil antes de entregar o material gratuito e etiqueta quem confirma."),
     ),
     "instagram-comment-link-in-dm": TemplateCopy(
         category="Convert",
-        summary=("Someone comments, you reply publicly and DM them the link. The classic comment-to-DM."),
+        summary=("Responde publicamente a um comentário e envia o link à pessoa por mensagem direta."),
     ),
     "instagram-comment-product-gallery": TemplateCopy(
         category="Convert",
-        summary=("Send the whole lineup as a gallery, then answer the two questions that stop a sale."),
+        summary=("Envia uma galeria de produtos e responde a duas dúvidas que podem impedir a compra."),
     ),
     "instagram-comment-reel-to-product": TemplateCopy(
         category="Convert",
-        summary=("A Reel got people asking. DM them the product and tag the interest."),
+        summary=("Envia o produto por mensagem direta a quem pergunta no Reel e registra o interesse."),
     ),
     "instagram-comment-rsvp": TemplateCopy(
         category="Convert",
         summary=(
-            "Turn \u201ccomment to join\u201d into a confirmed RSVP with a calendar link and a tag to broadcast to later."
+            "Transforma comentários em confirmações de presença, com link para o calendário e etiqueta para futuros disparos."
         ),
     ),
     "instagram-comment-to-discount-code": TemplateCopy(
         category="Convert",
-        summary=("A comment sends the discount code by DM, then follows up in case it went unused."),
+        summary=(
+            "Envia um cupom por mensagem direta após um comentário e retoma a conversa caso ele não tenha sido usado."
+        ),
     ),
     "instagram-comment-to-dm-lead-magnet": TemplateCopy(
         category="Starters",
-        summary=("Comment-triggered DM that delivers a guide and collects an email address."),
+        summary=("Envia um guia por mensagem direta após um comentário e coleta o e-mail da pessoa."),
     ),
     "instagram-default-reply-autoresponder": TemplateCopy(
         category="Engage",
         summary=(
-            "Catch every DM nothing else answered, greet people by name and route them to buy, ask or reach a person."
+            "Responde às mensagens ainda sem resposta, cumprimenta pelo nome e oferece opções de compra, dúvidas ou atendimento."
         ),
     ),
     "instagram-keyword-course-early-access": TemplateCopy(
         category="Convert",
-        summary=("A keyword puts people on the launch waitlist and tags them for the broadcast on the day."),
+        summary=(
+            "Uma palavra-chave inscreve contatos na lista de espera do lançamento e os etiqueta para o disparo do dia."
+        ),
     ),
     "instagram-keyword-dm-to-sms": TemplateCopy(
         category="Grow",
         summary=(
-            "Move the conversation to SMS before Instagram's 24-hour window closes, with a DM fallback if the text fails."
+            "Leva a conversa para SMS antes do fim da janela de 24 horas do Instagram, com retorno à mensagem direta se o SMS falhar."
         ),
     ),
     "instagram-keyword-email-capture": TemplateCopy(
         category="Grow",
-        summary=("Trade a download for an email address. The answer records consent alongside it."),
+        summary=("Oferece um material para baixar em troca do e-mail e registra o consentimento."),
     ),
     "instagram-keyword-faq-hub": TemplateCopy(
         category="Engage",
-        summary=("One keyword, one hub, four answers, and a way through to a person."),
+        summary=("Uma palavra-chave abre quatro opções de perguntas frequentes ou encaminha para atendimento."),
     ),
     "instagram-keyword-link-drop": TemplateCopy(
         category="Engage",
-        summary=("The simplest one: a keyword in the DM, the link straight back."),
+        summary=("Responde a uma palavra-chave enviada por mensagem direta com o link correspondente."),
     ),
     "instagram-keyword-qualify-quiz": TemplateCopy(
         category="Engage",
-        summary=("Two questions that tag people by where they are, then send each group a different offer."),
+        summary=("Duas perguntas identificam o perfil de cada pessoa e enviam ofertas específicas para cada grupo."),
     ),
     "instagram-keyword-sms-list": TemplateCopy(
         category="Grow",
-        summary=("Collect phone numbers with the consent wording the SMS rules expect."),
+        summary=("Coleta números de telefone com o texto de consentimento necessário para o SMS."),
     ),
     "instagram-keyword-where-is-this-from": TemplateCopy(
         category="Engage",
-        summary=("Answer \u201cwhere is this from?\u201d the moment it lands, with the product and a link."),
+        summary=("Responde imediatamente a perguntas sobre a origem de um produto com sua identificação e um link."),
     ),
     "instagram-keyword-youtube-subscribe": TemplateCopy(
         category="Grow",
-        summary=("Send your Instagram audience to the long version on YouTube."),
+        summary=("Encaminha o público do Instagram para o vídeo completo no YouTube."),
     ),
     "instagram-link-in-bio-capture": TemplateCopy(
         category="Grow",
-        summary=("The link in your bio opens a chat that already knows where they came from."),
+        summary=("O link da bio abre uma conversa que identifica a origem dos contatos."),
     ),
     "instagram-price-question": TemplateCopy(
         category="Convert",
-        summary=("Answers “how much?” in the comments by DM, and asks what they are after before quoting."),
+        summary=(
+            "Responde por mensagem direta a perguntas sobre preço e entende o interesse antes de enviar um orçamento."
+        ),
     ),
     "instagram-story-collab-requests": TemplateCopy(
         category="Grow",
-        summary=("Sort collab replies into brands and creators, capture a brief and tag the request."),
+        summary=(
+            "Classifica propostas de parceria entre marcas e criadores, coleta detalhes e etiqueta a solicitação."
+        ),
     ),
     "instagram-story-limited-time-offer": TemplateCopy(
         category="Convert",
-        summary=("Send the code from your Story, then nudge once before the window closes."),
+        summary=("Envia o cupom do Story e dispara um lembrete antes de fechar a janela."),
     ),
     "instagram-story-mention-thank-you": TemplateCopy(
         category="Engage",
-        summary=("Thanks somebody who mentioned you in a story, and comes back later with an offer."),
+        summary=("Agradece quem mencionou você em um Story e envia uma oferta mais tarde."),
     ),
     "instagram-story-reply-to-conversation": TemplateCopy(
         category="Engage",
-        summary=("Turns a story reply into a real conversation instead of a notification you never answer."),
+        summary=("Inicia uma conversa a partir da resposta a um Story."),
     ),
     "messenger-comment-to-dm": TemplateCopy(
         category="Convert",
-        summary=("Replies to a Facebook comment privately, which is the reply that can actually ask for something."),
+        summary=("Responde a um comentário do Facebook por mensagem privada e pode solicitar informações."),
     ),
     "messenger-quote-request": TemplateCopy(
         category="Convert",
-        summary=("Collects the three details you need to quote, one question at a time, and saves each one."),
+        summary=("Coleta e salva três informações necessárias para criar um orçamento, uma pergunta por vez."),
     ),
     "messenger-welcome": TemplateCopy(
         category="Starters",
-        summary=("What a first-time Messenger contact hears, in four short messages rather than one wall."),
+        summary=("Recebe novos contatos do Messenger com quatro mensagens curtas."),
     ),
     "out-of-hours-reply": TemplateCopy(
         category="Engage",
-        summary=("Answers outside opening hours with when you are next open, so nobody is left waiting."),
+        summary=("Responde fora do horário de atendimento e informa quando você voltará."),
     ),
     "sms-appointment-reminder": TemplateCopy(
         category="Engage",
-        summary=("Texts a reminder before the appointment, and again when it is close."),
+        summary=("Envia um SMS de lembrete antes do compromisso e outro quando ele se aproxima."),
     ),
     "sms-keyword-opt-in": TemplateCopy(
         category="Starters",
-        summary=("Keyword opt-in over SMS that records consent and tags the subscriber."),
+        summary=("Registra o consentimento por palavra-chave via SMS e etiqueta o inscrito."),
     ),
     "sms-review-request": TemplateCopy(
         category="Engage",
-        summary=("Waits a few days, asks for a review, and stops asking the people who already left one."),
+        summary=("Aguarda alguns dias, solicita uma avaliação e deixa de perguntar a quem já avaliou."),
     ),
     "telegram-booking-enquiry": TemplateCopy(
         category="Convert",
-        summary=("Takes a booking enquiry over Telegram and saves the date, the size and the contact."),
+        summary=("Recebe uma solicitação de reserva pelo Telegram e salva a data, o tamanho do grupo e o contato."),
     ),
     "telegram-support-triage": TemplateCopy(
         category="Engage",
-        summary=("Sorts an incoming support message into the right queue and tags it for whoever picks it up."),
+        summary=("Encaminha uma mensagem de suporte para a fila certa e a etiqueta para quem for atendê-la."),
     ),
     "telegram-welcome-and-faq": TemplateCopy(
         category="Starters",
-        summary=("Telegram welcome message with a three-way FAQ menu behind quick replies."),
+        summary=("Recebe contatos no Telegram com três opções de perguntas frequentes em respostas rápidas."),
     ),
     "waitlist-signup": TemplateCopy(
         category="Grow",
-        summary=("Collects an email for the waitlist and tags the person so you can message the list later."),
+        summary=("Coleta o e-mail da lista de espera e etiqueta a pessoa para permitir mensagens futuras."),
     ),
     "whatsapp-opening-hours": TemplateCopy(
         category="Engage",
-        summary=("Answers “are you open?” with the real answer for the day it is asked."),
+        summary=("Responde se o estabelecimento está aberto considerando o dia da pergunta."),
     ),
     "whatsapp-order-status": TemplateCopy(
         category="Engage",
-        summary=("Asks for the order number, looks it up, and says where it is."),
+        summary=("Solicita o número do pedido, consulta e informa o status."),
     ),
 }
 

@@ -46,8 +46,8 @@ from visiting a stranger's address.
                   "Steps", the word the template gallery tile used to get
                   somebody here. "Nodes" is the graph's word for the same thing.
                 {% endcomment %}
-                · {{ flow.graph.nodes|length }} step{{ flow.graph.nodes|length|pluralize }},
-                {{ flow.triggers|length }} trigger{{ flow.triggers|length|pluralize }}
+                · {{ flow.graph.nodes|length }} etapa{{ flow.graph.nodes|length|pluralize }},
+                {{ flow.triggers|length }} gatilho{{ flow.triggers|length|pluralize }}
                 {% if flow.key == plan.document.entry %}
                 <span class="status-pill status-pill-info ml-1">Fluxo principal</span>
                 {% endif %}
@@ -84,7 +84,7 @@ from visiting a stranger's address.
                   knows.
                 {% endcomment %}
                 <span class="font-sans text-xs" style="color: var(--text-tertiary);">
-                    (in {{ call.flow_name }})
+                    (em {{ call.flow_name }})
                 </span>
             </li>
             {% endfor %}
@@ -137,7 +137,7 @@ from visiting a stranger's address.
                         </p>
                     </div>
                     <select name="trigger|{{ choice.key }}|action" class="form-input-styled" style="width: 9rem;"
-                            aria-label="Keep or skip the {{ choice.label }} trigger on {{ choice.flow_name }}">
+                            aria-label="Manter ou ignorar o gatilho {{ choice.label }} em {{ choice.flow_name }}">
                         <option value="keep" {% if choice.keep %}selected{% endif %}>Manter</option>
                         <option value="skip" {% if not choice.keep %}selected{% endif %}>Ignorar</option>
                     </select>
@@ -165,7 +165,7 @@ from visiting a stranger's address.
         {% endcomment %}
         <div class="flex flex-wrap items-center gap-2">
             <button type="submit" name="then" value="import" class="btn-pill-primary">
-                Import {{ plan.document.flows|length }} flow{{ plan.document.flows|length|pluralize }}
+                Importar {{ plan.document.flows|length }} fluxo{{ plan.document.flows|length|pluralize }}
             </button>
             <button type="submit" class="btn-pill-secondary">Salvar para depois</button>
             <a href="{{ list_url }}" class="btn-link">Voltar aos fluxos</a>

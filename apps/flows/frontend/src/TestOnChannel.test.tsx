@@ -150,7 +150,7 @@ describe("the preview button", () => {
     renderWith(makeStore(), <TestOnChannel />);
     fireEvent.click(screen.getByRole("button", { name: "Testar este fluxo" }));
 
-    expect(await screen.findByText(/The server answered 500/, {}, SETTLE)).toBeInTheDocument();
+    expect(await screen.findByText(/O servidor respondeu com o código 500/, {}, SETTLE)).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
   });
 });

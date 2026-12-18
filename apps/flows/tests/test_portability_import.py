@@ -180,7 +180,7 @@ class TestTheGraphLimitsApply:
         assert parsed is not None
         plan = portability.plan_import(tenancy.workspace, parsed, {})
         assert plan.can_apply
-        assert any("cannot be published" in note for note in plan.notes)
+        assert any("só poderá ser publicado após a correção" in note for note in plan.notes)
 
 
 class TestNothingIsCreatedBeforeTheConfirm:
@@ -245,7 +245,7 @@ class TestNothingIsCreatedBeforeTheConfirm:
             clean.workspace, document, {"segment": {segment.key: {"action": portability.ACTION_CREATE}}}
         )
         problem = next(r for r in plan.resolutions if r.requirement.kind == "segment")
-        assert "cannot be created from a template" in problem.problem
+        assert "Não é possível criar este tipo de item a partir de um modelo" in problem.problem
 
 
 class TestUntrustedContent:
@@ -351,7 +351,7 @@ class TestUntrustedContent:
 
         assert not portability.requirements_for(parsed)
         plan = portability.plan_import(tenancy.workspace, parsed, {})
-        assert any("nothing in it actually uses" in note for note in plan.notes)
+        assert any("requisito(s) sem uso" in note for note in plan.notes)
 
     def test_two_references_claiming_one_name_are_both_rewritten(self, tenancy: Any) -> None:
         """A hostile manifest folds two references onto one question — both must move.
@@ -427,7 +427,7 @@ class TestUntrustedContent:
             tenancy.workspace, parsed, {"link_handle": {requirement.key: {"value": "x" * 101}}}
         )
         assert not plan.can_apply
-        assert "At most 100 characters." in [r.problem for r in plan.unanswered]
+        assert "No máximo 100 caracteres." in [r.problem for r in plan.unanswered]
 
     def test_a_blank_channel_is_reported_as_the_widening_it_is(self, tenancy: Any) -> None:
         """SPEC §5: a null connection is every platform the *type* supports."""
@@ -453,7 +453,7 @@ class TestUntrustedContent:
             tenancy.workspace, parsed, {"platform": {"telegram": {"id": portability.ANY_CONNECTION}}}
         )
         assert plan.can_apply
-        assert any("every account their kind works on" in note for note in plan.notes)
+        assert any("todas as contas compatíveis" in note for note in plan.notes)
 
     def test_an_external_request_url_is_surfaced_before_the_import_can_run(self, tenancy: Any) -> None:
         """The importer did not choose this address, so they are shown it."""

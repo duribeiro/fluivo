@@ -79,7 +79,7 @@ can honour it is a fact that changes when an adapter ships.
     <option value="random" {% if config.public_reply.mode == "random" %}selected{% endif %}>Um destes textos, aleatoriamente</option>
 </select>
 <textarea name="public_reply_texts" rows="2" class="form-input-styled"
-          placeholder="One reply per line">{{ config.public_reply.texts|lines }}</textarea>
+          placeholder="Uma resposta por linha">{{ config.public_reply.texts|lines }}</textarea>
 <p class="text-xs mt-1" style="color: var(--text-tertiary);">
     A resposta pública é enviada primeiro. A primeira mensagem do fluxo é enviada como resposta privada, uma vez por comentário e em até sete dias.
 </p>

@@ -201,7 +201,7 @@ describe("what the server answers", () => {
     await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
 
     expect(store.getState().save.state).toBe("error");
-    expect(store.getState().save.message).toContain("permission");
+    expect(store.getState().save.message).toContain("permissão");
     autosave.stop();
   });
 
@@ -214,7 +214,7 @@ describe("what the server answers", () => {
     edit("a");
     await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
 
-    expect(store.getState().save.message).toContain("session expired");
+    expect(store.getState().save.message).toContain("sessão expirou");
     autosave.stop();
   });
 
@@ -229,7 +229,7 @@ describe("what the server answers", () => {
     // A TypeError from fetch, not an ApiError — it must still reach the retry
     // ladder rather than escaping as an unhandled rejection.
     expect(store.getState().save.state).toBe("error");
-    expect(store.getState().save.message).toContain("Retrying");
+    expect(store.getState().save.message).toContain("Tentando novamente");
 
     await vi.advanceTimersByTimeAsync(2000);
     expect(puts()).toHaveLength(2);

@@ -1,5 +1,6 @@
 """The flow list and the builder's host page."""
 
+import json
 from unittest import mock
 
 import pytest
@@ -53,7 +54,7 @@ class TestTheList:
         response = client_for(tenancy.owner).get(list_url(tenancy))
         groups = response.context["groups"]
 
-        assert [group["label"] for group in groups] == ["Live", "Draft"]
+        assert [group["label"] for group in groups] == ["Publicado", "Rascunho"]
         assert [[f.name for f in group["flows"]] for group in groups] == [["Running one"], ["Unfinished one"]]
         assert "Onboarding ·" in response.content.decode()
 
@@ -128,9 +129,9 @@ class TestTheList:
         # The empty state's own wording, not the page lede: the lede renders
         # for a full workspace too, so asserting it would pass with no empty
         # state on the page at all.
-        assert "No flows here yet" in client.get(list_url(tenancy)).content.decode()
+        assert "Nenhum fluxo ainda" in client.get(list_url(tenancy)).content.decode()
         create_flow(workspace=tenancy.workspace, name="Welcome")
-        assert "Nothing matches these filters" in client.get(list_url(tenancy), {"q": "zzz"}).content.decode()
+        assert "Nenhum fluxo encontrado" in client.get(list_url(tenancy), {"q": "zzz"}).content.decode()
 
 
 class TestThePlatformsOnTheRow:
@@ -222,14 +223,14 @@ class TestTemplatesInTheEmptyState:
         response = client_for(tenancy.owner).get(list_url(tenancy))
 
         assert response.context["template_cards"], "an empty workspace got no cards"
-        assert "Start from a template" in response.content.decode()
+        assert "Começar com um modelo" in response.content.decode()
 
     def test_it_links_to_the_full_gallery(self, tenancy, client_for):
         response = client_for(tenancy.owner).get(list_url(tenancy))
         total = response.context["template_total"]
 
         assert total > len(response.context["template_cards"])
-        assert f"Browse all {total}" in response.content.decode()
+        assert f"Ver todos ({total})" in response.content.decode()
 
     def test_a_workspace_with_a_flow_is_not(self, tenancy, client_for):
         create_flow(workspace=tenancy.workspace, name="Welcome")
@@ -237,7 +238,7 @@ class TestTemplatesInTheEmptyState:
         response = client_for(tenancy.owner).get(list_url(tenancy))
 
         assert response.context["template_cards"] == []
-        assert "Browse all" not in response.content.decode()
+        assert "Ver todos (" not in response.content.decode()
 
     def test_a_filtered_empty_result_keeps_the_filter_wording(self, tenancy, client_for):
         """An empty *result* is not an empty workspace. Offering templates to
@@ -248,7 +249,7 @@ class TestTemplatesInTheEmptyState:
         response = client_for(tenancy.owner).get(list_url(tenancy), {"q": "zzz"})
 
         assert response.context["template_cards"] == []
-        assert "Nothing matches these filters" in response.content.decode()
+        assert "Nenhum fluxo encontrado" in response.content.decode()
 
     @pytest.mark.parametrize("role", [WorkspaceRole.AGENT, WorkspaceRole.VIEWER])
     def test_a_role_that_cannot_edit_is_not_offered_them(self, tenancy, client_for, role):
@@ -268,7 +269,7 @@ class TestTemplatesInTheEmptyState:
         # "Browse all", not the heading: the rows partial's own empty state
         # points *at* the panel ("Start from a template above"), so the heading
         # appears either way. The link only exists inside the panel.
-        assert "Browse all" not in body
+        assert "Ver todos (" not in body
         assert "<html" not in body
 
     def test_the_cards_say_which_channel_they_need(self, tenancy, client_for):
@@ -277,7 +278,7 @@ class TestTemplatesInTheEmptyState:
         rather than as the bare word, which "Also needs:" would also satisfy."""
         body = client_for(tenancy.owner).get(list_url(tenancy)).content.decode()
 
-        assert "Needs Instagram" in body
+        assert "Requer Instagram" in body
 
     def test_the_featured_cards_are_not_all_one_channel(self, tenancy, client_for):
         """What _featured() exists for. The library is alphabetical, so a plain
@@ -297,7 +298,7 @@ class TestTemplatesInTheEmptyState:
         render of the core Flows page — silent apart from the console."""
         body = client_for(tenancy.owner).get(list_url(tenancy)).content.decode()
 
-        assert "Start from a template" in body, "the panel did not render, so this asserts nothing"
+        assert "Começar com um modelo" in body, "the panel did not render, so this asserts nothing"
         assert "matches(" not in body
 
     def test_a_populated_list_asks_the_library_for_nothing(self, tenancy, client_for, monkeypatch):
@@ -331,7 +332,7 @@ class TestMutations:
             reverse("flows:create", kwargs={"workspace_id": tenancy.workspace.pk}), {"name": "  "}
         )
 
-        assert "Name required" in response.headers["HX-Trigger"]
+        assert json.loads(response.headers["HX-Trigger"])["showToast"]["title"] == "Nome obrigatório"
         assert Flow.objects.for_workspace(tenancy.workspace).count() == 0
 
     def test_renaming_also_moves_the_folder(self, tenancy, client_for):
@@ -369,7 +370,6 @@ class TestMutations:
     def test_restoring_past_the_plan_limit_is_a_toast_not_a_500(self, tenancy, client_for, monkeypatch):
         """Restoring a flow with a published version puts it back live, so it
         takes the plan check — and its refusal used to escape as a 500."""
-        import json
 
         from apps.flows import services
 
@@ -387,7 +387,7 @@ class TestMutations:
 
         toast = json.loads(response.headers["HX-Trigger"])["showToast"]
         assert response.status_code == 204
-        assert toast["title"] == "Not restored"
+        assert toast["title"] == "Não foi possível restaurar"
         assert "switch one off" in toast["body"]
         flow.refresh_from_db()
         assert flow.status == FlowStatus.ARCHIVED
@@ -457,7 +457,7 @@ class TestTheBuilderPage:
             )
 
         assert 'data-can-edit="false"' in body
-        assert "Read-only" in body
+        assert "Somente leitura" in body
 
     def test_the_header_leaves_the_version_to_the_builder(self, tenancy, client_for):
         """The page header says nothing about draft-versus-live.
@@ -618,7 +618,7 @@ class TestRenameValidation:
         response = client_for(tenancy.owner).post(action_url("flows:rename", tenancy, flow), {"name": "   "})
         flow.refresh_from_db()
 
-        assert "Name required" in response.headers["HX-Trigger"]
+        assert json.loads(response.headers["HX-Trigger"])["showToast"]["title"] == "Nome obrigatório"
         assert flow.name == "Welcome"
 
     def test_an_over_long_name_is_truncated_rather_than_erroring(self, tenancy, client_for):
@@ -675,7 +675,7 @@ class TestTheLiveSwitch:
 
         flow.refresh_from_db()
         assert flow.status == FlowStatus.OFFLINE
-        assert "have not been live yet" in response.headers["HX-Trigger"]
+        assert "ainda não foram publicadas" in json.loads(response.headers["HX-Trigger"])["showToast"]["body"]
         assert row.can_switch is False
 
     def test_on_refuses_a_draft(self, tenancy, client_for):
@@ -692,7 +692,7 @@ class TestTheLiveSwitch:
         response = client_for(tenancy.owner).post(action_url("flows:set_live", tenancy, flow), {"live": "0"})
 
         assert response.status_code == 204
-        assert "Not set offline" in response.headers["HX-Trigger"]
+        assert json.loads(response.headers["HX-Trigger"])["showToast"]["title"] == "Não foi possível desativar"
 
     @pytest.mark.parametrize("role", [WorkspaceRole.AGENT, WorkspaceRole.VIEWER])
     def test_a_role_that_cannot_edit_cannot_flip_it(self, tenancy, client_for, role):

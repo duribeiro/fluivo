@@ -80,7 +80,7 @@ cancel.
     <div class="list-toolbar">
         <label class="search-field w-full sm:w-64">
             {% include "partials/_nav_icon.html" with name="search" icon_size=16 %}
-            <input type="search" x-model="q" placeholder="Search {{ cards|length }} templates"
+            <input type="search" x-model="q" placeholder="Buscar entre {{ cards|length }} modelos"
                    class="search-input" aria-label="Buscar modelos">
         </label>
         {% filter_popover groups=filter_groups noun="modelo" %}

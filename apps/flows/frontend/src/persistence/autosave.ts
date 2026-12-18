@@ -130,7 +130,7 @@ export function installAutosave(store: BuilderStore): Autosave {
     }
 
     // Transport or 5xx: the graph is still in the store, so keep trying.
-    store.getState().setSave({ state: "error", message: `${error.message} Retrying…`, issues: [] });
+    store.getState().setSave({ state: "error", message: `${error.message} Tentando novamente…`, issues: [] });
     const delay = BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)] ?? 30000;
     attempt += 1;
     schedule(delay);
