@@ -363,4 +363,4 @@ class TestListing:
         """No adapter is registered, and the detail page is still complete."""
         body = client_for(tenancy.owner).get(url_for("detail", tenancy, connection)).content.decode()
         assert "4096" in body  # Telegram's max_text_len
-        assert "Messaging window" in body
+        assert "Janela de mensagens" in body

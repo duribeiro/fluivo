@@ -67,7 +67,7 @@ class _DemoWorkspace:
     """
 
     id: UUID = UUID(int=0)
-    name: str = "BrightBean Chat"
+    name: str = "Fluivo"
     icon: str = ""
 
 

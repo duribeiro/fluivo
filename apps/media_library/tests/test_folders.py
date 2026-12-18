@@ -134,7 +134,7 @@ class TestDeletingAFolderWhoseChildrenWouldCollide:
             delete_folder(folder)
 
         message = str(exc.value)
-        assert "X" in message and "Rename" in message
+        assert "X" in message and "Renomear" in message
 
     def test_nothing_is_deleted_or_moved(self, workspace):
         folder = self._build_collision(workspace)
@@ -152,7 +152,7 @@ class TestDeletingAFolderWhoseChildrenWouldCollide:
         response = editor_client.post(url)
 
         assert response.status_code == 400
-        assert "Rename" in response.content.decode()
+        assert "Renomear" in response.content.decode()
 
     def test_the_same_name_under_a_different_parent_is_still_fine(self, workspace):
         """The collision check must not refuse an ordinary delete."""

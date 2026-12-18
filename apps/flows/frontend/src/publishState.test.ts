@@ -19,22 +19,22 @@ function save(patch: Partial<SaveSlice> = {}): SaveSlice {
 describe("publishView", () => {
   const published = save({ version: version(2, true), publishedVersion: version(2, true) });
 
-  it("offers Set offline on a published flow with nothing new to publish", () => {
+  it("offers Desativar fluxo on a published flow with nothing new to publish", () => {
     const view = publishView(published, "active", 2, 1);
 
-    expect(view.statusLabel).toBe("Live v2");
+    expect(view.statusLabel).toBe("Publicado v2");
     expect(view.action).toBe("offline");
-    expect(view.publishLabel).toBe("Set offline");
-    expect(view.publishHint).toBe("Stops this flow now, including conversations already in it.");
+    expect(view.publishLabel).toBe("Desativar fluxo");
+    expect(view.publishHint).toBe("Interrompe o fluxo imediatamente, inclusive as conversas em andamento.");
     expect(view.secondary).toBeNull();
   });
 
   it("calls out a published flow whose triggers are all off and offers to turn them on", () => {
     const view = publishView(published, "active", 2, 0);
 
-    expect(view.statusLabel).toBe("Live v2 · Triggers off");
+    expect(view.statusLabel).toBe("Publicado v2 · Gatilhos desativados");
     expect(view.action).toBe("enable");
-    expect(view.publishLabel).toBe("Turn on triggers");
+    expect(view.publishLabel).toBe("Ativar gatilhos");
     // Still live for the API, sequences and other flows, so it still needs a way out.
     expect(view.secondary).toBe("offline");
   });
@@ -42,68 +42,68 @@ describe("publishView", () => {
   it("calls out a published flow with no triggers", () => {
     const view = publishView(published, "active", 0, 0);
 
-    expect(view.statusLabel).toBe("Live v2 · No triggers");
+    expect(view.statusLabel).toBe("Publicado v2 · Sem gatilhos");
     // "All off" needs at least one trigger, so there is nothing to turn on.
     expect(view.action).toBe("offline");
   });
 
-  it("offers Set live again as soon as an edit is pending", () => {
+  it("offers Publicar again as soon as an edit is pending", () => {
     const view = publishView(save({ ...published, state: "dirty" }), "active", 2, 1);
 
     expect(view.action).toBe("publish");
-    expect(view.publishLabel).toBe("Set live");
+    expect(view.publishLabel).toBe("Publicar");
     expect(view.publishHint).toBeNull();
-    expect(view.saveLabel).toBe("Unsaved changes");
+    expect(view.saveLabel).toBe("Alterações não salvas");
     // The flow is still live while the edit waits, so it can still be switched off.
     expect(view.secondary).toBe("offline");
   });
 
-  it("offers Set live first and Set offline beside it for a saved draft of a live flow", () => {
+  it("offers Publicar first and Desativar fluxo beside it for a saved draft of a live flow", () => {
     // A draft that does not validate must not stand between a live flow and
     // switching it off.
     const view = publishView(save({ version: version(3, false), publishedVersion: version(2, true) }), "active", 2, 1);
 
     expect(view.action).toBe("publish");
-    expect(view.publishLabel).toBe("Set live");
+    expect(view.publishLabel).toBe("Publicar");
     expect(view.secondary).toBe("offline");
   });
 
   it("names a saved draft while still showing the published status", () => {
     const view = publishView(save({ version: version(3, false), publishedVersion: version(2, true) }), "active", 2, 0);
 
-    expect(view.statusLabel).toBe("Live v2 · Triggers off");
-    expect(view.saveLabel).toBe("No changes · Draft v3");
+    expect(view.statusLabel).toBe("Publicado v2 · Gatilhos desativados");
+    expect(view.saveLabel).toBe("Sem alterações · Rascunho v3");
   });
 
-  it("says Archived even when a published version exists", () => {
+  it("says Arquivado even when a published version exists", () => {
     const view = publishView(published, "archived", 2, 1);
 
-    expect(view.statusLabel).toBe("Archived");
+    expect(view.statusLabel).toBe("Arquivado");
     expect(view.action).toBe("publish");
   });
 
-  it("says Offline and offers Set live, without calling its last live version a draft", () => {
+  it("says Offline and offers Publicar, without calling its last live version a draft", () => {
     const view = publishView(save({ version: version(2, false, "2026-10-01"), publishedVersion: null }), "offline", 2, 1);
 
-    expect(view.statusLabel).toBe("Offline");
+    expect(view.statusLabel).toBe("Inativo");
     expect(view.statusTone).toBe("warning");
     expect(view.action).toBe("publish");
-    expect(view.publishLabel).toBe("Set live");
+    expect(view.publishLabel).toBe("Publicar");
     expect(view.secondary).toBeNull();
-    expect(view.saveLabel).toBe("No changes");
+    expect(view.saveLabel).toBe("Sem alterações");
   });
 
-  it("still names an edit made while offline, because Set live will publish it", () => {
+  it("still names an edit made while offline, because Publicar will publish it", () => {
     const view = publishView(save({ version: version(3, false), publishedVersion: null }), "offline", 2, 1);
 
-    expect(view.saveLabel).toBe("No changes · Draft v3");
+    expect(view.saveLabel).toBe("Sem alterações · Rascunho v3");
   });
 
   it("uses Draft before publication", () => {
     const view = publishView(save(), "draft");
 
     expect(view.secondary).toBeNull();
-    expect(view.statusLabel).toBe("Draft");
-    expect(view.saveLabel).toBe("No changes");
+    expect(view.statusLabel).toBe("Rascunho");
+    expect(view.saveLabel).toBe("Sem alterações");
   });
 });

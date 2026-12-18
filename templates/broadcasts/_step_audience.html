@@ -27,8 +27,8 @@ operator agrees to is computed from the rules they are looking at.
         hx-swap="innerHTML"
         hx-trigger="submit, change delay:400ms, input changed delay:600ms"
         @submit.prevent>
-    <h2 class="wizard-title">Who receives this?</h2>
-    <p class="wizard-lede">Pick a saved segment or build the rules. The count updates as you go, and nobody is messaged until the last step.</p>
+    <h2 class="wizard-title">Quem receberá esta mensagem?</h2>
+    <p class="wizard-lede">Escolha um segmento salvo ou construa as regras. A contagem é atualizada a cada alteração e as mensagens só são enviadas na última etapa.</p>
 
     {% comment %}
       Option cards rather than a select (HANDOFF §3): the choice between a
@@ -37,13 +37,13 @@ operator agrees to is computed from the rules they are looking at.
       preview form above and the save form below read the same value.
     {% endcomment %}
     <fieldset class="option-cards mb-4">
-      <legend class="sr-only">Audience</legend>
+      <legend class="sr-only">Público</legend>
       {% for option in filter_config.segments %}
       <label class="option-card">
         <input type="radio" name="segment" value="{{ option.value }}" x-model="segment">
         <span class="option-card-body">
           <span class="option-card-title">{{ option.label }}</span>
-          <span class="option-card-text">Saved segment, copied as it is now</span>
+          <span class="option-card-text">Segmento salvo, copiado como está agora</span>
         </span>
         <span class="option-card-radio" aria-hidden="true"></span>
       </label>
@@ -51,8 +51,8 @@ operator agrees to is computed from the rules they are looking at.
       <label class="option-card">
         <input type="radio" name="segment" value="" x-model="segment">
         <span class="option-card-body">
-          <span class="option-card-title">Build the rules</span>
-          <span class="option-card-text">Tags, fields, channels — anything the contact list can filter on</span>
+          <span class="option-card-title">Construir regras</span>
+          <span class="option-card-text">Etiquetas, campos, canais e qualquer outro critério disponível na lista de contatos</span>
         </span>
         <span class="option-card-radio" aria-hidden="true"></span>
       </label>
@@ -70,7 +70,7 @@ operator agrees to is computed from the rules they are looking at.
     {% include "broadcasts/_audience_preview.html" %}
   </div>
 
-  <p class="wizard-hint mt-3">Opted-out contacts, and anyone the channel will not let you message, are left out automatically.</p>
+  <p class="wizard-hint mt-3">Contatos com inscrição cancelada e contatos que o canal não permite contatar são excluídos automaticamente.</p>
 
   <form class="wizard-actions" data-wizard-save
         hx-post="{% url 'broadcasts:save_audience' workspace_id=request.workspace.id broadcast_id=broadcast.id %}"
@@ -80,7 +80,7 @@ operator agrees to is computed from the rules they are looking at.
     <input type="hidden" name="filter" :value="serialised">
     <input type="hidden" name="segment" :value="segment">
     {% include "broadcasts/_step_back.html" %}
-    <button type="submit" class="btn-pill-primary">Continue</button>
+    <button type="submit" class="btn-pill-primary">Continuar</button>
   </form>
 </div>
 </div>

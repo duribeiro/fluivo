@@ -1,3 +1,5 @@
+
+{% load common_extras %}
 {% load humanize %}
 {% comment %}
 The subscriber panel: who is on the sequence, and the manual add/remove SPEC §12
@@ -10,7 +12,7 @@ apps/contacts/views.py::_selected documents for the bulk endpoints.
 {% endcomment %}
 <section class="rounded-xl border p-3 sm:p-4" style="border-color: var(--border); background: var(--surface-1);">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 class="text-xs font-semibold uppercase tracking-wide" style="color: var(--text-tertiary);">Subscribers</h2>
+        <h2 class="text-xs font-semibold uppercase tracking-wide" style="color: var(--text-tertiary);">Inscritos</h2>
         <form hx-get="{% url 'campaigns:subscribers' workspace_id=request.workspace.id sequence_id=sequence.id %}"
               hx-target="#sequence-subscribers"
               hx-swap="innerHTML"
@@ -18,7 +20,7 @@ apps/contacts/views.py::_selected documents for the bulk endpoints.
             <label for="subscriber-status" class="sr-only">Status</label>
             <select id="subscriber-status" name="status" class="form-input-styled" style="width: 10rem;">
                 {% for value, label in status_options %}
-                <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+                <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label|pt_label }}</option>
                 {% endfor %}
             </select>
         </form>
@@ -32,8 +34,8 @@ apps/contacts/views.py::_selected documents for the bulk endpoints.
       the action.
     {% endcomment %}
     <div class="crm-typeahead mb-3">
-        <label for="subscriber-search" class="sr-only">Find a contact</label>
-        <input type="search" id="subscriber-search" name="q" placeholder="Find a contact to subscribe" maxlength="200"
+        <label for="subscriber-search" class="sr-only">Buscar contato</label>
+        <input type="search" id="subscriber-search" name="q" placeholder="Buscar contato para inscrever" maxlength="200"
                hx-get="{% url 'campaigns:subscriber_suggest' workspace_id=request.workspace.id sequence_id=sequence.id %}"
                hx-trigger="input changed delay:200ms, focus"
                hx-target="#subscriber-suggestions"
@@ -41,8 +43,8 @@ apps/contacts/views.py::_selected documents for the bulk endpoints.
         <div id="subscriber-suggestions"></div>
     </div>
     <p class="text-xs mb-3" style="color: var(--text-tertiary);">
-        Or subscribe people in bulk from the
-        <a href="{% url 'contacts:list' workspace_id=request.workspace.id %}" class="btn-text-hover-primary">contact list</a>.
+        Ou inscreva contatos em massa pela
+        <a href="{% url 'contacts:list' workspace_id=request.workspace.id %}" class="btn-text-hover-primary">lista de contatos</a>.
     </p>
     {% endif %}
 
@@ -55,10 +57,10 @@ apps/contacts/views.py::_selected documents for the bulk endpoints.
     {% endcomment %}
     {% if enrolled_total %}
     <p class="text-sm" style="color: var(--text-secondary);">
-      Nobody is {{ status }} right now. {{ enrolled_total }} enrolled in all.
+      Ninguém está {{ status }} no momento. {{ enrolled_total }} inscritos no total.
     </p>
     {% else %}
-    <p class="text-sm" style="color: var(--text-secondary);">Nobody here yet.</p>
+    <p class="text-sm" style="color: var(--text-secondary);">Nenhum contato por aqui.</p>
     {% endif %}
     {% else %}
     {% comment %}
@@ -69,10 +71,9 @@ apps/contacts/views.py::_selected documents for the bulk endpoints.
     {% endcomment %}
     <p class="text-xs mb-2" style="color: var(--text-tertiary);">
         {% if truncated %}
-            Showing the {{ subscriber_cap }} most recent of {{ subscriber_total }}.
-            Filter or export from the contact list to see the rest.
+            Exibindo os {{ subscriber_cap }} mais recentes de {{ subscriber_total }}. Filtre ou exporte pela lista de contatos para ver os demais.
         {% else %}
-            {{ subscriber_total }} {% if status == "active" %}active{% else %}{{ status }}{% endif %}.
+            {{ subscriber_total }} {% if status == "active" %}ativos{% else %}{{ status }}{% endif %}.
         {% endif %}
     </p>
     <ul class="divide-y" style="border-color: var(--border);">
@@ -91,18 +92,18 @@ apps/contacts/views.py::_selected documents for the bulk endpoints.
                 {% endcomment %}
                 <p class="text-xs" style="color: var(--text-tertiary);">
                     {% if enrollment.status == "completed" %}
-                    Finished {{ enrollment.updated_at|naturaltime }}
+                    Concluídos {{ enrollment.updated_at|naturaltime }}
                     {% elif enrollment.status == "unsubscribed" %}
-                    Unsubscribed {{ enrollment.updated_at|naturaltime }}
+                    Inscrição cancelada {{ enrollment.updated_at|naturaltime }}
                     {% else %}
-                    Step {{ enrollment.current_step }}{% if enrollment.next_run_at %} · next {{ enrollment.next_run_at|naturaltime }}{% endif %}
+                    Etapa {{ enrollment.current_step }}{% if enrollment.next_run_at %} · próxima {{ enrollment.next_run_at|naturaltime }}{% endif %}
                     {% endif %}
                 </p>
             </div>
             {% if can_edit and enrollment.status == "active" %}
             <button type="button" class="btn-outline btn-inline btn-danger-soft"
                     hx-post="{% url 'campaigns:subscriber_remove' workspace_id=request.workspace.id sequence_id=sequence.id enrollment_id=enrollment.id %}"
-                    hx-swap="none">Remove</button>
+                    hx-swap="none">Remover</button>
             {% endif %}
         </li>
         {% endfor %}

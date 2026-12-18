@@ -42,21 +42,21 @@
    ═══════════════════════════════════════════════════════════════ */
 
 :root {
-  /* Brand Tokens - BrightBean Orange */
-  --brand-50:  #FFF7ED;
-  /* Between 50 and 100: the redesign's active/selected tint. A touch warmer
+  /* Brand Tokens - confident blue */
+  --brand-50:  #F3F7FF;
+  /* Between 50 and 100: the redesign's active/selected tint. A touch stronger
      than --brand-50, which stays where it is because the auth pages and the
      flow-builder palette drawers are built on it. */
-  --brand-75:  #FFF3E8;
-  --brand-100: #FFEDD5;
-  --brand-200: #FED7AA;
-  --brand-300: #FDBA74;
-  --brand-400: #FB923C;
-  --brand-500: #F97316;
-  --brand-600: #EA580C;
-  --brand-700: #C2410C;
-  --brand-800: #9A3412;
-  --brand-900: #7C2D12;
+  --brand-75:  #EDF3FF;
+  --brand-100: #E0EBFF;
+  --brand-200: #B7CFFF;
+  --brand-300: #86ACFF;
+  --brand-400: #5284EF;
+  --brand-500: #0850E2;
+  --brand-600: #0642BE;
+  --brand-700: #04359A;
+  --brand-800: #052971;
+  --brand-900: #061E56;
 
   /* Brand Tokens - BrightBean Green (the bean in the logo) — selection
      controls (checkboxes, toggle switches), and from the redesign onwards the
@@ -78,7 +78,7 @@
      property, so rgba() needs them spelled out. Studio references
      --primary-rgb from .btn-primary-tint but never defines it, so that
      utility silently falls back to a literal and stops white-labelling. */
-  --brand-500-rgb:   249, 115, 22;
+  --brand-500-rgb:   8, 80, 226;
   --error-500-rgb:   239, 68, 68;
   --success-500-rgb: 148, 164, 63;  /* = --brand-green-500 */
   --info-500-rgb:    59, 130, 246;
@@ -114,7 +114,7 @@
      --flow-group-content-soft, so moving it would silently recolour the flow
      builder's content drawer along with every nav row. */
   --primary-tint:  var(--brand-75);
-  --primary-tint-border: #FBD3AF;
+  --primary-tint-border: #B8CFFF;
   /* Studio's .btn-primary-tint reads var(--primary-rgb, 249, 115, 22) with no
      definition anywhere, so the fallback always won and the tint stayed orange
      after a rebrand. Defined here, it tracks the brand ramp like everything else. */
@@ -127,8 +127,7 @@
      control on a screen reads as a second call to action.
 
      The CTA fills one step darker than --primary. White on --brand-500 is
-     2.8:1, white on --brand-600 is 3.6:1 — enough for the 14px semibold label
-     every primary button carries, and still unmistakably the brand.
+     above 4.5:1, with the darker CTA shade offering higher contrast for accessible button text.
      apps/common/tests/test_colour_roles.py fails on any --primary or
      --brand-* read outside the allowlisted rules, so a new orange control has
      to be argued for there rather than slipping in. */
@@ -346,6 +345,25 @@ body {
 }
 
 /* --- The workspace button ------------------------------------------------ */
+.sidebar-product-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 16px 6px;
+  min-height: 46px;
+  text-decoration: none;
+}
+.sidebar-product-brand .sidebar-ws-name {
+  font-size: 19px;
+  letter-spacing: -0.04em;
+}
+@media (min-width: 1024px) {
+  .sidebar-collapsed .sidebar-product-brand,
+  html.sidebar-is-collapsed .sidebar-initial .sidebar-product-brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}
 .sidebar-ws { border-bottom: 1px solid var(--divider); }
 .sidebar-ws-btn {
   display: flex;

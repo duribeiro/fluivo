@@ -1,4 +1,4 @@
-<h2>You have been invited to {{ invitation.organization.name }}</h2>
+<h2>Você recebeu um convite para {{ invitation.organization.name }}</h2>
 
 {% if error %}<p class="messages">{{ error }}</p>{% endif %}
 
@@ -6,10 +6,10 @@
   {# Both links carry ?next back to this page. Without it an existing account #}
   {# lands on / after signing in, and since user_signed_up never fires for a  #}
   {# login the invitation is silently never accepted.                          #}
-  <p>Create an account or sign in with {{ invitation.email }} to accept.</p>
+  <p>Crie uma conta ou entre com {{ invitation.email }} para aceitar.</p>
   <p>
-    <a href="{% url 'account_signup' %}?next={{ request.path|urlencode:"" }}">Create an account</a> ·
-    <a href="{% url 'account_login' %}?next={{ request.path|urlencode:"" }}">Sign in</a>
+    <a href="{% url 'account_signup' %}?next={{ request.path|urlencode:"" }}">Criar conta</a> ·
+    <a href="{% url 'account_login' %}?next={{ request.path|urlencode:"" }}">Entrar</a>
   </p>
 {% else %}
   <form method="post">

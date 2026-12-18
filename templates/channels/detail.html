@@ -18,7 +18,7 @@ sentence since the redesign; now this one does too.
 
 Never renders the webhook secret — see the views module docstring.
 {% endcomment %}
-{% block title %}{{ connection.display_name }} · BrightBean Chat{% endblock %}
+{% block title %}{{ connection.display_name }} · Fluivo{% endblock %}
 {% block content_wrap %}{% endblock %}
 
 {% block content %}
@@ -34,20 +34,20 @@ Never renders the webhook secret — see the views module docstring.
     </div>
 
     <section class="card p-6 mb-5">
-        <h2 class="section-title mb-4">This connection</h2>
+        <h2 class="section-title mb-4">Esta conexão</h2>
 
         <div class="card-row flex flex-wrap items-baseline justify-between gap-4 pb-3">
-            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Account identifier</span>
+            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Identificador da conta</span>
             <span class="text-sm" style="color: var(--text-primary);"><code>{{ connection.external_id }}</code></span>
         </div>
         {% if settings_url %}
         <div class="card-row flex flex-wrap items-baseline justify-between gap-4 py-3">
-            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Channel settings</span>
-            <a class="text-sm font-semibold underline underline-offset-2" style="color: var(--text-primary);" href="{{ settings_url }}">{{ label }} settings for this workspace</a>
+            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Configurações do canal</span>
+            <a class="text-sm font-semibold underline underline-offset-2" style="color: var(--text-primary);" href="{{ settings_url }}">{{ label }} configurações deste espaço de trabalho</a>
         </div>
         {% endif %}
 
-        <div class="mt-5">{% include "partials/_copy_field.html" with label="Webhook URL" value=webhook_url hint="Where this platform delivers to. It contains the connection's id, so it is unique to this channel." only %}</div>
+        <div class="mt-5">{% include "partials/_copy_field.html" with label="URL do webhook" value=webhook_url hint="Endereço de entrega desta plataforma. Contém o identificador da conexão e é exclusivo deste canal." only %}</div>
     </section>
 
     {% comment %}
@@ -56,30 +56,30 @@ Never renders the webhook secret — see the views module docstring.
     whose adapter has not shipped.
     {% endcomment %}
     <section class="card p-6 mb-5">
-        <h2 class="section-title mb-4">What this platform carries</h2>
+        <h2 class="section-title mb-4">Recursos deste canal</h2>
         <div class="card-row flex flex-wrap items-baseline justify-between gap-4 pb-3">
-            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Text</span>
-            <span class="text-sm" style="color: var(--text-primary);">Up to {{ capabilities.max_text_len }} characters</span>
+            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Texto</span>
+            <span class="text-sm" style="color: var(--text-primary);">Até {{ capabilities.max_text_len }} caracteres</span>
         </div>
         <div class="card-row flex flex-wrap items-baseline justify-between gap-4 py-3">
-            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Buttons</span>
-            <span class="text-sm" style="color: var(--text-primary);">{% if capabilities.max_buttons %}Up to {{ capabilities.max_buttons }}{% else %}Not supported: buttons become numbered replies{% endif %}</span>
+            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Botões</span>
+            <span class="text-sm" style="color: var(--text-primary);">{% if capabilities.max_buttons %}Até {{ capabilities.max_buttons }}{% else %}Não compatível: os botões viram respostas numeradas{% endif %}</span>
         </div>
         <div class="card-row flex flex-wrap items-baseline justify-between gap-4 py-3">
-            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Quick replies</span>
-            <span class="text-sm" style="color: var(--text-primary);">{% if capabilities.max_quick_replies %}Up to {{ capabilities.max_quick_replies }}{% else %}Not supported: quick replies become numbered replies{% endif %}</span>
+            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Respostas rápidas</span>
+            <span class="text-sm" style="color: var(--text-primary);">{% if capabilities.max_quick_replies %}Até {{ capabilities.max_quick_replies }}{% else %}Não compatível: as respostas rápidas viram respostas numeradas{% endif %}</span>
         </div>
         <div class="card-row flex flex-wrap items-baseline justify-between gap-4 py-3">
-            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Carousels</span>
-            <span class="text-sm" style="color: var(--text-primary);">{% if capabilities.gallery %}Supported{% else %}Sent as sequential messages{% endif %}</span>
+            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Carrosséis</span>
+            <span class="text-sm" style="color: var(--text-primary);">{% if capabilities.gallery %}Compatível{% else %}Enviados como mensagens sequenciais{% endif %}</span>
         </div>
         <div class="card-row flex flex-wrap items-baseline justify-between gap-4 py-3">
-            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Messaging window</span>
-            <span class="text-sm" style="color: var(--text-primary);">{% if policy.window_hours %}{{ policy.window_hours }} hours after the contact's last message{% else %}None{% endif %}</span>
+            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Janela de mensagens</span>
+            <span class="text-sm" style="color: var(--text-primary);">{% if policy.window_hours %}{{ policy.window_hours }} horas após a última mensagem do contato{% else %}Nenhuma{% endif %}</span>
         </div>
         <div class="card-row flex flex-wrap items-baseline justify-between gap-4 pt-3">
-            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Broadcasts</span>
-            <span class="text-sm" style="color: var(--text-primary);">{% if policy.broadcast_allowed %}Allowed{% else %}Not allowed on this platform{% endif %}</span>
+            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Disparos</span>
+            <span class="text-sm" style="color: var(--text-primary);">{% if policy.broadcast_allowed %}Permitidos{% else %}Não permitidos nesta plataforma{% endif %}</span>
         </div>
     </section>
 
@@ -92,56 +92,48 @@ Never renders the webhook secret — see the views module docstring.
     {% endcomment %}
     <form class="card p-6 mb-5" method="post" action="{% url 'channels:email_credentials' workspace_id=request.workspace.id connection_id=connection.id %}">
         {% csrf_token %}
-        <h2 class="section-title mb-1">Bounce handling</h2>
+        <h2 class="section-title mb-1">Tratamento de devoluções</h2>
         <p class="section-note mb-5">
-            Both of these can only be set after the channel exists, because the webhook URL above
-            contains its id, so you create the endpoint in your provider first, then paste back what
-            it gives you. Until the relevant one is set, bounce and complaint notifications are
-            ignored rather than trusted.
+            Estes dois campos só podem ser definidos após a criação do canal, pois a URL do webhook acima contém o identificador dele. Crie o endpoint no provedor e cole aqui os dados recebidos. Enquanto o campo correspondente não for preenchido, as notificações de devolução e reclamação serão ignoradas.
         </p>
         <div class="field">
-            <label class="field-label" for="signing_secret">Resend signing secret</label>
+            <label class="field-label" for="signing_secret">Segredo de assinatura do Resend</label>
             <input class="form-input-styled" type="password" id="signing_secret" name="signing_secret" autocomplete="off" spellcheck="false">
-            <p class="field-hint">From the Resend webhook you pointed at the URL above. Stored encrypted.</p>
+            <p class="field-hint">Do webhook do Resend configurado na URL acima. Armazenado com criptografia.</p>
         </div>
         <div class="field">
-            <label class="field-label" for="topic_arn">SES bounce topic ARN</label>
+            <label class="field-label" for="topic_arn">ARN do tópico de devoluções do SES</label>
             <input class="form-input-styled" type="text" id="topic_arn" name="topic_arn" spellcheck="false" placeholder="arn:aws:sns:eu-west-1:123456789012:bounces">
-            <p class="field-hint">Only this topic's notifications are accepted.</p>
+            <p class="field-hint">Apenas as notificações desse tópico são aceitas.</p>
         </div>
         <div class="form-actions">
-            <button type="submit" class="btn-pill-primary">Save</button>
-            <span class="section-note">Leave a field blank to keep what is already stored.</span>
+            <button type="submit" class="btn-pill-primary">Salvar</button>
+            <span class="section-note">Deixe um campo em branco para manter o valor armazenado.</span>
         </div>
     </form>
 
     <form class="card p-6 mb-5" method="post" action="{% url 'channels:send_test_email' workspace_id=request.workspace.id connection_id=connection.id %}">
         {% csrf_token %}
-        <h2 class="section-title mb-1">Send a test email</h2>
+        <h2 class="section-title mb-1">Enviar e-mail de teste</h2>
         <p class="section-note mb-5">
-            Sends one real email to your own account address, through this connection, carrying the
-            same <code>List-Unsubscribe</code> headers and footer every other send does, so a
-            provider that strips them shows up here rather than after a campaign.
+            Envia um e-mail real para o endereço da sua conta por esta conexão, com os mesmos cabeçalhos <code>List-Unsubscribe</code> e rodapé presentes nos outros envios. Assim, um provedor que os remove pode ser identificado antes de uma campanha.
         </p>
-        <button type="submit" class="btn-pill-secondary">Send a test email</button>
+        <button type="submit" class="btn-pill-secondary">Enviar e-mail de teste</button>
     </form>
     {% endif %}
 
     <form class="card p-6 mb-5" method="post" action="{% url 'channels:rotate_secret' workspace_id=request.workspace.id connection_id=connection.id %}">
         {% csrf_token %}
-        <h2 class="section-title mb-1">Webhook secret</h2>
+        <h2 class="section-title mb-1">Segredo do webhook</h2>
         <p class="section-note mb-5">
-            Stored encrypted and never displayed again. Rotating issues a new secret immediately, so
-            deliveries carrying the old one are rejected until the platform has the new one. Where
-            the platform accepts it over its own API, as Telegram does, that happens as part of
-            rotating, and the next page says so.
+            Armazenado com criptografia e nunca exibido novamente. A renovação gera imediatamente um novo segredo. As entregas com o antigo serão rejeitadas até a plataforma receber o novo. Quando a plataforma permite a configuração por API, como o Telegram, isso ocorre durante a renovação, e a próxima página informa o resultado.
         </p>
-        <button type="submit" class="btn-pill-secondary" style="color: var(--error-700);">Rotate secret</button>
+        <button type="submit" class="btn-pill-secondary" style="color: var(--error-700);">Renovar segredo</button>
     </form>
 
     <a class="cn-back" href="{% url 'channels:list' workspace_id=request.workspace.id %}">
         <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-        Back to channels
+        Voltar aos canais
     </a>
 </div>
 {% endblock %}

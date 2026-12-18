@@ -10,12 +10,10 @@ reaches apps.inbox.routing, which is where applying lives.
   {% if error %}
     <p class="alert-error">{{ error }}</p>
   {% elif not sample %}
-    <p class="muted">No inbound messages yet, so there is nothing to test against.</p>
+    <p class="muted">Ainda não há mensagens recebidas para testar.</p>
   {% else %}
     <p class="muted">
-      Matched {{ matches|length }} of the last {{ sample }} inbound message{{ sample|pluralize }}.
-      This scores today's contact details against older messages, so it is a
-      preview rather than a replay of what would have happened at the time.
+      Correspondências {{ matches|length }} das últimas {{ sample }} mensagens recebidas{{ sample|pluralize }}. O teste usa os dados atuais do contato com mensagens anteriores. Ele é uma prévia, não uma reprodução do que teria ocorrido na época.
     </p>
     <ul class="ib-rule-test-results">
       {% for row in matches %}

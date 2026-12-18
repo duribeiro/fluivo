@@ -45,7 +45,7 @@ export function StepList() {
                 <span className="fb-steplist-title block truncate">{titleOf(type, config[id])}</span>
               </span>
               {broken ? (
-                <span className="fb-step-flag" title="This step needs something before the flow can go live">
+                <span className="fb-step-flag" title="Esta etapa precisa de ajustes antes da publicação">
                   Needs a fix
                 </span>
               ) : null}

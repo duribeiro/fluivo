@@ -86,13 +86,13 @@ describe("untagged unions", () => {
     // Eight branches over six sources: two sources contribute a presence form
     // and a comparison form, so `source` alone could not be a discriminator.
     expect(item?.oneOf).toHaveLength(8);
-    expect(branchLabels(item)).toContain("Tag");
-    expect(branchLabels(item)).toContain("Custom field comparison");
+    expect(branchLabels(item)).toContain("Etiqueta");
+    expect(branchLabels(item)).toContain("Comparar campo personalizado");
   });
 
   it("narrows the operators per source, so the bundle needs no operator table", () => {
     const item = deref(deref(deref(SCHEMA.$defs["condition_filter"])?.properties?.["rules"])?.items);
-    const tag = branchAt(item, branchLabels(item).indexOf("Tag"));
+    const tag = branchAt(item, branchLabels(item).indexOf("Etiqueta"));
 
     expect(deref(tag?.properties?.["op"])?.enum).toEqual(["has", "has_not"]);
     expect(constProperties(tag)).toEqual({ source: "tag" });
@@ -108,8 +108,8 @@ describe("untagged unions", () => {
     const presence = matchBranch(item, { source: "custom_field", key, op: "has_value" });
     const comparison = matchBranch(item, { source: "custom_field", key, op: "is", value: "x" });
 
-    expect(labels[presence]).toBe("Custom field");
-    expect(labels[comparison]).toBe("Custom field comparison");
+    expect(labels[presence]).toBe("Campo personalizado");
+    expect(labels[comparison]).toBe("Comparar campo personalizado");
     expect(presence).not.toBe(comparison);
   });
 
@@ -146,7 +146,7 @@ describe("scalar branches of an untagged union", () => {
   /** A condition comparison's `value`: string | number | boolean | {relative}. */
   function valueSchema() {
     const item = deref(deref(deref(SCHEMA.$defs["condition_filter"])?.properties?.["rules"])?.items);
-    const comparison = branchAt(item, branchLabels(item).indexOf("Custom field comparison"));
+    const comparison = branchAt(item, branchLabels(item).indexOf("Comparar campo personalizado"));
     return deref(comparison?.properties?.["value"]);
   }
 

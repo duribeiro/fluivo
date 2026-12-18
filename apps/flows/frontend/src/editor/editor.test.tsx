@@ -59,7 +59,7 @@ describe("what starts the flow", () => {
   it("says so plainly when there is none, because that flow can never run", () => {
     renderWith(makeStore(oneStep()), <TriggerSidebar />);
 
-    expect(screen.getByText(/nothing starts this flow yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/este fluxo ainda não tem gatilhos/i)).toBeInTheDocument();
   });
 
   it("says so when every trigger it has is switched off", () => {
@@ -67,7 +67,7 @@ describe("what starts the flow", () => {
     // trigger and reads as a working flow.
     renderWith(makeStore(oneStep([trigger({ enabled: false })])), <TriggerSidebar />);
 
-    expect(screen.getByText(/Every trigger is off, so nothing reaches this flow/i)).toBeInTheDocument();
+    expect(screen.getByText(/Todos os gatilhos estão desativados/i)).toBeInTheDocument();
   });
 
   it("says that none of them start an offline flow", () => {
@@ -76,7 +76,7 @@ describe("what starts the flow", () => {
     const detail = oneStep([trigger()]);
     renderWith(makeStore({ ...detail, flow: { ...detail.flow, status: "offline" } }), <TriggerSidebar />);
 
-    expect(screen.getByText(/This flow is offline, so none of these start it/i)).toBeInTheDocument();
+    expect(screen.getByText(/Este fluxo está inativo/i)).toBeInTheDocument();
   });
 
   it("edits through the Django drawer rather than a second editor of its own", () => {
@@ -88,7 +88,7 @@ describe("what starts the flow", () => {
     let opened = 0;
     window.addEventListener("toggle-triggers", () => (opened += 1));
 
-    fireEvent.click(screen.getByRole("button", { name: /manage triggers/i }));
+    fireEvent.click(screen.getByRole("button", { name: /gerenciar gatilhos/i }));
 
     expect(opened).toBe(1);
   });
@@ -132,7 +132,7 @@ describe("the seam between the list and the editor", () => {
     // seventh row that started counting again at one.
     selectStep();
 
-    expect(screen.getByText("Editing step 1")).toBeInTheDocument();
+    expect(screen.getByText("Editando etapa 1")).toBeInTheDocument();
   });
 
   it("does not repeat the row's number or its kind", () => {
@@ -145,7 +145,7 @@ describe("the seam between the list and the editor", () => {
     expect(head).not.toBeNull();
     expect(head?.querySelector(".fb-step-number")).toBeNull();
     expect(head?.querySelector(".fb-step-eyebrow")).toBeNull();
-    expect(head?.textContent).not.toContain("Then send");
+    expect(head?.textContent).not.toContain("Depois, enviar");
   });
 
   it("brings the header back into view when Settings is reopened", () => {
@@ -155,12 +155,12 @@ describe("the seam between the list and the editor", () => {
     const { container } = selectStep();
     const body = container.querySelector(".fb-editor-body") as HTMLElement;
 
-    fireEvent.click(screen.getByRole("tab", { name: "Preview" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Prévia" }));
     body.scrollTop = 400;
-    fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Configurações" }));
 
     expect(body.scrollTop).toBe(0);
-    expect(screen.getByText("Editing step 1")).toBeInTheDocument();
+    expect(screen.getByText("Editando etapa 1")).toBeInTheDocument();
   });
 
   it("lets the title wrap instead of truncating it a second time", () => {
@@ -199,9 +199,9 @@ describe("adding a step", () => {
   it("offers the kinds grouped in the reader's words", () => {
     renderWith(makeStore(oneStep()), <AddStep />);
 
-    fireEvent.click(screen.getByRole("button", { name: /add a step/i }));
+    fireEvent.click(screen.getByRole("button", { name: /adicionar etapa/i }));
 
-    expect(screen.getByText("Then send")).toBeInTheDocument();
+    expect(screen.getByText("Depois, enviar")).toBeInTheDocument();
   });
 
   it("places the new step clear of the others and selects it", () => {
@@ -210,7 +210,7 @@ describe("adding a step", () => {
     const store = makeStore(oneStep());
     renderWith(store, <AddStep />);
 
-    fireEvent.click(screen.getByRole("button", { name: /add a step/i }));
+    fireEvent.click(screen.getByRole("button", { name: /adicionar etapa/i }));
     const menu = screen.getByRole("menu");
     fireEvent.click(within(menu).getAllByRole("menuitem")[0] as HTMLElement);
 
@@ -258,7 +258,7 @@ describe("the preview", () => {
 
     renderWith(store, <Preview />);
 
-    expect(screen.getByText(/does not send anything/i)).toBeInTheDocument();
+    expect(screen.getByText(/não envia mensagens/i)).toBeInTheDocument();
   });
 });
 
@@ -274,7 +274,7 @@ describe("the outline's trigger switches", () => {
     const store = makeStore(makeDetail(makeSampleGraph(), { triggers: [first as TriggerSummary] }));
 
     renderWith(store, <TriggerSidebar />);
-    fireEvent.click(screen.getByRole("switch", { name: /is on/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /está ativo/ }));
 
     await waitFor(() => expect(store.getState().triggers[0]?.enabled).toBe(false), { timeout: 5000 });
     const sent = http.requests.find((request) => request.url.includes("/enabled/"));

@@ -222,7 +222,7 @@ def _row_preview(message: Message | None) -> str:
         return ""
     text = preview_of(message)
     if message.source == MessageSource.AGENT and not message.internal and text:
-        return f"You: {text}"
+        return f"Você: {text}"
     return text
 
 
@@ -242,8 +242,8 @@ def _assignee_options(request: WorkspaceRequest) -> list[dict[str, str]]:
         .order_by("user__name", "user__email")
     )
     return [
-        {"value": selectors.ASSIGNEE_ME, "label": "Assigned to me"},
-        {"value": selectors.ASSIGNEE_UNASSIGNED, "label": "Unassigned"},
+        {"value": selectors.ASSIGNEE_ME, "label": "Atribuídas a mim"},
+        {"value": selectors.ASSIGNEE_UNASSIGNED, "label": "Sem responsável"},
         *({"value": str(m.user_id), "label": m.user.display_name} for m in members),
     ]
 
@@ -284,12 +284,12 @@ def _filter_context(request: WorkspaceRequest, filters: dict[str, Any]) -> dict[
         "filter_groups": [
             {
                 "key": "connection",
-                "label": "Channel",
+                "label": "Canal",
                 "options": [
                     {"value": c.pk, "label": c.display_name, "icon": c.platform} for c in _connections(request)
                 ],
             },
-            {"key": "label", "label": "Label", "options": _label_options(request)},
+            {"key": "label", "label": "Marcador", "options": _label_options(request)},
         ],
     }
 
@@ -582,10 +582,10 @@ def _sidebar_context(request: WorkspaceRequest, conversation: Conversation) -> d
 #: Channel and label stay as selects beside them, because those genuinely are
 #: long lists.
 INBOX_VIEWS: tuple[tuple[str, str, str, str], ...] = (
-    ("all", "All", "", ""),
-    ("unassigned", "Unassigned", "", selectors.ASSIGNEE_UNASSIGNED),
-    ("mine", "Mine", "", selectors.ASSIGNEE_ME),
-    ("done", "Done", ConversationState.DONE, ""),
+    ("all", "Todas", "", ""),
+    ("unassigned", "Sem responsável", "", selectors.ASSIGNEE_UNASSIGNED),
+    ("mine", "Minhas", "", selectors.ASSIGNEE_ME),
+    ("done", "Concluídas", ConversationState.DONE, ""),
 )
 
 
@@ -864,7 +864,7 @@ def _deliver(request: WorkspaceRequest, conversation_id: Any, *, internal: bool)
         # what happens to an attachment the platform cannot carry.
         body = _outbound_body(request, conversation, allow_media=not internal, dropped=dropped)
     except _ComposeError as exc:
-        return toast_response(tone="error", title="Nothing to send", body=str(exc))
+        return toast_response(tone="error", title="Nada para enviar", body=str(exc))
 
     message = messaging.send_as_agent(
         workspace=request.workspace,
@@ -879,8 +879,8 @@ def _deliver(request: WorkspaceRequest, conversation_id: Any, *, internal: bool)
         # Not a 400: the refusal is the answer, and the thread now holds a
         # failed row explaining it. describe() rather than message.error,
         # which is a machine code that can carry a provider suffix.
-        return toast_response(tone="error", title="Not sent", body=describe(message.error), events=events)
-    title = "Note added" if internal else "Reply sent"
+        return toast_response(tone="error", title="Não enviada", body=describe(message.error), events=events)
+    title = "Nota adicionada" if internal else "Resposta enviada"
     if dropped:
         # Sent, but not with everything the agent attached. Saying so beats a
         # success toast under a message that refers to a document the contact
@@ -951,7 +951,7 @@ def retry(request: WorkspaceRequest, workspace_id: str, conversation_id: str, me
         # send compliance already refused into one it would permit.
         or original.source != MessageSource.AGENT
     ):
-        raise Http404("Only an agent's own failed send can be retried.")
+        raise Http404("Apenas o atendente que tentou enviar pode repetir o envio que falhou.")
 
     message = messaging.send_as_agent(
         workspace=request.workspace,
@@ -962,8 +962,8 @@ def retry(request: WorkspaceRequest, workspace_id: str, conversation_id: str, me
     )
     events = _refresh(inboxSent=True)
     if message.status == MessageStatus.FAILED:
-        return toast_response(tone="error", title="Still not sent", body=describe(message.error), events=events)
-    return toast_response(tone="success", title="Sent", events=events)
+        return toast_response(tone="error", title="Ainda não enviada", body=describe(message.error), events=events)
+    return toast_response(tone="success", title="Enviada", events=events)
 
 
 @login_required
@@ -1012,20 +1012,20 @@ def media(
     # and serving its picture from a URL somebody still has in their history
     # would make the retraction cosmetic.
     if is_redacted(message, body):
-        raise Http404("That message was deleted.")
+        raise Http404("Essa mensagem foi excluída.")
     blocks = body.get("blocks")
     if not isinstance(blocks, list) or not 0 <= index < len(blocks):
-        raise Http404("No such block on this message.")
+        raise Http404("Esse bloco não existe nesta mensagem.")
     block = blocks[index]
     if not isinstance(block, dict) or block.get("type") != "media":
-        raise Http404("That block is not resolvable media.")
+        raise Http404("Não foi possível resolver a mídia desse bloco.")
     # ``body`` is jsonb, so its shape is a claim rather than a guarantee — a row
     # written before this block type existed, or by a future ingest, can hold
     # anything. ``fetch_media`` checks again; this check is what keeps the call
     # honestly typed rather than passing it whatever the column held.
     media_id = block.get("media_id")
     if not isinstance(media_id, str):
-        raise Http404("That block carries no identifier.")
+        raise Http404("Esse bloco não possui identificador.")
 
     # The identifier itself, not just the position: a row rewritten to point at
     # different media (nothing does this today) must not be served from a cache
@@ -1041,7 +1041,7 @@ def media(
             # sent: a 404 body that varies by cause is an oracle, and the thread
             # has already told the reader as much as it can.
             logger.info("Inbox media %s[%s] is unavailable: %s", message.pk, index, exc)
-            raise Http404("That attachment could not be fetched.") from exc
+            raise Http404("Não foi possível obter esse anexo.") from exc
         response = media_response(resolved)
     # On the 304 too: RFC 9110 §15.4.5 wants the headers a 200 would have
     # carried, and a revalidation that came back without one would make the
@@ -1076,7 +1076,7 @@ def assign(request: WorkspaceRequest, workspace_id: str, conversation_id: str) -
     raw = (request.POST.get("assignee") or "").strip()
     if not raw:
         messaging.assign_conversation(conversation, None)
-        return toast_response(tone="success", title="Unassigned", events=_refresh())
+        return toast_response(tone="success", title="Sem responsável", events=_refresh())
 
     membership = _membership(request, raw)
     if membership is None:
@@ -1084,10 +1084,10 @@ def assign(request: WorkspaceRequest, workspace_id: str, conversation_id: str) -
         # without it, any user id in the system could be written onto a tenant's
         # conversation by anyone holding reply_in_inbox in any workspace.
         return toast_response(
-            tone="error", title="Cannot assign", body="That person is not a member of this workspace."
+            tone="error", title="Não foi possível atribuir", body="Essa pessoa não é membro deste espaço de trabalho."
         )
     messaging.assign_conversation(conversation, membership.user)
-    return toast_response(tone="success", title=f"Assigned to {membership.user.display_name}", events=_refresh())
+    return toast_response(tone="success", title=f"Atribuída a {membership.user.display_name}", events=_refresh())
 
 
 @login_required
@@ -1099,7 +1099,7 @@ def set_state(request: WorkspaceRequest, workspace_id: str, conversation_id: str
     wanted = (request.POST.get("state") or "").strip()
     if wanted == ConversationState.DONE:
         messaging.close_conversation(conversation)
-        return toast_response(tone="success", title="Marked done", events=_refresh())
+        return toast_response(tone="success", title="Marcada como concluída", events=_refresh())
     if wanted == ConversationState.OPEN:
         # open_conversation() is get-or-reopen, so for a thread that already
         # exists this is precisely "reopen" — and it is the facade's function
@@ -1109,8 +1109,10 @@ def set_state(request: WorkspaceRequest, workspace_id: str, conversation_id: str
             contact=conversation.contact,
             connection=conversation.channel_connection,
         )
-        return toast_response(tone="success", title="Reopened", events=_refresh())
-    return toast_response(tone="error", title="Unknown state", body="A conversation is either open or done.")
+        return toast_response(tone="success", title="Reaberta", events=_refresh())
+    return toast_response(
+        tone="error", title="Estado desconhecido", body="Uma conversa pode estar aberta ou concluída."
+    )
 
 
 @login_required
@@ -1126,9 +1128,9 @@ def pause(request: WorkspaceRequest, workspace_id: str, conversation_id: str) ->
     conversation = _conversation(request, conversation_id)
     if (request.POST.get("action") or "").strip() == "resume":
         messaging.pause_automation(conversation, None)
-        return toast_response(tone="success", title="Automation resumed", events=_refresh())
+        return toast_response(tone="success", title="Automação retomada", events=_refresh())
     messaging.pause_automation(conversation, timezone.now() + messaging.AGENT_AUTOMATION_PAUSE)
-    return toast_response(tone="success", title="Automation paused", events=_refresh())
+    return toast_response(tone="success", title="Automação pausada", events=_refresh())
 
 
 @login_required
@@ -1150,8 +1152,8 @@ def stop_automation(request: WorkspaceRequest, workspace_id: str, conversation_i
     conversation = _conversation(request, conversation_id)
     stopped = stop_automation(conversation.contact)
     if not stopped:
-        return toast_response(tone="info", title="Nothing running", events=_refresh())
-    return toast_response(tone="success", title="Automation stopped", events=_refresh())
+        return toast_response(tone="info", title="Nenhuma automação em execução", events=_refresh())
+    return toast_response(tone="success", title="Automação interrompida", events=_refresh())
 
 
 @login_required
@@ -1172,13 +1174,13 @@ def tags(request: WorkspaceRequest, workspace_id: str, conversation_id: str) -> 
     if not wanted:
         # The picker's own placeholder option. Nothing to do, and answering 404
         # for it would turn "changed my mind" into an error.
-        return toast_response(tone="info", title="No tag selected")
+        return toast_response(tone="info", title="Nenhuma etiqueta selecionada")
     tag = get_scoped_object_or_404(Tag, request.workspace, pk=wanted)
     if (request.POST.get("action") or "").strip() == "remove":
         contact_services.remove_tag(conversation.contact, tag)
-        return toast_response(tone="success", title="Tag removed", events={"inboxContactChanged": True})
+        return toast_response(tone="success", title="Etiqueta removida", events={"inboxContactChanged": True})
     contact_services.add_tag(conversation.contact, tag)
-    return toast_response(tone="success", title="Tag added", events={"inboxContactChanged": True})
+    return toast_response(tone="success", title="Etiqueta adicionada", events={"inboxContactChanged": True})
 
 
 # ---------------------------------------------------------------------------
@@ -1202,8 +1204,8 @@ def add_label(request: WorkspaceRequest, workspace_id: str, conversation_id: str
     try:
         services.apply_label(conversation, label, by=request.user)
     except services.InboxError as exc:
-        return toast_response(tone="error", title="Not labelled", body=str(exc), events=_refresh())
-    return toast_response(tone="success", title="Labelled", events=_refresh())
+        return toast_response(tone="error", title="Não marcado", body=str(exc), events=_refresh())
+    return toast_response(tone="success", title="Marcada", events=_refresh())
 
 
 @login_required
@@ -1214,7 +1216,7 @@ def remove_label(request: WorkspaceRequest, workspace_id: str, conversation_id: 
     conversation = _conversation(request, conversation_id)
     label = _label_or_404(request, label_id)
     services.remove_label(conversation, label)
-    return toast_response(tone="success", title="Label removed", events=_refresh())
+    return toast_response(tone="success", title="Marcador removido", events=_refresh())
 
 
 @login_required
@@ -1249,10 +1251,10 @@ def bulk_label(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
             # One thread already carrying its maximum must not stop the rest.
             continue
 
-    verb = "removed from" if removing else "added to"
+    verb = "removido de" if removing else "adicionado a"
     return toast_response(
         tone="success",
-        title=f"Label {verb} {changed} conversation{'' if changed == 1 else 's'}",
+        title=f"Marcador {verb} {changed} conversa{'' if changed == 1 else 's'}",
         events=_refresh(),
     )
 
@@ -1270,7 +1272,7 @@ def create_reminder(request: WorkspaceRequest, workspace_id: str, conversation_i
     conversation = _conversation(request, conversation_id)
     when = _when(request.POST.get("remind_at"))
     if when is None:
-        return toast_response(tone="error", title="No reminder set", body="Pick a date and time.")
+        return toast_response(tone="error", title="Nenhum lembrete definido", body="Escolha uma data e um horário.")
     recipient = _membership(request, (request.POST.get("recipient") or "").strip())
     try:
         services.schedule_reminder(
@@ -1290,8 +1292,8 @@ def create_reminder(request: WorkspaceRequest, workspace_id: str, conversation_i
             # the contact.
         )
     except services.InboxError as exc:
-        return toast_response(tone="error", title="No reminder set", body=str(exc))
-    return toast_response(tone="success", title="Reminder set", events=_refresh())
+        return toast_response(tone="error", title="Nenhum lembrete definido", body=str(exc))
+    return toast_response(tone="success", title="Lembrete definido", events=_refresh())
 
 
 @login_required
@@ -1303,8 +1305,8 @@ def cancel_reminder(
     conversation = _conversation(request, conversation_id)
     reminder = get_scoped_object_or_404(InboxReminder, request.workspace, pk=reminder_id, conversation=conversation)
     if not services.cancel_reminder(reminder):
-        return toast_response(tone="info", title="Already gone", events=_refresh())
-    return toast_response(tone="success", title="Reminder cancelled", events=_refresh())
+        return toast_response(tone="info", title="Já removido", events=_refresh())
+    return toast_response(tone="success", title="Lembrete cancelado", events=_refresh())
 
 
 @login_required
@@ -1321,11 +1323,11 @@ def create_scheduled_reply(request: WorkspaceRequest, workspace_id: str, convers
     conversation = _conversation(request, conversation_id)
     when = _when(request.POST.get("send_at"))
     if when is None:
-        return toast_response(tone="error", title="Not scheduled", body="Pick a date and time.")
+        return toast_response(tone="error", title="Não agendada", body="Escolha uma data e um horário.")
     try:
         body = _outbound_body(request, conversation)
     except _ComposeError as exc:
-        return toast_response(tone="error", title="Not scheduled", body=str(exc))
+        return toast_response(tone="error", title="Não agendada", body=str(exc))
     try:
         services.schedule_reply(
             conversation,
@@ -1335,8 +1337,8 @@ def create_scheduled_reply(request: WorkspaceRequest, workspace_id: str, convers
             compose_token=_compose_token(request),
         )
     except services.InboxError as exc:
-        return toast_response(tone="error", title="Not scheduled", body=str(exc))
-    return toast_response(tone="success", title="Reply scheduled", events=_refresh(inboxSent=True))
+        return toast_response(tone="error", title="Não agendada", body=str(exc))
+    return toast_response(tone="success", title="Resposta agendada", events=_refresh(inboxSent=True))
 
 
 @login_required
@@ -1353,12 +1355,12 @@ def update_scheduled_reply(
     try:
         body = _outbound_body(request, conversation)
     except _ComposeError as exc:
-        return toast_response(tone="error", title="Not changed", body=str(exc))
+        return toast_response(tone="error", title="Nenhuma alteração", body=str(exc))
     try:
         services.reschedule_reply(reply, body=body, send_at=when)
     except services.InboxError as exc:
-        return toast_response(tone="error", title="Not changed", body=str(exc))
-    return toast_response(tone="success", title="Scheduled reply updated", events=_refresh())
+        return toast_response(tone="error", title="Nenhuma alteração", body=str(exc))
+    return toast_response(tone="success", title="Resposta agendada atualizada", events=_refresh())
 
 
 @login_required
@@ -1372,8 +1374,8 @@ def cancel_scheduled_reply(
         ScheduledReply, request.workspace, pk=scheduled_reply_id, conversation=conversation
     )
     if not services.cancel_scheduled_reply(reply):
-        return toast_response(tone="info", title="Already gone", events=_refresh())
-    return toast_response(tone="success", title="Scheduled reply cancelled", events=_refresh())
+        return toast_response(tone="info", title="Já removido", events=_refresh())
+    return toast_response(tone="success", title="Resposta agendada cancelada", events=_refresh())
 
 
 # ---------------------------------------------------------------------------
@@ -1463,7 +1465,7 @@ def _outbound_body(
     """
     text = (request.POST.get("body") or "").strip()
     if len(text) > MAX_REPLY_CHARS:
-        raise _ComposeError("That message is too long.")
+        raise _ComposeError("Essa mensagem é longa demais.")
     dropped = dropped if dropped is not None else set()
     blocks: list[Any] = []
     if text:
@@ -1474,7 +1476,7 @@ def _outbound_body(
         raise _ComposeError(
             f"{conversation.channel_connection.get_platform_display()} cannot carry that attachment."
             if dropped
-            else "Write something first."
+            else "Escreva uma mensagem primeiro."
         )
     return OutboundMessage(blocks=tuple(blocks)).to_body()
 
@@ -1503,7 +1505,7 @@ def _attachments(request: WorkspaceRequest, conversation: Conversation, dropped:
         try:
             asset = resolve(media_id, workspace=request.workspace)
         except MediaNotFoundError:
-            raise _ComposeError("One of those attachments is no longer in the library.") from None
+            raise _ComposeError("Um desses anexos não está mais na biblioteca.") from None
         kind = str(asset["kind"])
         if capabilities is not None and not capabilities.supports_block(kind):
             dropped.add(kind)
@@ -1585,8 +1587,8 @@ def label_create(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
             color=request.POST.get("color") or "",
         )
     except services.InboxError as exc:
-        return toast_response(tone="error", title="Not created", body=str(exc))
-    return toast_response(tone="success", title="Label created", events={"inboxLabelsChanged": True})
+        return toast_response(tone="error", title="Não criado", body=str(exc))
+    return toast_response(tone="success", title="Marcador criado", events={"inboxLabelsChanged": True})
 
 
 @login_required
@@ -1597,8 +1599,8 @@ def label_update(request: WorkspaceRequest, workspace_id: str, label_id: str) ->
     try:
         services.update_label(label, name=request.POST.get("name") or "", color=request.POST.get("color") or "")
     except services.InboxError as exc:
-        return toast_response(tone="error", title="Not saved", body=str(exc))
-    return toast_response(tone="success", title="Label saved", events=_refresh(inboxLabelsChanged=True))
+        return toast_response(tone="error", title="Não salvo", body=str(exc))
+    return toast_response(tone="success", title="Marcador salvo", events=_refresh(inboxLabelsChanged=True))
 
 
 @login_required
@@ -1615,7 +1617,7 @@ def label_delete(request: WorkspaceRequest, workspace_id: str, label_id: str) ->
     """
     label = _label_or_404(request, label_id)
     label.delete()
-    return toast_response(tone="success", title="Label deleted", events=_refresh(inboxLabelsChanged=True))
+    return toast_response(tone="success", title="Marcador excluído", events=_refresh(inboxLabelsChanged=True))
 
 
 # ---------------------------------------------------------------------------
@@ -1731,12 +1733,12 @@ def rule_save(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     rule = get_scoped_object_or_404(InboxRule, request.workspace, pk=raw) if raw else None
     name = (request.POST.get("name") or "").strip()
     if not name:
-        return toast_response(tone="error", title="Not saved", body="A rule needs a name.")
+        return toast_response(tone="error", title="Não salvo", body="Uma regra precisa de um nome.")
     try:
         condition = rules_engine.validate_condition(request.workspace, _posted_condition(request))
         actions = rules_engine.validate_actions(request.workspace, _posted_actions(request))
     except (rules_engine.RuleValidationError, ConditionValidationError) as exc:
-        return toast_response(tone="error", title="Not saved", body=str(exc))
+        return toast_response(tone="error", title="Não salvo", body=str(exc))
 
     # An enabled inbox rule is an active automation and spends the same budget a
     # published flow does — it is "when this arrives, do that", which is what an
@@ -1757,12 +1759,12 @@ def rule_save(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
         with organization_locked(request.org):
             refusal = _plan_refusal(request)
             if refusal is not None:
-                return toast_response(tone="warn", title="Not saved", body=refusal)
+                return toast_response(tone="warn", title="Não salvo", body=refusal)
             rule.save()
-        return toast_response(tone="success", title="Rule saved", events={"inboxRulesChanged": True})
+        return toast_response(tone="success", title="Regra salva", events={"inboxRulesChanged": True})
 
     rule.save()
-    return toast_response(tone="success", title="Rule saved", events={"inboxRulesChanged": True})
+    return toast_response(tone="success", title="Regra salva", events={"inboxRulesChanged": True})
 
 
 @login_required
@@ -1776,14 +1778,14 @@ def rule_toggle(request: WorkspaceRequest, workspace_id: str, rule_id: str) -> H
         with organization_locked(request.org):
             refusal = _plan_refusal(request)
             if refusal is not None:
-                return toast_response(tone="warn", title="Not enabled", body=refusal)
+                return toast_response(tone="warn", title="Não ativada", body=refusal)
             rule.enabled = True
             rule.save(update_fields=["enabled", "updated_at"])
-        return toast_response(tone="success", title="Rule enabled", events={"inboxRulesChanged": True})
+        return toast_response(tone="success", title="Regra ativada", events={"inboxRulesChanged": True})
 
     rule.enabled = False
     rule.save(update_fields=["enabled", "updated_at"])
-    return toast_response(tone="success", title="Rule disabled", events={"inboxRulesChanged": True})
+    return toast_response(tone="success", title="Regra desativada", events={"inboxRulesChanged": True})
 
 
 @login_required
@@ -1792,7 +1794,7 @@ def rule_toggle(request: WorkspaceRequest, workspace_id: str, rule_id: str) -> H
 def rule_delete(request: WorkspaceRequest, workspace_id: str, rule_id: str) -> HttpResponse:
     rule = get_scoped_object_or_404(InboxRule, request.workspace, pk=rule_id)
     rule.delete()
-    return toast_response(tone="success", title="Rule deleted", events={"inboxRulesChanged": True})
+    return toast_response(tone="success", title="Regra excluída", events={"inboxRulesChanged": True})
 
 
 @login_required
@@ -1807,7 +1809,7 @@ def rule_reorder(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     about what happened.
     """
     services.reorder_rules(request.workspace, request.POST.getlist("rule"))
-    return toast_response(tone="success", title="Order updated", events={"inboxRulesChanged": True})
+    return toast_response(tone="success", title="Ordem atualizada", events={"inboxRulesChanged": True})
 
 
 @login_required

@@ -17,8 +17,8 @@ hand-posted field cannot introduce one.
      class="import-ask rounded-lg border p-3{% if resolution.problem %} is-unanswered{% endif %}">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
         <p class="text-sm font-medium" style="color: var(--text-primary);">
-            {% if resolution.problem %}<span class="import-ask-flag">Needs an answer</span>{% endif %}
-            {% if requirement.name %}{{ requirement.name }}{% else %}<span style="color: var(--text-tertiary);">Unnamed {{ kind }}</span>{% endif %}
+            {% if resolution.problem %}<span class="import-ask-flag">Requer uma resposta</span>{% endif %}
+            {% if requirement.name %}{{ requirement.name }}{% else %}<span style="color: var(--text-tertiary);">Sem nome {{ kind }}</span>{% endif %}
             {% if requirement.detail and kind != "custom_field" %}
             <span class="text-xs font-normal" style="color: var(--text-tertiary);">({{ requirement.detail }})</span>
             {% endif %}
@@ -29,18 +29,18 @@ hand-posted field cannot introduce one.
           apps/flows/views_portability.py.
         {% endcomment %}
         {% if needed_by %}
-        <p class="text-xs" style="color: var(--text-tertiary);">Needed by {{ needed_by }}</p>
+        <p class="text-xs" style="color: var(--text-tertiary);">Necessário para {{ needed_by }}</p>
         {% endif %}
     </div>
 
     {% if requirement.in_document %}
     <p class="text-sm mt-2" style="color: var(--text-secondary);">
-        Included in this file.
+        Incluído neste arquivo.
     </p>
 
     {% elif kind == "whatsapp_template" %}
     <p class="text-sm mt-2" style="color: var(--text-secondary);">
-        Make sure <span class="font-mono">{{ requirement.name }}</span> exists in your WhatsApp account.
+        Verifique se <span class="font-mono">{{ requirement.name }}</span> existe na sua conta do WhatsApp.
     </p>
 
     {% elif kind == "request_header" or kind == "link_handle" or kind == "from_override" or kind == "comment_posts" %}
@@ -70,12 +70,12 @@ hand-posted field cannot introduce one.
     {% endcomment %}
     <select name="{{ kind }}|{{ requirement.key }}|id" class="form-input-styled w-full mt-2"
             aria-label="Account for the {{ requirement.name|default:requirement.key }} trigger(s)">
-        <option value="">Choose…</option>
+        <option value="">Escolher…</option>
         {% for option in options %}
         <option value="{{ option.id }}" {% if resolution.target_id == option.id %}selected{% endif %}>{{ option.label }}</option>
         {% endfor %}
         <option value="any" {% if resolution.action == "blank" %}selected{% endif %}>
-            Every account this kind of trigger works on
+            Todas as contas compatíveis com este gatilho
         </option>
     </select>
 
@@ -88,14 +88,14 @@ hand-posted field cannot introduce one.
     {% endcomment %}
     {% if not options %}
     <p class="text-xs mt-1.5" style="color: var(--text-tertiary);">
-        No {{ requirement.name|default:requirement.key }} account is connected. You can
-        <a href="{{ connect_url }}" class="btn-text-hover-primary" style="text-decoration: underline;">connect one</a>
-        or pick one after importing.
+        No {{ requirement.name|default:requirement.key }} conectado. Você pode
+        <a href="{{ connect_url }}" class="btn-text-hover-primary" style="text-decoration: underline;">conectar um canal</a>
+        ou escolher um depois da importação.
     </p>
     {% endif %}
     {% if resolution.action == "blank" %}
     <p class="text-xs mt-1" style="color: var(--text-tertiary);">
-        This trigger will listen on every platform its kind works on, not only {{ requirement.name|default:requirement.key }}.
+        O gatilho ouvirá todas as plataformas compatíveis, além de {{ requirement.name|default:requirement.key }}.
     </p>
     {% endif %}
     {% comment %}
@@ -113,8 +113,8 @@ hand-posted field cannot introduce one.
     {% comment %}
       Only the control the chosen answer needs. All three used to show at once —
       the action, a name box and an existing-thing picker — so every question
-      read as three questions, two of which did nothing. Picking "Create it"
-      left a "Pick one…" dropdown sitting beside it looking unanswered.
+      read as three questions, two of which did nothing. Picking "Criar"
+      left a "Escolher…" dropdown sitting beside it looking unanswered.
 
       `x-show`, not a server round trip: the answer is not saved until Save
       answers, and hiding on the client keeps the field posted (a hidden input
@@ -125,13 +125,13 @@ hand-posted field cannot introduce one.
         <select name="{{ kind }}|{{ requirement.key }}|action" class="form-input-styled" style="width: 11rem;"
                 x-model="how"
                 aria-label="What to do with {{ requirement.name|default:kind }}">
-            <option value="">Choose…</option>
+            <option value="">Escolher…</option>
             {% if requirement.creatable %}
-            <option value="create" {% if resolution.action == "create" %}selected{% endif %}>Create it</option>
+            <option value="create" {% if resolution.action == "create" %}selected{% endif %}>Criar</option>
             {% endif %}
-            <option value="map" {% if resolution.action == "map" %}selected{% endif %}>Use an existing one</option>
+            <option value="map" {% if resolution.action == "map" %}selected{% endif %}>Usar um existente</option>
             {% if requirement.optional %}
-            <option value="blank" {% if resolution.action == "blank" %}selected{% endif %}>Leave it out</option>
+            <option value="blank" {% if resolution.action == "blank" %}selected{% endif %}>Ignorar</option>
             {% endif %}
         </select>
 
@@ -155,7 +155,7 @@ hand-posted field cannot introduce one.
         {% if kind == "media" %}
         <select name="{{ kind }}|{{ requirement.key }}|id" class="form-input-styled" style="width: 12rem;"
                 aria-label="Media asset">
-            <option value="">Pick an asset…</option>
+            <option value="">Escolher um arquivo…</option>
             {% for option in options %}
             <option value="{{ option.id }}" {% if resolution.target_id == option.id %}selected{% endif %}>{{ option.label }}</option>
             {% endfor %}
@@ -167,7 +167,7 @@ hand-posted field cannot introduce one.
         <select name="{{ kind }}|{{ requirement.key }}|id" class="form-input-styled" style="width: 14rem;"
                 x-show="how === 'map'" x-cloak
                 aria-label="Which existing one">
-            <option value="">Pick one…</option>
+            <option value="">Escolher…</option>
             {% for option in options %}
             <option value="{{ option.id }}" {% if resolution.target_id == option.id %}selected{% endif %}>{{ option.label }}</option>
             {% endfor %}

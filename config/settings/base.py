@@ -208,6 +208,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.common.context_processors.source_code_context",
                 "apps.accounts.context_processors.auth_providers",
                 # Supplies the sidebar navigation with its `active` flag already
                 # computed — the single active-state convention the whole UI
@@ -284,7 +285,7 @@ ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*"]
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_ADAPTER = "apps.accounts.adapters.AccountAdapter"
-ACCOUNT_EMAIL_SUBJECT_PREFIX = "[BrightBean Chat] "
+ACCOUNT_EMAIL_SUBJECT_PREFIX = "[Fluivo] "
 
 # "optional", not Studio's "none" and not "mandatory". A verification email goes
 # out at signup, and nothing is ever gated on it — so a self-hoster who has not
@@ -549,10 +550,13 @@ def _platform_credentials_from_env() -> dict[str, dict[str, str]]:
 PLATFORM_CREDENTIALS_FROM_ENV = _platform_credentials_from_env()
 
 # Internationalization
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
+
+# Set this to the published commit or release URL for the installed version.
+SOURCE_CODE_URL = env.str("SOURCE_CODE_URL", default="https://github.com/duribeiro/fluivo")
 
 # Static files
 STATIC_URL = "/static/"

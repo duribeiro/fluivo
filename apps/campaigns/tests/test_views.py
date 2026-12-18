@@ -65,7 +65,7 @@ class TestAccessControl:
 
         response = client_for(tenancy.user_for(role)).get(url(tenancy, f"{sequence.pk}/"))
 
-        assert "Add a step" not in response.content.decode()
+        assert "Adicionar etapa" not in response.content.decode()
         # And does not pay for the picker behind them: `_step_fields.html` is the
         # only consumer and it is included solely under `{% if can_edit %}`.
         assert response.context["flow_options"] == []
@@ -444,7 +444,7 @@ class TestSubscribers:
         )
 
         assert "Step 2" not in body
-        assert "Finished" in body
+        assert "Concluídos" in body
 
     def test_an_empty_filter_says_the_view_is_empty_not_the_sequence(self, tenancy, client_for):
         """With the filter on Active and one completed subscriber present, the
@@ -494,7 +494,7 @@ class TestSubscribers:
         response = client_for(tenancy.owner).get(url(tenancy, f"{sequence.pk}/subscribers/"))
 
         assert response.context["truncated"] is False
-        assert "most recent of" not in response.content.decode()
+        assert "mais recentes de" not in response.content.decode()
 
     def test_a_deleted_contact_drops_out_of_the_panel(self, tenancy, client_for):
         from apps.contacts import services as contact_services

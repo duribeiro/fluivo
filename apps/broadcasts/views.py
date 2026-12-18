@@ -61,6 +61,7 @@ from apps.common.filters import multi, parse_uuid
 from apps.common.htmx import toast_response
 from apps.common.polling import conditional, version_etag
 from apps.common.shortcuts import get_scoped_object_or_404
+from apps.common.templatetags.common_extras import pt_label
 from apps.contacts.builder import builder_config
 from apps.contacts.conditions import ConditionError
 from apps.contacts.filters import parse_filter_document
@@ -99,11 +100,11 @@ STEPS: tuple[str, ...] = ("channel", "audience", "content", "schedule", "review"
 #: pick a template; these are the reader's words, and "content" is the one that
 #: differs — nobody composing a broadcast thinks of it as content.
 STEP_LABELS: dict[str, str] = {
-    "channel": "Channel",
-    "audience": "Audience",
-    "content": "Message",
-    "schedule": "Schedule",
-    "review": "Review",
+    "channel": "Canal",
+    "audience": "Público",
+    "content": "Mensagem",
+    "schedule": "Agendamento",
+    "review": "Revisão",
 }
 
 #: How many broadcasts the list shows at once. The search and status filters
@@ -158,10 +159,14 @@ def _filter_groups(request: WorkspaceRequest) -> list[dict[str, Any]]:
         .order_by("platform", "display_name")
     )
     return [
-        {"key": "status", "label": "Status", "options": list(BroadcastStatus.choices)},
+        {
+            "key": "status",
+            "label": "Status",
+            "options": [(value, pt_label(label)) for value, label in BroadcastStatus.choices],
+        },
         {
             "key": "channel",
-            "label": "Channel",
+            "label": "Canal",
             "options": [{"value": c.pk, "label": c.display_name, "icon": c.platform} for c in connections],
         },
     ]
@@ -212,13 +217,13 @@ def broadcast_rows(request: WorkspaceRequest, workspace_id: str) -> HttpResponse
 def broadcast_create(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     """Start a draft on one connection and open the composer on it."""
     connection = _connection(request, request.POST.get("connection_id"))
-    name = (request.POST.get("name") or "").strip() or "Untitled broadcast"
+    name = (request.POST.get("name") or "").strip() or "Disparo sem título"
     try:
         broadcast = services.create_broadcast(
             workspace=request.workspace, name=name, connection=connection, user=request.user
         )
     except services.BroadcastError as exc:
-        return toast_response(tone="error", title="Could not create it", body=str(exc))
+        return toast_response(tone="error", title="Não foi possível criar", body=str(exc))
     return _redirect(reverse("broadcasts:compose", kwargs={"workspace_id": workspace_id, "broadcast_id": broadcast.pk}))
 
 
@@ -298,20 +303,20 @@ def _wizard_context(request: WorkspaceRequest, broadcast: Broadcast, step: str, 
         "checks": [
             {
                 "ok": preview is not None,
-                "label": f"Opted-out contacts excluded ({opted_out})"
+                "label": f"Contatos com inscrição cancelada foram excluídos ({opted_out})"
                 if preview is not None
-                else "Opted-out contacts excluded",
+                else "Contatos com inscrição cancelada foram excluídos",
             },
             {
                 "ok": connection is not None and any(c.pk == connection.pk for c in connections),
-                "label": "Channel allows broadcasts",
+                "label": "O canal permite disparos",
             },
-            {"ok": bool(broadcast.target_filter_json), "label": "Audience selected"},
+            {"ok": bool(broadcast.target_filter_json), "label": "Público selecionado"},
             {
                 "ok": broadcast.flow_id is not None or broadcast.whatsapp_template_id is not None,
-                "label": "Message written",
+                "label": "Mensagem escrita",
             },
-            {"ok": broadcast.send_time_chosen, "label": "Send time chosen"},
+            {"ok": broadcast.send_time_chosen, "label": "Horário de envio definido"},
         ],
     }
     if step == "audience":
@@ -487,10 +492,10 @@ def send(request: WorkspaceRequest, workspace_id: str, broadcast_id: str) -> Htt
         # The button is disabled until every step is answered; this is the same
         # rule for a POST that did not come from it. An unanswered Schedule step
         # in particular would otherwise read its null as "send now".
-        return _refused(request, broadcast, "review", ValueError("Finish the steps marked in the summary first."))
+        return _refused(request, broadcast, "review", ValueError("Conclua as etapas indicadas no resumo primeiro."))
     if broadcast.scheduled_at is not None and broadcast.scheduled_at < timezone.now():
         return _refused(
-            request, broadcast, "review", ValueError("The time you picked has passed. Choose a new one under Schedule.")
+            request, broadcast, "review", ValueError("O horário escolhido já passou. Escolha outro em Agendamento.")
         )
     try:
         services.schedule_broadcast(broadcast, when=broadcast.scheduled_at)
@@ -733,11 +738,11 @@ def broadcast_cancel(request: WorkspaceRequest, workspace_id: str, broadcast_id:
     try:
         services.cancel_broadcast(broadcast)
     except services.BroadcastError as exc:
-        return toast_response(tone="error", title="Could not cancel it", body=str(exc))
+        return toast_response(tone="error", title="Não foi possível cancelar", body=str(exc))
     return toast_response(
         tone="success",
-        title="Broadcast cancelled",
-        body="Sends that had not gone out yet were stopped.",
+        title="Disparo cancelado",
+        body="Os envios ainda não realizados foram interrompidos.",
         events={"broadcastChanged": True},
     )
 
@@ -750,7 +755,7 @@ def broadcast_duplicate(request: WorkspaceRequest, workspace_id: str, broadcast_
     try:
         copy = services.duplicate_broadcast(broadcast, user=request.user)
     except services.BroadcastError as exc:
-        return toast_response(tone="error", title="Could not duplicate it", body=str(exc))
+        return toast_response(tone="error", title="Não foi possível duplicar", body=str(exc))
     return _redirect(reverse("broadcasts:compose", kwargs={"workspace_id": workspace_id, "broadcast_id": copy.pk}))
 
 
@@ -762,8 +767,8 @@ def broadcast_delete(request: WorkspaceRequest, workspace_id: str, broadcast_id:
     try:
         services.delete_broadcast(broadcast)
     except services.BroadcastError as exc:
-        return toast_response(tone="error", title="Could not delete it", body=str(exc))
-    return toast_response(tone="success", title="Broadcast deleted", events={"broadcastsChanged": True})
+        return toast_response(tone="error", title="Não foi possível excluir", body=str(exc))
+    return toast_response(tone="success", title="Disparo excluído", events={"broadcastsChanged": True})
 
 
 # ---------------------------------------------------------------------------
@@ -787,7 +792,7 @@ def _connection(request: WorkspaceRequest, connection_id: Any) -> ChannelConnect
     """
     connection = get_scoped_object_or_404(ChannelConnection, request.workspace, pk=connection_id or "")
     if connection not in composer_module.broadcastable_connections(request.workspace):
-        raise Http404("That channel cannot be used for broadcasts.")
+        raise Http404("Esse canal não pode ser usado para disparos.")
     return connection
 
 
@@ -822,15 +827,15 @@ def _json_field(request: WorkspaceRequest, name: str) -> dict[str, Any]:
     """
     raw = request.POST.get(name) or ""
     if len(raw.encode("utf-8")) > MAX_CONFIG_BYTES:
-        raise ValueError("That message is too large to store.")
+        raise ValueError("Essa mensagem é grande demais para ser armazenada.")
     if not raw:
         return {}
     try:
         parsed = json.loads(raw)
     except ValueError as exc:
-        raise ValueError("That message could not be read.") from exc
+        raise ValueError("Não foi possível ler a mensagem.") from exc
     if not isinstance(parsed, dict):
-        raise ValueError("That message could not be read.")
+        raise ValueError("Não foi possível ler a mensagem.")
     return parsed
 
 
@@ -847,11 +852,11 @@ def _when(request: WorkspaceRequest) -> Any:
     raw = (request.POST.get("scheduled_at") or "").strip()
     parsed = parse_datetime(raw) if raw else None
     if parsed is None:
-        raise ValueError("Pick a date and time to send.")
+        raise ValueError("Escolha uma data e um horário para enviar.")
     if timezone.is_naive(parsed):
         parsed = timezone.make_aware(parsed, _workspace_tz(request))
     if parsed < timezone.now():
-        raise ValueError("That time has already passed.")
+        raise ValueError("Esse horário já passou.")
     return parsed
 
 

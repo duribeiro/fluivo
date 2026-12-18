@@ -198,7 +198,7 @@ class TestPostPicker:
         "connect Instagram first" is an ordinary thing to render."""
         response = client_for(tenancy.owner).get(self.url(tenancy))
         assert response.status_code == 200
-        assert b"Connect an Instagram account" in response.content
+        assert "Conecte uma conta do Instagram para selecionar publicações.".encode() in response.content
 
     def test_a_refused_listing_is_an_explanation_too(
         self, client_for: Any, tenancy: Tenancy, instagram_connection: ChannelConnection
@@ -206,7 +206,7 @@ class TestPostPicker:
         with fake_graph(lambda api: api.reply("me/media", Reply(status=400))):
             response = client_for(tenancy.owner).get(self.url(tenancy))
         assert response.status_code == 200
-        assert b"would not list" in response.content
+        assert "O Instagram não conseguiu listar as publicações desta conta.".encode() in response.content
 
     def test_it_needs_edit_flows(
         self, client_for: Any, tenancy: Tenancy, instagram_connection: ChannelConnection
@@ -275,7 +275,7 @@ class TestTheTriggerForm:
 
     def test_the_post_picker_is_offered(self, client_for: Any, tenancy: Tenancy, thanks_flow: Flow) -> None:
         response = client_for(tenancy.owner).get(self.form_url(tenancy, thanks_flow), {"type": "comment"})
-        assert b"Choose from Instagram" in response.content
+        assert b"Escolher em Instagram" in response.content
         assert (
             reverse("channels:instagram_posts", kwargs={"workspace_id": tenancy.workspace.pk}).encode()
             in response.content

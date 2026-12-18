@@ -181,7 +181,7 @@ class TestWebhookHealth:
         # "was working and stopped" — a bot pointed at the wrong URL looks
         # exactly like a bot nobody has messaged, and only the elapsed time
         # tells them apart. The list says which in words now.
-        assert "Connected, but nothing has arrived yet" in body
+        assert "Conectado, mas ainda não recebeu mensagens" in body
 
     def test_the_detail_page_shows_the_last_event(self, client: Client, tenancy: Tenancy) -> None:
         connection = ChannelConnection.objects.create(
@@ -200,7 +200,7 @@ class TestWebhookHealth:
         # split _health exists to close. Both halves are still asserted: that
         # something HAS arrived, and that the page does not claim otherwise.
         assert "last message" in body
-        assert "Connected, but nothing has arrived yet" not in body
+        assert "Conectado, mas ainda não recebeu mensagens" not in body
 
     def test_the_platform_list_links_to_the_guided_flow(self, client: Client, tenancy: Tenancy) -> None:
         url = reverse("channels:list", kwargs={"workspace_id": tenancy.workspace.pk})

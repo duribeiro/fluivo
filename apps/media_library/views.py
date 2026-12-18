@@ -215,11 +215,11 @@ def upload(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
 
     files = request.FILES.getlist("files")
     if not files:
-        return JsonResponse({"error": "No files were sent."}, status=400)
+        return JsonResponse({"error": "Nenhum arquivo foi enviado."}, status=400)
 
     max_files = int(settings.MEDIA_MAX_FILES_PER_UPLOAD)
     if len(files) > max_files:
-        return JsonResponse({"error": f"Up to {max_files} files per upload."}, status=400)
+        return JsonResponse({"error": f"Até {max_files} arquivos por envio."}, status=400)
 
     folder = _folder_or_404(request, request.POST.get("folder"))
 
@@ -241,7 +241,7 @@ def upload(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     if _is_htmx(request):
         response = render(request, "media_library/_asset_grid.html", _grid_context(request, request.POST))
         tone = "warn" if errors else "success"
-        title = f"{len(created)} uploaded" if created else "Nothing uploaded"
+        title = f"{len(created)} arquivo(s) enviado(s)" if created else "Nenhum arquivo enviado"
         body = "; ".join(f"{e['filename']}: {e['error']}" for e in errors[:3])
         return _with_trigger(response, _toast(tone, title, body))
 
@@ -266,7 +266,7 @@ def asset_edit(request: WorkspaceRequest, workspace_id: str, asset_id: str) -> H
         title=request.POST.get("title"),
         alt_text=request.POST.get("alt_text"),
     )
-    return toast_response(tone="success", title="Saved", events={"mediaChanged": True})
+    return toast_response(tone="success", title="Salvo", events={"mediaChanged": True})
 
 
 @login_required
@@ -278,7 +278,7 @@ def asset_move(request: WorkspaceRequest, workspace_id: str, asset_id: str) -> H
     services.move_asset(asset, folder)
     return toast_response(
         tone="success",
-        title="Moved" if folder else "Moved to the library root",
+        title="Movido" if folder else "Movido para a raiz da biblioteca",
         body=folder.name if folder else "",
         events={"mediaChanged": True},
     )
@@ -293,7 +293,7 @@ def asset_delete(request: WorkspaceRequest, workspace_id: str, asset_id: str) ->
     services.delete_asset(asset)
     return toast_response(
         tone="success",
-        title="Deleted",
+        title="Excluído",
         body=f"{filename} is gone, and every delivery URL for it now fails.",
         events={"mediaChanged": True},
     )
@@ -316,7 +316,7 @@ def folder_create(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
         services.create_folder(workspace=request.workspace, name=name, parent=parent)
     except ValidationError as exc:
         return _rejected(_first_message(exc))
-    return toast_response(tone="success", title="Folder created", events={"mediaChanged": True})
+    return toast_response(tone="success", title="Pasta criada", events={"mediaChanged": True})
 
 
 @login_required
@@ -331,7 +331,7 @@ def folder_rename(request: WorkspaceRequest, workspace_id: str, folder_id: str) 
         services.rename_folder(folder, name)
     except ValidationError as exc:
         return _rejected(_first_message(exc))
-    return toast_response(tone="success", title="Folder renamed", events={"mediaChanged": True})
+    return toast_response(tone="success", title="Pasta renomeada", events={"mediaChanged": True})
 
 
 @login_required
@@ -360,8 +360,8 @@ def folder_delete(request: WorkspaceRequest, workspace_id: str, folder_id: str) 
 
     return toast_response(
         tone="success",
-        title="Folder deleted",
-        body="Anything inside it moved up one level.",
+        title="Pasta excluída",
+        body="Todo o conteúdo foi movido um nível acima.",
         events={"mediaChanged": True},
     )
 

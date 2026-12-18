@@ -67,16 +67,16 @@ export function StepEditor() {
 
   if (selected.length > 1) {
     return (
-      <section className="fb-editor" aria-label="Step settings">
+      <section className="fb-editor" aria-label="Configurações da etapa">
         <div className="fb-editor-body">
-          <p className="fb-empty">{selected.length} steps selected.</p>
+          <p className="fb-empty">{selected.length} etapas selecionadas.</p>
           {canEdit ? (
             <button
               type="button"
               className="btn-pill-secondary btn-pill-sm mt-3"
               onClick={() => store.getState().deleteNodes(selected)}
             >
-              Delete these {selected.length} steps
+              Excluir estas {selected.length} etapas
             </button>
           ) : null}
         </div>
@@ -85,14 +85,14 @@ export function StepEditor() {
   }
 
   return (
-    <section className="fb-editor" aria-label="Step settings">
+    <section className="fb-editor" aria-label="Configurações da etapa">
       {nodeId && nodeType && context ? (
-        <div className="tabs tabs-inline fb-inspector-tabs" role="tablist" aria-label="Step">
+        <div className="tabs tabs-inline fb-inspector-tabs" role="tablist" aria-label="Etapa">
           <button type="button" role="tab" className="tab" aria-selected={tab === "settings"} onClick={() => setTab("settings")}>
-            Settings
+            Configurações
           </button>
           <button type="button" role="tab" className="tab" aria-selected={tab === "preview"} onClick={() => setTab("preview")}>
-            Preview
+            Prévia
           </button>
         </div>
       ) : null}
@@ -119,7 +119,7 @@ export function StepEditor() {
                 cut twice at two widths. */}
             <header className="fb-edit-head">
               <span className="fb-edit-caption">
-                {index >= 0 ? `Editing step ${index + 1}` : "Editing this step"}
+                {index >= 0 ? `Editando etapa ${index + 1}` : "Editando esta etapa"}
               </span>
               <span className="fb-edit-title">{titleOf(nodeType, config)}</span>
             </header>
@@ -148,7 +148,7 @@ export function StepEditor() {
                   className="fb-step-delete"
                   onClick={() => store.getState().deleteNodes([nodeId])}
                 >
-                  Delete this step
+                  Excluir esta etapa
                 </button>
               </>
             ) : null}
@@ -156,11 +156,11 @@ export function StepEditor() {
         ) : triggerSelected ? (
           // The trigger card on the canvas is selected. Point to the controls
           // in the left sidebar so the selection has a clear next step.
-          <p className="fb-empty mt-3">What starts this flow is in “When it runs” on the left.</p>
+          <p className="fb-empty mt-3">Os gatilhos deste fluxo estão em “Quando é executado”, à esquerda.</p>
         ) : stepCount > 0 ? (
-          <p className="fb-empty mt-3">Pick a step in the outline, or on the canvas, to change what it says.</p>
+          <p className="fb-empty mt-3">Escolha uma etapa na lista ou no diagrama para editá-la.</p>
         ) : (
-          <p className="fb-empty mt-3">Add a step on the canvas, then its settings appear here.</p>
+          <p className="fb-empty mt-3">Adicione uma etapa ao diagrama. As configurações aparecerão aqui.</p>
         )}
       </div>
     </section>

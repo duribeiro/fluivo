@@ -230,7 +230,7 @@ class TestAutomation:
 
         response = client_for(tenancy.owner).post(url(tenancy, f"contacts/{contact.pk}/stop-automation/"))
 
-        assert json.loads(response.headers["HX-Trigger"])["showToast"]["title"] == "Nothing was running"
+        assert json.loads(response.headers["HX-Trigger"])["showToast"]["title"] == "Nenhuma automação em execução"
 
     def test_only_published_flows_are_offered(self, tenancy, contact):
         """start_flow raises for a draft, so a picker listing them would be a

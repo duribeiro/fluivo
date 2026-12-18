@@ -301,7 +301,7 @@ class TestWebhookUrl:
             kwargs={"workspace_id": tenancy.workspace.pk, "connection_id": connection.pk},
         )
 
-        assert "settings for this workspace" not in as_admin(client, tenancy).get(detail).content.decode()
+        assert "configurações deste espaço de trabalho" not in as_admin(client, tenancy).get(detail).content.decode()
 
     def test_it_is_built_from_app_url_not_the_request(self, tenancy: Tenancy) -> None:
         from django.conf import settings
@@ -367,7 +367,7 @@ class TestSettings:
         )
 
         assert SmsSettings.objects.for_workspace(tenancy.workspace).get().per_segment_cost is None
-        assert "was not a number" not in response.content.decode()
+        assert "não era um número" not in response.content.decode()
 
     @pytest.mark.parametrize(
         "value",
@@ -403,7 +403,7 @@ class TestSettings:
         )
 
         assert response.status_code == 200
-        assert "was not a number" in response.content.decode()
+        assert "não era um número" in response.content.decode()
         assert SmsSettings.objects.for_workspace(tenancy.workspace).get().per_segment_cost is None
 
     def test_a_typo_leaves_the_stored_price_alone(self, client: Client, tenancy: Tenancy) -> None:
@@ -421,7 +421,7 @@ class TestSettings:
         assert str(row.per_segment_cost) == "0.00790"
         # The rest of the submission still saved.
         assert row.help_text_body == "Acme support."
-        assert "was not a number" in response.content.decode()
+        assert "não era um número" in response.content.decode()
 
     def test_the_largest_storable_price_survives_a_round_trip(self, client: Client, tenancy: Tenancy) -> None:
         as_admin(client, tenancy).post(url_for("sms_settings_update", tenancy), {"per_segment_cost": "999.99999"})
@@ -512,7 +512,7 @@ class TestSegmentPreview:
     def test_it_says_nothing_about_cost_when_none_is_configured(self, client: Client, tenancy: Tenancy) -> None:
         body = as_admin(client, tenancy).post(url_for("sms_segment_preview", tenancy), {"text": "hi"}).content.decode()
 
-        assert "per recipient" not in body
+        assert "por destinatário" not in body
 
     def test_it_is_post_only(self, client: Client, tenancy: Tenancy) -> None:
         """Draft message text must not land in a URL, an access log or a history."""

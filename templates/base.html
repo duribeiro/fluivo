@@ -1,15 +1,14 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en" {% block html_style %}{% endblock %}>
+<html lang="pt-BR" {% block html_style %}{% endblock %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}BrightBean Chat{% endblock %}</title>
+    <title>{% block title %}Fluivo{% endblock %}</title>
 
-    <link rel="icon" type="image/svg+xml" href="{% static 'favicon/favicon.svg' %}">
-    <link rel="icon" type="image/png" sizes="96x96" href="{% static 'favicon/favicon-96x96.png' %}">
-    <link rel="shortcut icon" href="{% static 'favicon/favicon.ico' %}">
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'favicon/apple-touch-icon.png' %}">
-    <link rel="manifest" href="{% static 'favicon/site.webmanifest' %}">
+    <link rel="icon" type="image/png" sizes="96x96" href="{% static 'product/favicon-96.png' %}">
+    <link rel="shortcut icon" href="{% static 'product/favicon.ico' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'product/apple-touch-icon.png' %}">
+    <link rel="manifest" href="{% static 'product/site.webmanifest' %}">
 
     <link rel="stylesheet" href="{% static 'css/dist/styles.css' %}">
 
@@ -174,14 +173,14 @@
         {% endcomment %}
         <div class="mobile-topbar">
             <button type="button" class="sidebar-toggle" @click="mobileMenuOpen = !mobileMenuOpen"
-                    title="Toggle menu" aria-label="Toggle menu"
+                    title="Abrir ou fechar o menu" aria-label="Abrir ou fechar o menu"
                     :aria-expanded="mobileMenuOpen ? 'true' : 'false'">
                 <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
             <div class="flex items-center gap-2 min-w-0">
                 {% include "partials/_logo.html" with workspace=current_workspace size="sm" only %}
-                <span class="text-sm font-semibold truncate" style="color: var(--text-primary);">{{ current_workspace.name|default:"BrightBean Chat" }}</span>
+                <span class="text-sm font-semibold truncate" style="color: var(--text-primary);">{{ current_workspace.name|default:"Fluivo" }}</span>
             </div>
             {% comment %}Spacer, so the name reads as centred against the hamburger.{% endcomment %}
             <span class="w-7 flex-shrink-0"></span>
@@ -220,13 +219,14 @@
     </div>
 </div>
 {% else %}
-<main class="auth-bg min-h-screen flex items-center justify-center py-12 px-4" style="font-family: var(--font-body);">
+<main class="auth-bg min-h-screen flex flex-col items-center justify-center py-12 px-4" style="font-family: var(--font-body);">
     {% comment %}
       Issue #31 owns the auth templates. They extend this file and fill this
       block; .auth-card and .auth-bg are already in the design system, so a
       login page is `{% extends "base.html" %}` plus a card.
     {% endcomment %}
     {% block auth_content %}{% endblock %}
+    <a href="{{ source_code_url }}" class="text-sm underline mt-4" target="_blank" rel="noopener noreferrer">Código-fonte · AGPL-3.0</a>
 </main>
 {% endif %}
 

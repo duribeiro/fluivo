@@ -105,7 +105,7 @@ class TestDetailPanel:
     def test_an_agent_sees_the_panel_without_the_edit_controls(self, agent_client, workspace):
         asset = f.make_asset(workspace)
         body = agent_client.get(self._url(workspace, asset)).content.decode()
-        assert "Alt text" not in body
+        assert "Texto alternativo" not in body
         assert asset.filename in body
 
 

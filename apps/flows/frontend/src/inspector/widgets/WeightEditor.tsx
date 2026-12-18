@@ -35,7 +35,7 @@ export function WeightEditor(props: FieldProps) {
           <input
             type="number"
             className="form-input-styled w-24"
-            aria-label={`Weight for path ${index + 1}`}
+            aria-label={`Peso do caminho ${index + 1}`}
             value={typeof entry["weight"] === "number" ? entry["weight"] : ""}
             min={deref(weight)?.minimum ?? 0}
             max={deref(weight)?.maximum ?? 100}
@@ -49,7 +49,7 @@ export function WeightEditor(props: FieldProps) {
             <button
               type="button"
               className="btn-link text-xs ml-auto"
-              aria-label={`Remove path ${index + 1}`}
+              aria-label={`Remover caminho ${index + 1}`}
               disabled={paths.length <= min}
               onClick={() => write(paths.filter((_unused, at) => at !== index))}
             >

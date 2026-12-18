@@ -89,7 +89,7 @@ class TestIssuance:
         assert not ApiKey.objects.for_workspace(other_tenancy.workspace).exists()
         # The same copy a missing selection gets: a different message would
         # confirm the id names a real workspace somewhere else.
-        assert "Choose a workspace." in response.content.decode()
+        assert "Escolha um espaço de trabalho." in response.content.decode()
 
     def test_a_key_needs_a_name_and_a_scope(self, client_for, tenancy):
         blank_name = client_for(tenancy.owner).post(

@@ -1,29 +1,16 @@
 <p align="center">
-  <a href="https://github.com/brightbeanxyz/brightbean-chat">
-    <img src="static/img/brightbean-chat-logo.webp" alt="BrightBean Chat" width="280">
-  </a>
+  <img src="static/product/mark.png" alt="Fluivo" width="92">
 </p>
 
-<p align="center">
-  <strong>The open-source ManyChat alternative. Chat-marketing automation you host yourself.</strong>
-</p>
+# Fluivo
 
-<p align="center">
-  Build flows once and run them across Telegram, Instagram, Messenger, WhatsApp,
-  SMS, and email, with a visual builder, shared inbox, broadcasts, sequences,
-  analytics, and a public API.
-</p>
+**Conversas que fluem.**
 
-<p align="center">
-  <a href="https://github.com/brightbeanxyz/brightbean-chat/actions/workflows/ci.yml"><img src="https://github.com/brightbeanxyz/brightbean-chat/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="License: AGPL-3.0"></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.12%2B-blue.svg" alt="Python 3.12+"></a>
-  <a href="https://www.djangoproject.com/"><img src="https://img.shields.io/badge/Django-5.x-green.svg" alt="Django 5.x"></a>
-</p>
+Automação de mensagens, comentários e funis de relacionamento, com editor visual, caixa de entrada compartilhada e controle da própria instalação. Fluivo une *fluir* e *vivo*: a conversa segue o caminho planejado e se mantém ativa a cada interação.
 
-<p align="center">
-  <a href="https://brightbean.xyz/chat/"><img src="https://img.shields.io/badge/Hosted%20version-brightbean.xyz%2Fchat-FFB300?style=for-the-badge" alt="Hosted version at brightbean.xyz/chat"></a>
-</p>
+O Fluivo é uma distribuição brasileira derivada do [BrightBean Chat](https://github.com/brightbeanxyz/brightbean-chat), disponibilizada sob a [GNU Affero GPL 3.0](LICENSE). O projeto mantém o histórico e a licença original. Para construir, instalar e disponibilizar o código-fonte da versão implantada, consulte [Implantação da versão brasileira](docs/implantacao-pt-br.md).
+
+Abaixo permanece a documentação de origem para referência técnica e compatibilidade.
 
 ---
 

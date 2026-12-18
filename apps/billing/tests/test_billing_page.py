@@ -384,4 +384,4 @@ class TestTheNavRow:
         text = body(client_for(tenancy.owner).get("/organization/settings/"))
 
         assert URL in text
-        assert "Plan &amp; billing" in text or "Plan & billing" in text
+        assert "Plano e cobrança" in text

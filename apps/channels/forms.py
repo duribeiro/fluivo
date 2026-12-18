@@ -19,12 +19,12 @@ from apps.common.platforms import Platform
 #: race to another workspace. One wording, so the two paths are indistinguishable
 #: to the operator — and so neither can drift into naming the workspace that
 #: holds the account (SECURITY-BASELINE §1).
-DUPLICATE_ACCOUNT_ERROR = "That account is already connected to this deployment. Disconnect it there first."
+DUPLICATE_ACCOUNT_ERROR = "Esta conta já está conectada a esta instalação. Primeiro desconecte-a lá."
 
 #: Shown when someone picks a platform that has a real connect flow. Naming the
 #: flow matters: the operator is one click from the thing that works, and the
 #: row this form would have made is one that can never send.
-GUIDED_SETUP_ERROR = "{label} has a guided setup that collects its credentials. Use that instead of this form."
+GUIDED_SETUP_ERROR = "{label} tem uma configuração guiada que coleta suas credenciais. Use-a em vez deste formulário."
 
 
 class ChannelConnectionForm(forms.ModelForm):
@@ -39,12 +39,12 @@ class ChannelConnectionForm(forms.ModelForm):
         model = ChannelConnection
         fields = ["platform", "display_name", "external_id"]
         labels = {
-            "display_name": "Name",
-            "external_id": "Account identifier",
+            "display_name": "Nome",
+            "external_id": "Identificador da conta",
         }
         help_texts = {
-            "display_name": "How this channel appears in the inbox and the flow builder.",
-            "external_id": "The platform's own id for the account: bot id, page id, phone number id, or sending domain.",
+            "display_name": "Como este canal aparece na caixa de entrada e no editor de fluxos.",
+            "external_id": "O identificador próprio da plataforma: ID do bot, da página, do número de telefone ou domínio de envio.",
         }
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:

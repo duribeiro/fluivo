@@ -10,7 +10,7 @@ summary and (for ref triggers) its per-connection links.
             </span>
             <span class="text-xs" style="color: var(--text-tertiary);">#{{ row.trigger.priority }}</span>
             {% if not row.trigger.enabled %}
-            <span class="status-pill status-pill-disabled">Paused</span>
+            <span class="status-pill status-pill-disabled">Pausado</span>
             {% endif %}
         </div>
 
@@ -33,7 +33,7 @@ summary and (for ref triggers) its per-connection links.
             </span>
             <span class="truncate">{{ row.trigger.channel_connection.display_name }}</span>
             {% else %}
-            <span>All matching channels</span>
+            <span>Todos os canais compatíveis</span>
             {% endif %}
         </div>
 
@@ -57,23 +57,23 @@ summary and (for ref triggers) its per-connection links.
     <div class="flex w-full flex-wrap items-center gap-1.5">
         <label class="switch" title="{% if row.trigger.enabled %}Pause{% else %}Enable{% endif %} this trigger">
             <input type="checkbox" role="switch" {% if row.trigger.enabled %}checked{% endif %}
-                   aria-label="Trigger enabled"
+                   aria-label="Gatilho ativo"
                    hx-post="{% url 'flows:trigger_toggle' workspace_id=request.workspace.id flow_id=flow.id trigger_id=row.trigger.id %}"
                    hx-swap="none">
             <span class="switch-track"></span>
         </label>
-        <button type="button" class="btn-icon-round" title="Run this trigger earlier"
+        <button type="button" class="btn-icon-round" title="Aumentar a prioridade deste gatilho"
                 hx-post="{% url 'flows:trigger_move' workspace_id=request.workspace.id flow_id=flow.id trigger_id=row.trigger.id %}"
-                hx-vals='{"direction": "up"}' hx-swap="none" aria-label="Move up">↑</button>
-        <button type="button" class="btn-icon-round" title="Run this trigger later"
+                hx-vals='{"direction": "up"}' hx-swap="none" aria-label="Mover para cima">↑</button>
+        <button type="button" class="btn-icon-round" title="Reduzir a prioridade deste gatilho"
                 hx-post="{% url 'flows:trigger_move' workspace_id=request.workspace.id flow_id=flow.id trigger_id=row.trigger.id %}"
-                hx-vals='{"direction": "down"}' hx-swap="none" aria-label="Move down">↓</button>
+                hx-vals='{"direction": "down"}' hx-swap="none" aria-label="Mover para baixo">↓</button>
         <button type="button" class="btn-pill-secondary btn-pill-sm"
                 hx-get="{% url 'flows:trigger_form' workspace_id=request.workspace.id flow_id=flow.id %}?trigger={{ row.trigger.id }}"
-                hx-target="#trigger-form" hx-swap="innerHTML">Edit</button>
+                hx-target="#trigger-form" hx-swap="innerHTML">Editar</button>
         <button type="button" class="btn-pill-secondary btn-pill-sm btn-danger-soft"
                 hx-post="{% url 'flows:trigger_delete' workspace_id=request.workspace.id flow_id=flow.id trigger_id=row.trigger.id %}"
-                hx-confirm="Delete this trigger?" hx-swap="none">Delete</button>
+                hx-confirm="Excluir este gatilho?" hx-swap="none">Excluir</button>
     </div>
     {% endif %}
 </div>

@@ -515,7 +515,7 @@ class TestTheWindowNotice:
         # The two facts an operator needs: how long the window is, and that the
         # rest of the audience is dropped rather than queued.
         assert "24" in notice
-        assert "left out" in notice
+        assert "excluídos" in notice
 
     @pytest.mark.parametrize(
         "platform",

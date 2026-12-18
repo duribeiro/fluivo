@@ -94,7 +94,7 @@ export function installAutosave(store: BuilderStore): Autosave {
       // unhandled rejection and the user would watch "Saving…" forever, which
       // is precisely the case the retry ladder below exists for.
       handleFailure(
-        error instanceof ApiError ? error : new ApiError(0, "network_error", "The network request failed."),
+        error instanceof ApiError ? error : new ApiError(0, "network_error", "A solicitação de rede falhou."),
         revision,
       );
     }
@@ -110,7 +110,7 @@ export function installAutosave(store: BuilderStore): Autosave {
       }
       store.getState().setSave({
         state: "rejected",
-        message: "This change cannot be saved. Fix the problems listed here and it will save automatically.",
+        message: "Não foi possível salvar esta alteração. Corrija os problemas indicados para salvá-la automaticamente.",
         issues: payload?.validation?.errors ?? [],
       });
       attempt = 0;

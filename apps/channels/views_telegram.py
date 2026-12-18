@@ -95,7 +95,7 @@ def telegram_connect(request: WorkspaceRequest, workspace_id: str) -> HttpRespon
     if request.method == "POST":
         token = (request.POST.get("bot_token") or "").strip()
         if not token:
-            error = "Paste the token BotFather gave you."
+            error = "Cole o token fornecido pelo BotFather."
         else:
             error = _connect(request, token)
             if not error:
@@ -181,5 +181,5 @@ def _connect(request: WorkspaceRequest, token: str) -> str:
         connection.delete()
         return WEBHOOK_FAILED
 
-    messages.success(request, f"Connected @{username}. Send it /start to check it works.")
+    messages.success(request, f"Conectado @{username}. Envie /start para testar.")
     return ""

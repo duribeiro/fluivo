@@ -18,7 +18,7 @@ attacker-controlled (SECURITY-BASELINE §2): rendered escaped, never as a link.
          hx-get="{% url 'contacts:channels' workspace_id=request.workspace.id contact_id=contact.id %}"
          hx-trigger="contactChannelsChanged from:body"
          hx-swap="outerHTML">
-  <h2>Channels</h2>
+  <h2>Canais</h2>
 
   {% for channel in channels %}
     <div class="crm-channel">
@@ -34,11 +34,11 @@ attacker-controlled (SECURITY-BASELINE §2): rendered escaped, never as a link.
 
       <div class="crm-channel-state">
         {% if channel.is_opted_out %}
-          <span class="status-pill status-pill-disabled">Opted out {{ channel.opted_out_at }}</span>
+          <span class="status-pill status-pill-disabled">Inscrição cancelada {{ channel.opted_out_at }}</span>
         {% elif channel.opt_in %}
-          <span class="status-pill status-pill-active">Opted in</span>
+          <span class="status-pill status-pill-active">Inscrição ativa</span>
         {% else %}
-          <span class="status-pill status-pill-needs_reauth">No consent recorded</span>
+          <span class="status-pill status-pill-needs_reauth">Sem consentimento registrado</span>
         {% endif %}
 
         {% if channel.is_pending %}
@@ -48,11 +48,11 @@ attacker-controlled (SECURITY-BASELINE §2): rendered escaped, never as a link.
             is nothing wrong here — but it is worth saying, because the row has
             no channel behind it yet.
           {% endcomment %}
-          <span class="status-pill status-pill-disabled" title="Captured before a connection existed; it attaches at first send">Pending</span>
+          <span class="status-pill status-pill-disabled" title="Registrado antes da existência da conexão; será associado ao primeiro envio">Pendente</span>
         {% elif channel.window_open %}
-          <span class="status-pill status-pill-active">Window closes in {{ channel.window_expires_at|timeuntil:now }}</span>
+          <span class="status-pill status-pill-active">Janela fecha em {{ channel.window_expires_at|timeuntil:now }}</span>
         {% else %}
-          <span class="status-pill status-pill-disabled">Window closed</span>
+          <span class="status-pill status-pill-disabled">Janela fechada</span>
         {% endif %}
       </div>
 
@@ -60,15 +60,14 @@ attacker-controlled (SECURITY-BASELINE §2): rendered escaped, never as a link.
         <form class="mb-0"
               hx-post="{% url 'contacts:identity_opt_out' workspace_id=request.workspace.id contact_id=contact.id identity_id=channel.identity.id %}"
               hx-swap="none"
-              hx-confirm="Opt this contact out on {{ channel.platform }}? This cannot be undone from here. Only the contact can re-subscribe.">
-          <button type="submit" class="btn-outline btn-inline btn-danger-soft">Opt out</button>
+              hx-confirm="Cancelar a inscrição deste contato em {{ channel.platform }}? Não será possível desfazer por aqui. Apenas o contato pode se inscrever novamente.">
+          <button type="submit" class="btn-outline btn-inline btn-danger-soft">Cancelar inscrição</button>
         </form>
       {% endif %}
     </div>
   {% empty %}
     <p class="muted text-xs">
-      No channels yet. A contact becomes reachable when they message one of this
-      workspace's connections. Importing an address does not create one.
+      Nenhum canal ainda. Um contato pode receber mensagens após enviar uma mensagem a uma conexão deste espaço de trabalho. Importar um endereço não cria uma conexão.
     </p>
   {% endfor %}
 </section>

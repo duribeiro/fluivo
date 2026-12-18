@@ -44,12 +44,12 @@ def resolve_folder(workspace: Any, folder: str) -> tuple[MediaFolder | None, boo
     try:
         pk = UUID(folder)
     except (ValueError, AttributeError, TypeError) as exc:
-        raise Http404("No such folder.") from exc
+        raise Http404("Pasta inexistente.") from exc
 
     # Scoped, so another tenant's id is a miss rather than a cross-tenant read.
     resolved = MediaFolder.objects.for_workspace(workspace).filter(pk=pk).first()
     if resolved is None:
-        raise Http404("No such folder.")
+        raise Http404("Pasta inexistente.")
     return resolved, False
 
 

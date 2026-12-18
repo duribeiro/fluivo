@@ -199,8 +199,8 @@ def _unsupported(wanted: tuple[str, ...]) -> dict[str, Any]:
         "ok": False,
         "reason": "unsupported_platform",
         "message": (
-            f"There is no live test on {named}. Testing works by sending you a link that opens a real "
-            "chat, and only Telegram, Messenger and Instagram carry one back."
+            f"Não há teste ao vivo em {named}. O teste envia um link que abre uma conversa real. "
+            "Apenas Telegram, Messenger e Instagram oferecem esse recurso."
         ),
     }
 
@@ -214,15 +214,15 @@ def _no_connection(workspace_id: str, testable: list[str], problem: str) -> dict
             "ok": False,
             "reason": "no_username",
             "message": (
-                f"That {named} connection has no usable public name, so there is nothing to link to. "
-                "Reconnect it through the guided setup so its name comes from the platform."
+                f"A conexão {named} não tem um nome público utilizável, então não é possível gerar um link. "
+                "Reconecte pela configuração guiada para obter o nome da plataforma."
             ),
             "settings_url": _connect_url(workspace_id, platform),
         }
     return {
         "ok": False,
         "reason": "no_connection",
-        "message": f"Connect {named} first. Testing runs the draft in a real chat with it.",
+        "message": f"Conecte {named} primeiro. O teste executa o rascunho em uma conversa real nesse canal.",
         "settings_url": _connect_url(workspace_id, platform),
     }
 

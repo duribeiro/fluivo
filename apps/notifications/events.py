@@ -289,11 +289,11 @@ register_event(
 register_event(
     NotificationEvent(
         key="broadcast_finished",
-        label="Broadcast finished",
+        label="Disparo concluído",
         icon="broadcasts",
         tone="success",
-        title='Broadcast "{broadcast_name}" finished',
-        body="{sent} sent, {failed} failed, {skipped} skipped.",
+        title="Disparo “{broadcast_name}” concluído",
+        body="{sent} enviadas, {failed} falhas, {skipped} ignoradas.",
         required_context=("broadcast_name",),
         emails_by_default=False,
     )

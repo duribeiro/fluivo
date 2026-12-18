@@ -234,11 +234,12 @@ def summaries(flow: Flow) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for trigger in triggers_for(flow):
         connection = trigger.channel_connection
+        spec = spec_for(trigger.type)
         rows.append(
             {
                 "id": str(trigger.pk),
                 "type": trigger.type,
-                "type_label": trigger.get_type_display(),
+                "type_label": spec.label if spec else trigger.get_type_display(),
                 "enabled": trigger.enabled,
                 "priority": trigger.priority,
                 "summary": describe(trigger),
@@ -269,11 +270,11 @@ def describe(trigger: Trigger) -> str:
     if trigger.type == TriggerType.KEYWORD:
         words = [str(item.get("text", "")) for item in config.get("keywords") or () if isinstance(item, dict)]
         if not words:
-            return "No keywords yet"
+            return "Nenhuma palavra-chave ainda"
         shown = ", ".join(words[:3])
-        return shown if len(words) <= 3 else f"{shown} and {len(words) - 3} more"
+        return shown if len(words) <= 3 else f"{shown} e mais {len(words) - 3}"
     if trigger.type == TriggerType.REF_URL:
-        return f"Reference “{config.get('ref') or 'None'}”"
+        return f"Referência “{config.get('ref') or 'Nenhuma'}”"
     if trigger.type == TriggerType.COMMENT:
         return _describe_comment(config)
     spec = spec_for(trigger.type)
@@ -289,21 +290,21 @@ def _describe_comment(config: dict[str, Any]) -> str:
     comment. Both consumers of describe() get it: the drawer row and the card on
     the canvas.
     """
-    scope = "specific posts" if config.get("post_scope") == "specific" else "any post"
+    scope = "publicações específicas" if config.get("post_scope") == "specific" else "qualquer publicação"
     keywords = [str(word) for word in config.get("include_keywords") or () if str(word).strip()]
     if keywords:
         shown = ", ".join(keywords[:2])
-        more = f" and {len(keywords) - 2} more" if len(keywords) > 2 else ""
-        parts = [f"Comments on {scope} containing {shown}{more}"]
+        more = f" e mais {len(keywords) - 2}" if len(keywords) > 2 else ""
+        parts = [f"Comentários em {scope} contendo {shown}{more}"]
     else:
-        parts = [f"Comments on {scope}"]
+        parts = [f"Comentários em {scope}"]
 
     public_reply = config.get("public_reply")
     mode = (public_reply or {}).get("mode") if isinstance(public_reply, dict) else None
     if mode and mode != "none":
-        parts.append("replies publicly")
+        parts.append("responde publicamente")
     if config.get("like_comment"):
-        parts.append("likes the comment")
+        parts.append("curte o comentário")
     return " · ".join(parts)
 
 

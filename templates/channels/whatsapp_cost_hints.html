@@ -1,25 +1,20 @@
 {% extends "layouts/workspace_settings.html" %}
-{% block title %}WhatsApp cost estimates · BrightBean Chat{% endblock %}
-{% block page_header %}<h1 class="page-title mb-4">WhatsApp cost estimates</h1>{% endblock %}
+{% block title %}Estimativas de custos do WhatsApp · Fluivo{% endblock %}
+{% block page_header %}<h1 class="page-title mb-4">Estimativas de custos do WhatsApp</h1>{% endblock %}
 
 {% block content %}
   <p class="muted">
-    Meta bills you directly, per conversation, at a rate that depends on the
-    template's category and the recipient's country. BrightBean Chat never meters
-    and never charges. It only shows the numbers you enter here beside a
-    template and in the broadcast composer, so a send of ten thousand messages
-    does not come as a surprise.
+    A Meta cobra diretamente, por conversa, uma tarifa que depende da categoria do modelo e do país do destinatário. O Fluivo não contabiliza nem cobra envios. Apenas exibe as tarifas informadas aqui ao lado dos modelos e no editor de disparos, para que o custo de um envio de dez mil mensagens seja previsível.
   </p>
   <p class="muted">
-    Copy the rates for the countries you actually message from Meta's own
-    pricing page. Leaving them at zero simply hides the estimate.
+    Copie as tarifas dos países para os quais você efetivamente envia mensagens da página de preços da Meta. Manter as tarifas zeradas apenas oculta a estimativa.
   </p>
 
   <form method="post">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit" class="btn-pill-primary btn-pill-sm">Save</button>
+    <button type="submit" class="btn-pill-primary btn-pill-sm">Salvar</button>
   </form>
 
-  <p><a href="{{ list_url }}">Back to templates</a></p>
+  <p><a href="{{ list_url }}">Voltar aos modelos</a></p>
 {% endblock %}

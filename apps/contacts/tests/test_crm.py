@@ -248,7 +248,7 @@ class TestListFiltering:
 
         body = client_for(tenancy.owner).get(url(tenancy, "contacts/rows/?filter=not-json")).content.decode()
 
-        assert "Everyone" not in body
+        assert "Todos" not in body
         assert "could not be applied" in body
 
     def test_an_oversized_filter_is_refused_before_it_is_parsed(self, tenancy, client_for):
@@ -404,7 +404,7 @@ class TestBulkActions:
         )
 
         assert response.status_code == 204
-        assert triggers(response)["showToast"]["title"] == "Nothing selected"
+        assert triggers(response)["showToast"]["title"] == "Nada selecionado"
         assert theirs.tags.count() == 0
 
     def test_a_malformed_id_in_the_selection_does_not_500(self, tenancy, client_for):
@@ -580,7 +580,7 @@ class TestContactDetail:
             url(tenancy, f"contacts/{crm['contact'].pk}/edit/"), {"status": ContactStatus.DELETED}
         )
 
-        assert triggers(response)["showToast"]["title"] == "Nothing to save"
+        assert triggers(response)["showToast"]["title"] == "Nada para salvar"
         crm["contact"].refresh_from_db()
         assert crm["contact"].status == ContactStatus.ACTIVE
 
@@ -762,7 +762,7 @@ class TestListShape:
 
         body = client_for(tenancy.owner).get(url(tenancy, "contacts/rows/")).content.decode()
 
-        assert body.index("Recent") < body.index("Older") < body.index("Never")
+        assert body.index("Recent") < body.index("Older") < body.index("Nunca")
 
     def test_the_export_link_carries_the_current_view(self, tenancy, client_for):
         """Export appends the page's own query string, and filtering keeps that
@@ -786,17 +786,17 @@ class TestListShape:
             client_for(tenancy.user_for("viewer")).get(url(tenancy, f"contacts/{crm['contact'].pk}/")).content.decode()
         )
 
-        assert "Delete contact" not in body
-        assert "Find or add a tag" not in body
-        assert "Stop automation" not in body
+        assert "Excluir contato" not in body
+        assert "Buscar ou adicionar etiqueta" not in body
+        assert "Interromper automação" not in body
 
     def test_an_agent_sees_the_field_editor_but_not_the_delete_button(self, tenancy, client_for, crm):
         body = (
             client_for(tenancy.user_for("agent")).get(url(tenancy, f"contacts/{crm['contact'].pk}/")).content.decode()
         )
 
-        assert "Find or add a tag" in body
-        assert "Delete contact" not in body
+        assert "Buscar ou adicionar etiqueta" in body
+        assert "Excluir contato" not in body
 
 
 @pytest.mark.django_db
@@ -1084,7 +1084,7 @@ class TestMixedConsentState:
 
         body = client_for(tenancy.owner).get(url(tenancy, "contacts/rows/")).content.decode()
 
-        assert "On some channels" in body
+        assert "Em alguns canais" in body
         # The detail is still reachable, in the title, for somebody who needs it.
         assert "still opted in on another" in body
 
@@ -1093,14 +1093,14 @@ class TestMixedConsentState:
 
         body = client_for(tenancy.owner).get(url(tenancy, "contacts/rows/")).content.decode()
 
-        assert "Opted out" in body
-        assert "Opted in" not in body
+        assert "Inscrição cancelada" in body
+        assert "Inscrição ativa" not in body
 
     def test_no_identities_shows_neither(self, tenancy, client_for, crm):
         body = client_for(tenancy.owner).get(url(tenancy, "contacts/rows/")).content.decode()
 
-        assert "Opted in" not in body
-        assert "Opted out" not in body
+        assert "Inscrição ativa" not in body
+        assert "Inscrição cancelada" not in body
 
 
 @pytest.mark.django_db
@@ -1125,7 +1125,7 @@ class TestSegmentControls:
         # Scoped to segment routes: the bulk bar has its own /bulk/delete/.
         assert "contacts/segments/" in body
         assert not any(part.startswith("contacts/segments/") and part.endswith("/delete/") for part in body.split('"'))
-        assert "Update &ldquo;" not in body and "Update “" not in body
+        assert "Update &ldquo;" not in body and "Atualizar “" not in body
 
     def test_a_viewer_is_offered_none_of_them(self, tenancy, client_for):
         segment = services.create_segment(tenancy.workspace, name="VIPs", filter_json=self.DOC)

@@ -95,7 +95,7 @@ class TestTheFlowStep:
     def test_a_live_flow_nothing_can_reach_does_not(self, tenancy, client_for):
         """Publishing does not require a trigger — the builder reports "nothing
         starts this flow" as a warning and publishes anyway. Such a flow runs
-        for nobody, so "A flow is answering for you." would be false."""
+        for nobody, so "Um fluxo está respondendo automaticamente." would be false."""
         self._live_flow(tenancy, with_trigger=False)
 
         assert _steps(_home(tenancy, client_for))["flow"]["done"] is False
@@ -116,8 +116,8 @@ class TestTheCallsToAction:
         steps = _steps(response)
 
         assert [key for key, step in steps.items() if step["current"]] == ["channel"]
-        assert "Connect a channel" in body
-        assert "Pick a template" not in body
+        assert "Conectar um canal" in body
+        assert "Escolher modelo" not in body
         assert "Invite people" not in body
 
     def test_the_current_step_is_a_tile_with_the_selected_modifier(self, tenancy, client_for):
@@ -138,7 +138,7 @@ class TestTheCallsToAction:
         response = _home(tenancy, client_for, user=tenancy.user_for(role))
 
         assert _steps(response)["channel"]["actionable"] is False
-        assert "Connect a channel" in response.content.decode()  # the title
+        assert "Conectar um canal" in response.content.decode()  # the title
         assert f'href="{reverse("channels:list", kwargs={"workspace_id": tenancy.workspace.pk})}"' not in (
             response.content.decode()
         )

@@ -268,7 +268,7 @@ class TestTheDeclaredKindPicksTheTag:
 
         html = agent_client.get(url_for("thread", conversation_id=message.conversation_id)).content.decode()
 
-        assert 'alt="Attached image"' in html
+        assert 'alt="Imagem anexada"' in html
 
     def test_a_media_parts_alt_text_promises_less(self, agent_client: Any, url_for: Any, picture: Any) -> None:
         html = agent_client.get(url_for("thread", conversation_id=picture.conversation_id)).content.decode()

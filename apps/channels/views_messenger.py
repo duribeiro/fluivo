@@ -277,7 +277,7 @@ def messenger_pages(request: WorkspaceRequest, workspace_id: str) -> HttpRespons
             # Either nothing was picked, or a hand-crafted POST named a page this
             # account does not administer. One answer for both: naming which
             # would confirm whether a given page id is real.
-            error = "Pick one of the pages below."
+            error = "Escolha uma das páginas abaixo."
         else:
             error = _connect_page(request, chosen)
             if not error:
@@ -358,12 +358,12 @@ def _connect_page(request: WorkspaceRequest, page: messenger_oauth.MetaPage) -> 
         logger.info("Messenger connect: the Get Started button could not be set for %s.", connection.pk)
         messages.warning(
             request,
-            f"Connected {connection.display_name}, but the Get Started button could not be configured. "
+            f"Conectado {connection.display_name}, mas o botão Começar não pôde ser configurado. "
             f"the welcome trigger will not fire until it is. See docs/channels/messenger.md.",
         )
         return ""
 
-    messages.success(request, f"Connected {connection.display_name}. Send it a message to check it works.")
+    messages.success(request, f"Conectado {connection.display_name}. Envie uma mensagem para testar.")
     return ""
 
 
@@ -480,7 +480,7 @@ def messenger_posts(request: WorkspaceRequest, workspace_id: str) -> HttpRespons
     )
     context: dict[str, Any] = {"posts": [], "reason": "", "connect_url": ""}
     if connection is None:
-        context["reason"] = "Connect a Facebook page to pick posts from it."
+        context["reason"] = "Conecte uma página do Facebook para escolher publicações."
         context["connect_url"] = reverse("channels:messenger_connect", kwargs={"workspace_id": workspace_id})
         return render(request, "channels/_messenger_posts.html", context)
 
@@ -488,10 +488,12 @@ def messenger_posts(request: WorkspaceRequest, workspace_id: str) -> HttpRespons
         context["posts"] = messenger_adapter.recent_posts(connection)
     except APIError:
         logger.info("Messenger post picker: the page's posts were refused for connection %s.", connection.pk)
-        context["reason"] = "Facebook would not list this page's posts. Reconnect the channel and try again."
+        context["reason"] = (
+            "O Facebook não conseguiu listar as publicações desta página. Reconecte o canal e tente novamente."
+        )
     except Exception:
         logger.exception("Messenger post picker failed for connection %s.", connection.pk)
-        context["reason"] = "The page's posts could not be loaded just now."
+        context["reason"] = "Não foi possível carregar as publicações da página agora."
     if not context["posts"] and not context["reason"]:
-        context["reason"] = "This page has no posts yet."
+        context["reason"] = "Esta página ainda não possui publicações."
     return render(request, "channels/_messenger_posts.html", context)

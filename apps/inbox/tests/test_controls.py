@@ -93,8 +93,8 @@ class TestState:
 
         header = agent_client.get(url_for("header", conversation_id=conversation.pk)).content.decode()
 
-        assert "Reopen" in header
-        assert "Mark done" not in header
+        assert "Reabrir" in header
+        assert "Marcar como concluída" not in header
         assert 'value="open"' in header
 
     def test_the_header_refreshes_on_the_event_the_mutations_fire(
@@ -184,8 +184,8 @@ class TestThePause:
 
         panel = agent_client.get(url_for("sidebar", conversation_id=conversation.pk)).content.decode()
 
-        assert "Resume automation" in panel
-        assert "Pause automation" not in panel
+        assert "Retomar automação" in panel
+        assert "Pausar automação" not in panel
 
     def test_a_viewer_cannot_pause(self, viewer_client: Any, url_for: Any, conversation: Conversation) -> None:
         response = viewer_client.post(url_for("pause", conversation_id=conversation.pk), {"action": "pause"})
@@ -246,7 +246,7 @@ class TestStoppingAutomation:
         response = agent_client.post(url_for("stop", conversation_id=conversation.pk))
 
         assert response.status_code == 204
-        assert "Nothing running" in response.headers["HX-Trigger"]
+        assert "Nenhuma automação em execução" in response.headers["HX-Trigger"]
 
     def test_the_indicator_shows_what_is_running(
         self, tenancy: Any, agent_client: Any, url_for: Any, conversation: Conversation, contact: Contact
@@ -256,7 +256,7 @@ class TestStoppingAutomation:
         panel = agent_client.get(url_for("sidebar", conversation_id=conversation.pk)).content.decode()
 
         assert "Onboarding" in panel
-        assert "Stop automation" in panel
+        assert "Interromper automação" in panel
 
     def test_a_viewer_cannot_stop_automation(
         self, tenancy: Any, viewer_client: Any, url_for: Any, conversation: Conversation, contact: Contact

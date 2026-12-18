@@ -70,7 +70,7 @@ class TestTheBell:
     def test_an_empty_feed_says_so(self, tenancy, client_for):
         body = client_for(tenancy.owner).get(reverse("notifications:bell")).content.decode()
 
-        assert "All caught up" in body
+        assert "Tudo em dia" in body
 
     def test_a_title_containing_markup_is_escaped(self, tenancy, client_for):
         make_notification(tenancy.owner, title="<script>alert(1)</script>")
@@ -235,7 +235,7 @@ class TestTheHistoryPage:
 
         body = client_for(tenancy.owner).get(reverse("notifications:list")).content.decode()
 
-        assert "Older" in body
+        assert "Mais antigas" in body
         assert body.count("notif-item") == 30
 
     def test_a_junk_page_number_falls_back_to_the_first(self, tenancy, client_for):
@@ -297,16 +297,16 @@ class TestWriteViewsDoNotRenderASurface:
         )
 
         # Markup unique to the dropdown: its footer link and its own heading.
-        assert "View all notifications" not in body
-        assert "All caught up" not in body
+        assert "Ver todas as notificações" not in body
+        assert "Tudo em dia" not in body
 
     def test_mark_all_read_does_not_return_the_bell_panel(self, tenancy, client_for):
         make_notification(tenancy.owner)
 
         body = client_for(tenancy.owner).post(reverse("notifications:mark_all_read"), headers=HTMX).content.decode()
 
-        assert "View all notifications" not in body
-        assert "All caught up" not in body
+        assert "Ver todas as notificações" not in body
+        assert "Tudo em dia" not in body
 
     @pytest.mark.parametrize("route", ["notifications:mark_all_read", None])
     def test_both_write_views_fire_the_refresh_event(self, tenancy, client_for, route):

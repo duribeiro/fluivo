@@ -229,9 +229,9 @@ def validate_condition(workspace: Any, condition_json: Any) -> dict[str, Any]:
         raise RuleValidationError("A rule condition must be an object.")
     unknown = sorted(set(condition_json) - _CONDITION_KEYS)
     if unknown:
-        raise RuleValidationError(f"Unknown condition keys: {', '.join(unknown)}.")
+        raise RuleValidationError(f"Chaves de condição desconhecidas: {', '.join(unknown)}.")
     if len(json.dumps(condition_json).encode("utf-8")) > MAX_CONDITION_BYTES:
-        raise RuleValidationError("That condition is too large.")
+        raise RuleValidationError("Essa condição é muito grande.")
 
     document: dict[str, Any] = {}
 
@@ -272,7 +272,7 @@ def validate_actions(workspace: Any, actions_json: Any) -> list[dict[str, Any]]:
     from apps.inbox.models import ConversationLabel
 
     if not isinstance(actions_json, list):
-        raise RuleValidationError("Rule actions must be a list.")
+        raise RuleValidationError("As ações da regra devem ser uma lista.")
     if not actions_json:
         raise RuleValidationError("A rule needs at least one action.")
     if len(actions_json) > MAX_ACTIONS:
@@ -282,20 +282,20 @@ def validate_actions(workspace: Any, actions_json: Any) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for item in actions_json:
         if not isinstance(item, dict):
-            raise RuleValidationError("Each action must be an object.")
+            raise RuleValidationError("Cada ação deve ser um objeto.")
         kind = item.get("type")
         if kind not in ACTION_TYPES:
-            raise RuleValidationError(f"Unknown action {kind!r}.")
+            raise RuleValidationError(f"Ação desconhecida {kind!r}.")
         if kind == "add_label":
             label_id = str(item.get("label_id") or "")
             if not ConversationLabel.objects.for_workspace(workspace).filter(pk=_uuid(label_id)).exists():
-                raise RuleValidationError("That label no longer exists.")
+                raise RuleValidationError("Esse marcador não existe mais.")
             action = {"type": kind, "label_id": label_id}
             fingerprint = f"add_label:{label_id}"
         elif kind == "assign_to_member":
             user_id = str(item.get("user_id") or "")
             if not _is_member(workspace, user_id):
-                raise RuleValidationError("That person is not a member of this workspace.")
+                raise RuleValidationError("Essa pessoa não é membro deste espaço de trabalho.")
             action = {"type": kind, "user_id": user_id}
             # One assignee, whichever action list order says. Two would be a rule
             # whose outcome depended on which one ran last.
@@ -304,7 +304,7 @@ def validate_actions(workspace: Any, actions_json: Any) -> list[dict[str, Any]]:
             action = {"type": kind}
             fingerprint = kind
         if fingerprint in seen:
-            raise RuleValidationError("That rule repeats an action.")
+            raise RuleValidationError("Essa regra repete uma ação.")
         seen.add(fingerprint)
         out.append(action)
     return out
@@ -319,20 +319,20 @@ def _channel(value: Any) -> dict[str, Any]:
     if not value:
         return {}
     if not isinstance(value, dict):
-        raise RuleValidationError("The channel condition must be an object.")
+        raise RuleValidationError("A condição de canal deve ser um objeto.")
     unknown = sorted(set(value) - _CHANNEL_KEYS)
     if unknown:
-        raise RuleValidationError(f"Unknown channel keys: {', '.join(unknown)}.")
+        raise RuleValidationError(f"Chaves de canal desconhecidas: {', '.join(unknown)}.")
 
     from apps.common.platforms import Platform
 
     platforms = _strings(value.get("platforms"))
     for platform in platforms:
         if platform not in Platform.values:
-            raise RuleValidationError(f"Unknown platform {platform!r}.")
+            raise RuleValidationError(f"Plataforma desconhecida {platform!r}.")
     connection_ids = _strings(value.get("connection_ids"))
     if len(connection_ids) > MAX_CONNECTIONS:
-        raise RuleValidationError("Too many connections in one rule.")
+        raise RuleValidationError("Muitas conexões em uma única regra.")
 
     out: dict[str, Any] = {}
     if platforms:
@@ -346,7 +346,7 @@ def _keywords(value: Any) -> list[dict[str, str]]:
     if not value:
         return []
     if not isinstance(value, list):
-        raise RuleValidationError("Keywords must be a list.")
+        raise RuleValidationError("As palavras-chave devem ser uma lista.")
     if len(value) > MAX_KEYWORDS:
         raise RuleValidationError(f"A rule may have at most {MAX_KEYWORDS} keywords.")
 
@@ -354,15 +354,15 @@ def _keywords(value: Any) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     for item in value:
         if not isinstance(item, dict):
-            raise RuleValidationError("Each keyword must be an object.")
+            raise RuleValidationError("Cada palavra-chave deve ser um objeto.")
         unknown = sorted(set(item) - _KEYWORD_KEYS)
         if unknown:
-            raise RuleValidationError(f"Unknown keyword keys: {', '.join(unknown)}.")
+            raise RuleValidationError(f"Chaves de palavra-chave desconhecidas: {', '.join(unknown)}.")
         text = (item.get("text") or "").strip() if isinstance(item.get("text"), str) else ""
         if not text:
             continue
         if len(text) > MAX_KEYWORD_CHARS:
-            raise RuleValidationError("That keyword is too long.")
+            raise RuleValidationError("Essa palavra-chave é longa demais.")
         raw_mode = item.get("mode")
         mode = raw_mode if isinstance(raw_mode, str) and raw_mode in _KEYWORD_MODES else "contains"
         # Deduped case-insensitively, like the trigger form: two keywords

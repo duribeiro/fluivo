@@ -8,7 +8,7 @@ Two things are driven by that registry rather than by markup:
 * the post picker appears once per platform that ships one, and loads over htmx
   into the panel below the textarea — which stays editable, because an older post
   that is not on the first page is still configurable by pasting its id;
-* "Like the comment" appears only while some platform this trigger can fire on
+* "Curtir o comentário" appears only while some platform this trigger can fire on
   has an API for it. Instagram has none — Meta's IG Comment reference exposes
   like_count as read-only and only hide and replies as write operations — so on
   an Instagram-only deployment the option is absent rather than silently ignored.
@@ -23,10 +23,10 @@ Two things are driven by that registry rather than by markup:
          $refs.postScope.value = 'specific';
        }
      }">
-<label class="block text-xs font-medium mb-1" for="trigger-post-scope" style="color: var(--text-primary);">Posts</label>
+<label class="block text-xs font-medium mb-1" for="trigger-post-scope" style="color: var(--text-primary);">Publicações</label>
 <select id="trigger-post-scope" name="post_scope" class="form-input-styled mb-2" x-ref="postScope">
-    <option value="all" {% if config.post_scope != "specific" %}selected{% endif %}>Any post</option>
-    <option value="specific" {% if config.post_scope == "specific" %}selected{% endif %}>Only these posts</option>
+    <option value="all" {% if config.post_scope != "specific" %}selected{% endif %}>Qualquer publicação</option>
+    <option value="specific" {% if config.post_scope == "specific" %}selected{% endif %}>Somente estas publicações</option>
 </select>
 <textarea name="post_ids" rows="2" class="form-input-styled mb-2" x-ref="postIds"
           placeholder="One post id per line">{{ config.post_ids|lines }}</textarea>
@@ -36,31 +36,31 @@ Two things are driven by that registry rather than by markup:
     <button type="button" class="btn-pill-secondary btn-pill-sm"
             hx-get="{{ picker.url }}"
             hx-target="#trigger-post-picker"
-            hx-swap="innerHTML">Choose from {{ picker.label }}</button>
+            hx-swap="innerHTML">Escolher em {{ picker.label }}</button>
     {% endfor %}
 </div>
 <div id="trigger-post-picker" class="mb-3"></div>
 {% endif %}
 
-<label class="block text-xs font-medium mb-1" for="trigger-include" style="color: var(--text-primary);">Only when the comment contains</label>
+<label class="block text-xs font-medium mb-1" for="trigger-include" style="color: var(--text-primary);">Somente quando o comentário contém</label>
 <textarea id="trigger-include" name="include_keywords" rows="2" class="form-input-styled mb-3"
           placeholder="One word or phrase per line. Blank matches every comment.">{{ config.include_keywords|lines }}</textarea>
 
-<label class="block text-xs font-medium mb-1" for="trigger-exclude" style="color: var(--text-primary);">Never when it contains</label>
+<label class="block text-xs font-medium mb-1" for="trigger-exclude" style="color: var(--text-primary);">Nunca quando contém</label>
 <textarea id="trigger-exclude" name="exclude_keywords" rows="2" class="form-input-styled mb-3">{{ config.exclude_keywords|lines }}</textarea>
 
 <label class="flex items-center gap-2 text-xs mb-1.5" style="color: var(--text-primary);">
     <input type="checkbox" name="top_level_only" {% if config.top_level_only %}checked{% endif %}>
-    Ignore replies to other comments
+    Ignorar respostas a outros comentários
 </label>
 <label class="flex items-center gap-2 text-xs mb-1.5" style="color: var(--text-primary);">
     <input type="checkbox" name="once_per_contact_per_post" {% if config.once_per_contact_per_post %}checked{% endif %}>
-    Only reply once per person per post
+    Responder apenas uma vez por pessoa em cada publicação
 </label>
 {% if like_supported %}
 <label class="flex items-center gap-2 text-xs mb-3" style="color: var(--text-primary);">
     <input type="checkbox" name="like_comment" {% if config.like_comment %}checked{% endif %}>
-    Like the comment
+    Curtir o comentário
 </label>
 {% elif config.like_comment %}
 {% comment %}
@@ -72,16 +72,15 @@ can honour it is a fact that changes when an adapter ships.
 <input type="hidden" name="like_comment" value="1">
 {% endif %}
 
-<label class="block text-xs font-medium mb-1" for="trigger-public-reply" style="color: var(--text-primary);">Public reply</label>
+<label class="block text-xs font-medium mb-1" for="trigger-public-reply" style="color: var(--text-primary);">Resposta pública</label>
 <select id="trigger-public-reply" name="public_reply_mode" class="form-input-styled mb-2">
-    <option value="none" {% if config.public_reply.mode == "none" %}selected{% endif %}>None</option>
-    <option value="static" {% if config.public_reply.mode == "static" %}selected{% endif %}>Always this text</option>
-    <option value="random" {% if config.public_reply.mode == "random" %}selected{% endif %}>One of these, at random</option>
+    <option value="none" {% if config.public_reply.mode == "none" %}selected{% endif %}>Nenhuma</option>
+    <option value="static" {% if config.public_reply.mode == "static" %}selected{% endif %}>Sempre este texto</option>
+    <option value="random" {% if config.public_reply.mode == "random" %}selected{% endif %}>Um destes textos, aleatoriamente</option>
 </select>
 <textarea name="public_reply_texts" rows="2" class="form-input-styled"
           placeholder="One reply per line">{{ config.public_reply.texts|lines }}</textarea>
 <p class="text-xs mt-1" style="color: var(--text-tertiary);">
-    The public reply goes out first; the flow's first message follows as a private
-    reply, once per comment and within seven days of it.
+    A resposta pública é enviada primeiro. A primeira mensagem do fluxo é enviada como resposta privada, uma vez por comentário e em até sete dias.
 </p>
 </div>

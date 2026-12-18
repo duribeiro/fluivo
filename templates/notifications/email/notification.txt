@@ -2,8 +2,6 @@
 {% if notification.body %}
 {{ notification.body }}
 {% endif %}
-View it: {{ action_url }}
+Ver: {{ action_url }}
 
----
-You are receiving this because notification emails are on for your account.
-Turn them off: {{ settings_url }}
+--- Você recebe este e-mail porque as notificações por e-mail estão ativadas na sua conta. Desative-as: {{ settings_url }}

@@ -14,7 +14,7 @@ CSP has no 'unsafe-inline' in script-src (config/settings/base.py).
   {% if reason %}
     <p class="text-xs" style="color: var(--text-secondary);">
       {{ reason }}
-      {% if connect_url %}<a href="{{ connect_url }}">Connect Instagram</a>.{% endif %}
+      {% if connect_url %}<a href="{{ connect_url }}">Conectar Instagram</a>.{% endif %}
     </p>
   {% else %}
     <ul class="grid grid-cols-2 gap-2">
@@ -33,7 +33,7 @@ CSP has no 'unsafe-inline' in script-src (config/settings/base.py).
             </span>
           </button>
           {% if post.permalink %}
-            <a class="text-xs" href="{{ post.permalink }}" target="_blank" rel="noopener noreferrer">View</a>
+            <a class="text-xs" href="{{ post.permalink }}" target="_blank" rel="noopener noreferrer">Ver</a>
           {% endif %}
         </li>
       {% endfor %}

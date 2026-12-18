@@ -1,3 +1,5 @@
+
+{% load common_extras %}
 {% comment %}
 The grid, and the only region any media interaction swaps.
 
@@ -38,7 +40,7 @@ page it is rendered on.
               {% endcomment %}
               <img src="{% media_url asset thumbnail=True %}" alt="{{ asset.alt_text }}" loading="lazy">
             {% else %}
-              <span class="text-xs uppercase tracking-wide">{{ asset.get_kind_display }}</span>
+              <span class="text-xs uppercase tracking-wide">{{ asset.get_kind_display|pt_label }}</span>
             {% endif %}
           </span>
           <span class="media-meta">
@@ -50,13 +52,13 @@ page it is rendered on.
     </div>
 
     {% if page.has_other_pages %}
-      <nav class="mt-4 flex items-center gap-3 text-sm" aria-label="Pagination">
+      <nav class="mt-4 flex items-center gap-3 text-sm" aria-label="Paginação">
         {% if page.has_previous %}
-          <a href="?page={{ page.previous_page_number }}&q={{ query|urlencode }}&kind={{ current_kind|urlencode }}&folder={{ current_folder|urlencode }}">Previous</a>
+          <a href="?page={{ page.previous_page_number }}&q={{ query|urlencode }}&kind={{ current_kind|urlencode }}&folder={{ current_folder|urlencode }}">Anterior</a>
         {% endif %}
-        <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        <span class="muted">Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
         {% if page.has_next %}
-          <a href="?page={{ page.next_page_number }}&q={{ query|urlencode }}&kind={{ current_kind|urlencode }}&folder={{ current_folder|urlencode }}">Next</a>
+          <a href="?page={{ page.next_page_number }}&q={{ query|urlencode }}&kind={{ current_kind|urlencode }}&folder={{ current_folder|urlencode }}">Próxima</a>
         {% endif %}
       </nav>
     {% endif %}
@@ -66,9 +68,9 @@ page it is rendered on.
       The last list in the product still hand-rolling its own empty state.
     {% endcomment %}
     <div class="empty-state">
-      <p class="empty-state-title">{% if query %}Nothing matches “{{ query }}”.{% else %}No media here yet.{% endif %}</p>
+      <p class="empty-state-title">{% if query %}Nenhum resultado para “{{ query }}”.{% else %}Ainda não há arquivos de mídia.{% endif %}</p>
       <p class="empty-state-body">
-        {% if query %}Try a shorter word, or clear the filter.{% else %}Drop a picture or a file above and it is ready to use in any flow, broadcast or email.{% endif %}
+        {% if query %}Tente uma palavra mais curta ou limpe o filtro.{% else %}Solte uma imagem ou um arquivo acima para usá-lo em qualquer fluxo, disparo ou e-mail.{% endif %}
       </p>
     </div>
   {% endif %}

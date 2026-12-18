@@ -135,8 +135,8 @@ def notification_list(request: RBACRequest) -> HttpResponse:
         # read as a second parameter.
         "filter_query": urlencode({"event_type": event_types, "read_state": read_state}, doseq=True),
         "filters": {"event_type": event_types},
-        "filter_groups": [{"key": "event_type", "label": "Type", "options": registered_choices()}],
-        "read_states": [("", "All"), ("unread", "Unread"), ("read", "Read")],
+        "filter_groups": [{"key": "event_type", "label": "Tipo", "options": registered_choices()}],
+        "read_states": [("", "Todas"), ("unread", "Não lidas"), ("read", "Lidas")],
         "page": page,
         "has_next": len(window) > PAGE_SIZE,
         "has_previous": page > 1,
@@ -237,7 +237,7 @@ def update_email_preference(request: RBACRequest) -> HttpResponse:
     if _is_htmx(request):
         return toast_response(
             tone="success",
-            title="Preferences saved",
-            body="Notification emails are now " + ("on." if enabled else "off."),
+            title="Preferências salvas",
+            body="Notificações por e-mail agora estão " + ("ativadas." if enabled else "desativadas."),
         )
     return redirect("notifications:list")

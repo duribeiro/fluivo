@@ -77,6 +77,11 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
        {% endcomment %}
        @click="if (window.innerWidth < 1024 && $event.target.closest('a')) { mobileMenuOpen = false }">
 
+    <a class="sidebar-product-brand" href="{{ app_home_url|default:'/' }}" aria-label="Fluivo">
+        {% include "partials/_logo.html" with size="sm" only %}
+        <span class="sidebar-ws-name">Fluivo</span>
+    </a>
+
     {% if settings_groups %}
     {% comment %}
       The way out, in the slot the workspace switcher holds everywhere else —
@@ -104,12 +109,12 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
           the page it is on.
         {% endcomment %}
         <a href="{{ app_home_url|default:'/' }}" class="sidebar-ws-btn sidebar-back"
-           title="Back to {{ current_workspace.name|default:'app' }}">
+           title="Voltar a {{ current_workspace.name|default:'app' }}">
             <span class="sidebar-back-mark" aria-hidden="true">
                 <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                      stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
             </span>
-            <span class="sidebar-ws-name">Back to {{ current_workspace.name|default:"app" }}</span>
+            <span class="sidebar-ws-name">Voltar a {{ current_workspace.name|default:"app" }}</span>
         </a>
     </div>
     {% else %}
@@ -118,10 +123,10 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
         {% if sidebar_workspaces %}
         <button type="button" class="sidebar-ws-btn"
                 @click="wsOpen = !wsOpen"
-                title="Switch workspace (currently {{ current_workspace.name|default:'BrightBean Chat' }})"
+                title="Mudar espaço de trabalho (atual: {{ current_workspace.name|default:'Fluivo' }})"
                 aria-haspopup="true" :aria-expanded="wsOpen ? 'true' : 'false'">
             {% include "partials/_logo.html" with workspace=current_workspace only %}
-            <span class="sidebar-ws-name">{{ current_workspace.name|default:"BrightBean Chat" }}</span>
+            <span class="sidebar-ws-name">{{ current_workspace.name|default:"Fluivo" }}</span>
             <svg class="sidebar-ws-chevron" :class="wsOpen && 'open'" width="16" height="16" fill="none"
                  stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"
                  stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -154,7 +159,7 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
                         <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                              stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                     </span>
-                    <span class="sidebar-menu-name">New workspace</span>
+                    <span class="sidebar-menu-name">Novo espaço de trabalho</span>
                 </a>
             </div>
             {% endif %}
@@ -174,7 +179,7 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
                     <span class="sidebar-menu-mark" aria-hidden="true">
                         {% include "partials/_nav_icon.html" with name="settings" icon_size=16 only %}
                     </span>
-                    <span class="sidebar-menu-name">Workspace settings</span>
+                    <span class="sidebar-menu-name">Configurações do espaço de trabalho</span>
                 </a>
             </div>
             {% endif %}
@@ -185,12 +190,12 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
           memberships have all been archived. The mark and the name without a
           button or a panel, rather than a control that toggles a state nothing
           shows. (A user with exactly ONE workspace still gets the panel: the
-          list is truthy, and it carries "New workspace" for anyone allowed to
+          list is truthy, and it carries "Novo espaço de trabalho" for anyone allowed to
           make a second.)
         {% endcomment %}
-        <div class="sidebar-ws-btn" title="{{ current_workspace.name|default:'BrightBean Chat' }}">
+        <div class="sidebar-ws-btn" title="{{ current_workspace.name|default:'Fluivo' }}">
             {% include "partials/_logo.html" with workspace=current_workspace only %}
-            <span class="sidebar-ws-name">{{ current_workspace.name|default:"BrightBean Chat" }}</span>
+            <span class="sidebar-ws-name">{{ current_workspace.name|default:"Fluivo" }}</span>
         </div>
         {% endif %}
     </div>
@@ -204,7 +209,7 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
       product's nav not on the page, calling this one "Main" would announce a
       list that is not there.
     {% endcomment %}
-    <nav class="sidebar-nav" aria-label="{% if settings_groups %}Settings{% else %}Main{% endif %}">
+    <nav class="sidebar-nav" aria-label="{% if settings_groups %}Configurações{% else %}Principal{% endif %}">
         {% if settings_groups %}
         {% include "partials/_sidebar_items.html" with groups=settings_groups %}
         {% comment %}
@@ -241,6 +246,10 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
       who you are and the collapse toggle.
     {% endcomment %}
     <div class="sidebar-footer">
+        <a href="{{ source_code_url }}" class="sidebar-nav-item" title="Código-fonte · AGPL-3.0" target="_blank" rel="noopener noreferrer">
+            {% include "partials/_nav_icon.html" with name="file" icon_size=16 only %}
+            <span class="sidebar-nav-label">Código-fonte · AGPL-3.0</span>
+        </a>
         {% if request.user.is_authenticated %}
         {% comment %}
           The account block is not a NavItem: it has no glyph and no route, it
@@ -269,14 +278,14 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
                     </span>
                 </button>
                 <button type="button" class="sidebar-toggle" @click="sidebarCollapsed = true"
-                        title="Collapse sidebar" aria-label="Collapse sidebar">
+                        title="Recolher menu lateral" aria-label="Recolher menu lateral">
                     <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v18M16 15l-3-3 3-3M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg>
                 </button>
             </div>
             <div class="sidebar-footer-collapsed">
                 <button type="button" class="sidebar-toggle" @click="sidebarCollapsed = false"
-                        title="Expand sidebar" aria-label="Expand sidebar">
+                        title="Expandir menu lateral" aria-label="Expandir menu lateral">
                     <svg class="scale-x-[-1]" width="16" height="16" fill="none" stroke="currentColor"
                          viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
                          aria-hidden="true"><path d="M9 3v18M16 15l-3-3 3-3M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg>
@@ -319,12 +328,12 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
                       opens the settings shell on your profile, and the shell's
                       Organisation group is the rest of what is behind it. It
                       read "Settings" while there was a second one beside it in
-                      the switcher; "Organization Settings" is what tells the
+                      the switcher; "Configurações da organização" is what tells the
                       two apart from the account menu.
                     {% endcomment %}
                     <a href="{{ settings_home_url|default:'#' }}" class="sidebar-menu-row">
                         {% include "partials/_nav_icon.html" with name="settings" icon_size=16 only %}
-                        <span>Organization Settings</span>
+                        <span>Configurações da organização</span>
                     </a>
                 </div>
                 {% if logout_url %}
@@ -333,7 +342,7 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
                         {% csrf_token %}
                         <button type="submit" class="sidebar-menu-row">
                             {% include "partials/_nav_icon.html" with name="logout" icon_size=16 only %}
-                            <span>Sign out</span>
+                            <span>Sair</span>
                         </button>
                     </form>
                 </div>

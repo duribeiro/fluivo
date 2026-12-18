@@ -12,6 +12,6 @@ deliberate act, and the CRM's bulk control is where it belongs.
           hx-swap="none">{{ contact.display_name }}</button>
 {% empty %}
   <p class="muted text-xs mt-1">
-    {% if term %}Nobody matches “{{ term }}”.{% else %}Everyone is already on this sequence.{% endif %}
+    {% if term %}Ninguém corresponde a “{{ term }}”.{% else %}Todos já estão nesta sequência.{% endif %}
   </p>
 {% endfor %}

@@ -1,30 +1,30 @@
 {% extends "layouts/workspace_settings.html" %}
-{% block title %}WhatsApp templates · BrightBean Chat{% endblock %}
-{% block page_header %}<h1 class="page-title mb-4">WhatsApp message templates</h1>{% endblock %}
+{% load common_extras %}
+
+{% block title %}Modelos do WhatsApp · Fluivo{% endblock %}
+{% block page_header %}<h1 class="page-title mb-4">Modelos de mensagem do WhatsApp</h1>{% endblock %}
 
 {% block content %}
   <p class="muted">
-    More than 24 hours after a contact's last message, WhatsApp accepts nothing
-    but a template Meta has already approved. Write one here, submit it, and it
-    becomes available to flows and broadcasts once the review comes back.
+    Passadas 24 horas da última mensagem de um contato, o WhatsApp aceita apenas modelos já aprovados pela Meta. Escreva e envie um para análise aqui. Ele ficará disponível para fluxos e disparos assim que for aprovado.
   </p>
 
   {% if not connections %}
     <div class="alert-warn">
-      <p>No WhatsApp number is connected yet, so there is nothing to submit a template against.</p>
+      <p>Nenhum número do WhatsApp está conectado. Conecte um número para enviar modelos para análise.</p>
     </div>
   {% endif %}
 
   <p>
-    <a href="{{ new_url }}">New template</a> ·
-    <a href="{{ cost_url }}">Cost estimates</a>
-    <span class="muted">({{ cost_hint.currency }}, estimates only, never metered)</span>
+    <a href="{{ new_url }}">Novo modelo</a> ·
+    <a href="{{ cost_url }}">Estimativas de custos</a>
+    <span class="muted">({{ cost_hint.currency }}, apenas estimativas, sem contabilização)</span>
   </p>
 
   {% if templates %}
     <table>
       <thead>
-        <tr><th>Name</th><th>Language</th><th>Category</th><th>Number</th><th>Variables</th><th>Status</th><th></th></tr>
+        <tr><th>Nome</th><th>Idioma</th><th>Categoria</th><th>Número</th><th>Variáveis</th><th>Status</th><th></th></tr>
       </thead>
       <tbody>
         {% for row in templates %}
@@ -32,20 +32,20 @@
             <td>{{ row.template.name }}</td>
             <td><code>{{ row.template.language }}</code></td>
             <td>
-              {{ row.template.get_category_display }}
-              <br /><span class="muted">≈ {{ cost_hint.currency }} {{ row.cost }} per message</span>
+              {{ row.template.get_category_display|pt_label }}
+              <br /><span class="muted">≈ {{ cost_hint.currency }} {{ row.cost }} por mensagem</span>
             </td>
             <td>{{ row.template.channel_connection.display_name }}</td>
             <td>
               {% if row.slots %}
                 {% for slot in row.slots %}<code>{{ slot }}</code>{% if not forloop.last %} {% endif %}{% endfor %}
               {% else %}
-                <span class="muted">None</span>
+                <span class="muted">Nenhuma</span>
               {% endif %}
             </td>
             <td>
               <span class="status-pill status-pill-{{ row.template.status }}">
-                {{ row.template.get_status_display }}
+                {{ row.template.get_status_display|pt_label }}
               </span>
               {% comment %}
               Meta's stated reason, escaped like every other provider-supplied
@@ -57,18 +57,18 @@
             </td>
             <td>
               {% if row.template.status == "draft" or row.template.status == "rejected" %}
-                <a href="{% url 'channels:whatsapp_template_edit' workspace_id=request.workspace.id template_id=row.template.id %}">Edit</a>
+                <a href="{% url 'channels:whatsapp_template_edit' workspace_id=request.workspace.id template_id=row.template.id %}">Editar</a>
                 <form method="post"
                       action="{% url 'channels:whatsapp_template_submit' workspace_id=request.workspace.id template_id=row.template.id %}">
                   {% csrf_token %}
-                  <button type="submit">Submit for review</button>
+                  <button type="submit">Enviar para análise</button>
                 </form>
               {% endif %}
               <form method="post" x-data
                     @submit="if (!window.confirm('Delete this template? This cannot be undone.')) $event.preventDefault()"
                     action="{% url 'channels:whatsapp_template_delete' workspace_id=request.workspace.id template_id=row.template.id %}">
                 {% csrf_token %}
-                <button type="submit" class="btn-danger-link">Delete</button>
+                <button type="submit" class="btn-danger-link">Excluir</button>
               </form>
             </td>
           </tr>
@@ -76,15 +76,11 @@
       </tbody>
     </table>
   {% else %}
-    <p>No templates yet.</p>
+    <p>Nenhum modelo criado.</p>
   {% endif %}
 
-  <h2>What review is like</h2>
+  <h2>Como funciona a análise</h2>
   <p class="muted">
-    Meta usually answers within minutes, occasionally within a day. BrightBean
-    Chat checks every hour and notifies workspace admins when the answer arrives;
-    a rejected template shows Meta's reason above and can be edited and
-    resubmitted. Marketing templates are reviewed most strictly and cost the most
-    to send.
+    A Meta geralmente responde em poucos minutos e, em alguns casos, em até um dia. O Fluivo consulta o status a cada hora e notifica os administradores do espaço de trabalho quando a resposta chega. O motivo da rejeição é exibido acima, e o modelo pode ser editado e reenviado. Modelos de marketing passam por uma análise mais rigorosa e têm custo maior.
   </p>
 {% endblock %}

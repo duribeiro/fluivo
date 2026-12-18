@@ -76,7 +76,7 @@ describe("it is drawn on the canvas", () => {
 
     renderWith(store, <Canvas />);
 
-    expect(screen.getByText(/nothing starts this flow yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/este fluxo ainda não tem gatilhos/i)).toBeInTheDocument();
   });
 
   it("sits one column left of the step the flow starts at", () => {

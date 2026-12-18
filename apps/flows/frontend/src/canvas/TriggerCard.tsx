@@ -61,20 +61,20 @@ function TriggerCardInner() {
           `plain` is the whole thing — "When someone sends “quote”" — and it is
           the same sentence the flow list shows. */}
       <div className="fb-node-title">
-        {triggers.length === 0 ? "Nothing starts this flow yet" : triggers[0]?.plain}
+        {triggers.length === 0 ? "Este fluxo ainda não tem gatilhos" : triggers[0]?.plain}
       </div>
 
       <div className="fb-node-body">
         {triggers.length === 0 ? (
-          <span className="fb-empty">Click to choose what starts it.</span>
+          <span className="fb-empty">Clique para escolher como iniciar.</span>
         ) : (
           <>
             {triggers.length > 1 ? (
               <span className="fb-empty">
-                and {triggers.length - 1} other way{triggers.length === 2 ? "" : "s"} in
+                e mais {triggers.length - 1} gatilho{triggers.length === 2 ? "" : "s"}
               </span>
             ) : null}
-            {off ? <span className="fb-node-warn">Switched off, so nothing reaches this flow</span> : null}
+            {off ? <span className="fb-node-warn">Desativado. O fluxo não recebe contatos.</span> : null}
           </>
         )}
       </div>

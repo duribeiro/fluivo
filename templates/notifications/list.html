@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% load common_extras %}
-{% block title %}Notifications · BrightBean Chat{% endblock %}
+{% block title %}Notificações · Fluivo{% endblock %}
 
-{% block page_header %}<h1 class="page-title">Notifications</h1>{% endblock %}
+{% block page_header %}<h1 class="page-title">Notificações</h1>{% endblock %}
 
 {% block content %}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <p class="text-sm" style="color: var(--text-secondary);">
-        {% if unread_notification_count %}{{ unread_notification_count }} unread{% else %}All caught up{% endif %}
+        {% if unread_notification_count %}{{ unread_notification_count }} não lidas{% else %}Tudo em dia{% endif %}
     </p>
     <div class="flex items-center gap-3">
         {% comment %}
@@ -22,13 +22,13 @@
                     <input type="checkbox" role="switch" name="email_enabled" {% if email_enabled %}checked{% endif %}>
                     <span class="switch-track"></span>
                 </span>
-                <span>Email me</span>
+                <span>Notificar por e-mail</span>
             </label>
         </form>
         {% if unread_notification_count %}
         <button type="button" class="btn-pill-secondary btn-pill-sm"
                 hx-post="{% url 'notifications:mark_all_read' %}"
-                hx-swap="none">Mark all read</button>
+                hx-swap="none">Marcar todas como lidas</button>
         {% endif %}
     </div>
 </div>
@@ -48,14 +48,14 @@
       hx-get="{% url 'notifications:list' %}" hx-target="#notification-history" hx-swap="innerHTML"
       hx-trigger="filters-changed" @submit.prevent>
     <input type="hidden" name="read_state" x-model="readState">
-    <div class="tabs tabs-inline" role="tablist" aria-label="Read state">
+    <div class="tabs tabs-inline" role="tablist" aria-label="Status de leitura">
         {% for value, label in read_states %}
         <button type="button" role="tab" class="tab" aria-controls="notification-history"
                 :aria-selected="readState === '{{ value }}' ? 'true' : 'false'"
                 @click="readState = '{{ value }}'; reload()">{{ label }}</button>
         {% endfor %}
     </div>
-    {% filter_popover groups=filter_groups onchange="reload()" noun="notification" %}
+    {% filter_popover groups=filter_groups onchange="reload()" noun="notificação" noun_plural="notificações" %}
     {% filter_chips groups=filter_groups onchange="reload()" %}
 </form>
 </div>

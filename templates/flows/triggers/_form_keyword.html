@@ -20,13 +20,13 @@ truncated list — see apps/flows/triggers/forms.py.
      }"
      x-init="if (!rows.length) add()">
 
-    <label class="block text-xs font-medium mb-1" style="color: var(--text-primary);">Keywords</label>
+    <label class="block text-xs font-medium mb-1" style="color: var(--text-primary);">Palavras-chave</label>
 
     <template x-for="(row, index) in rows" :key="index">
         <div class="flex items-center gap-1.5 mb-1.5">
             <input type="text" name="keyword_text" x-model="row.text" maxlength="200"
                    class="form-input-styled" style="flex: 1 1 auto;" placeholder="help"
-                   aria-label="Keyword">
+                   aria-label="Palavra-chave">
             <input type="hidden" name="keyword_mode" :value="row.mode">
             <template x-for="mode in modes" :key="mode[0]">
                 <button type="button"
@@ -36,13 +36,12 @@ truncated list — see apps/flows/triggers/forms.py.
                         x-text="mode[1]"></button>
             </template>
             <button type="button" class="btn-icon-round btn-danger-soft"
-                    @click="remove(index)" aria-label="Remove keyword">×</button>
+                    @click="remove(index)" aria-label="Remover palavra-chave">×</button>
         </div>
     </template>
 
-    <button type="button" class="btn-link text-xs" @click="add()">+ Add keyword</button>
+    <button type="button" class="btn-link text-xs" @click="add()">+ Adicionar palavra-chave</button>
     <p class="text-xs mt-1" style="color: var(--text-tertiary);">
-        Matching ignores case and surrounding spaces. “Contains” matches inside a word,
-        “whole word” does not.
+        A correspondência ignora maiúsculas, minúsculas e espaços nas extremidades. “Contém” também corresponde a trechos de palavras, e “palavra inteira” não.
     </p>
 </div>

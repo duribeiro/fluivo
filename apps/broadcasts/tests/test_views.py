@@ -121,7 +121,7 @@ class TestWizard:
         )
 
         # No audience yet, so the audience step is where it opens.
-        assert "Who receives this?" in body
+        assert "Quem receberá esta mensagem?" in body
 
     def test_a_scheduled_broadcast_opens_its_detail_page_instead(
         self, tenancy, client_for, connection, make_contacts, make_broadcast
@@ -278,7 +278,7 @@ class TestWizard:
         rows = {row["name"]: row["done"] for row in response.context["step_rows"]}
         assert rows["schedule"] is True
         checks = {check["label"].split(" (")[0]: check["ok"] for check in response.context["checks"]}
-        assert checks["Send time chosen"] is True
+        assert checks["Horário de envio definido"] is True
 
     def test_an_unanswered_schedule_step_is_where_a_draft_reopens(
         self, tenancy, client_for, connection, make_contacts, make_broadcast
@@ -368,11 +368,11 @@ class TestWizard:
 
         checks = {check["label"].split(" (")[0]: check["ok"] for check in response.context["checks"]}
         assert checks == {
-            "Opted-out contacts excluded": True,
-            "Channel allows broadcasts": True,
-            "Audience selected": True,
-            "Message written": True,
-            "Send time chosen": False,
+            "Contatos com inscrição cancelada foram excluídos": True,
+            "O canal permite disparos": True,
+            "Público selecionado": True,
+            "Mensagem escrita": True,
+            "Horário de envio definido": False,
         }
 
     def test_scheduling_later_reads_the_time_in_the_workspaces_timezone(

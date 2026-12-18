@@ -82,12 +82,12 @@ CONNECT_FLOW_ISSUES: dict[str, str] = {
 #: that one line of markup; the moment the page grew a card layout they became
 #: lowercase sentences under a heading.
 CONNECT_HINTS: dict[str, str] = {
-    Platform.TELEGRAM: "Paste a BotFather token and we do the rest.",
-    Platform.INSTAGRAM: "Sign in with the Instagram account and grant the messaging permissions.",
-    Platform.WHATSAPP: "Paste your Cloud API ids and system user token; we verify them with Meta first.",
-    Platform.MESSENGER: "Sign in with Facebook and pick the page to connect.",
-    Platform.SMS: "Paste your Twilio account SID, auth token and number.",
-    Platform.EMAIL: "Pick SMTP, Resend or SES; we check the credentials before saving them.",
+    Platform.TELEGRAM: "Cole o token do BotFather e cuidaremos do restante.",
+    Platform.INSTAGRAM: "Entre com a conta do Instagram e conceda as permissões de mensagens.",
+    Platform.WHATSAPP: "Cole os IDs da Cloud API e o token do usuário do sistema. Verificamos com a Meta primeiro.",
+    Platform.MESSENGER: "Entre no Facebook e escolha a página que deseja conectar.",
+    Platform.SMS: "Cole o Account SID do Twilio, o Auth Token e o número.",
+    Platform.EMAIL: "Escolha SMTP, Resend ou SES. Verificamos as credenciais antes de salvá-las.",
 }
 
 #: Extra settings pages a platform brings with it, as ``(label, route)`` pairs.
@@ -96,8 +96,8 @@ CONNECT_HINTS: dict[str, str] = {
 #: teaching the list page about itself.
 PLATFORM_EXTRA_LINKS: dict[str, tuple[tuple[str, str], ...]] = {
     Platform.WHATSAPP: (
-        ("Message templates", "channels:whatsapp_templates"),
-        ("Cost estimates", "channels:whatsapp_cost_hints"),
+        ("Modelos de mensagens", "channels:whatsapp_templates"),
+        ("Estimativas de custos", "channels:whatsapp_cost_hints"),
     ),
 }
 
@@ -256,15 +256,15 @@ def _health(row: dict[str, Any]) -> dict[str, str]:
     """
     connection = row["connection"]
     last = row.get("last_event_at")
-    heard = "nothing received yet" if last is None else f"last message {timesince(last)} ago"
+    heard = "nenhuma mensagem recebida ainda" if last is None else f"última mensagem há {timesince(last)}"
 
     if connection.status == ConnectionStatus.NEEDS_REAUTH:
-        return {"tone": "bad", "text": f"Needs reconnecting · {heard}"}
+        return {"tone": "bad", "text": f"Requer reconexão · {heard}"}
     if connection.status == ConnectionStatus.DISABLED:
-        return {"tone": "off", "text": "Turned off · no messages sent or received"}
+        return {"tone": "off", "text": "Desativado · não envia nem recebe mensagens"}
     if last is None:
-        return {"tone": "warn", "text": "Connected, but nothing has arrived yet"}
-    return {"tone": "ok", "text": f"Healthy · {heard}"}
+        return {"tone": "warn", "text": "Conectado, mas ainda não recebeu mensagens"}
+    return {"tone": "ok", "text": f"Saudável · {heard}"}
 
 
 @login_required
@@ -398,7 +398,7 @@ def connection_set_status(request: WorkspaceRequest, workspace_id: str, connecti
     # time — the shape every half-enforced limit bug takes.
     turning_on = status != ConnectionStatus.DISABLED and connection.status == ConnectionStatus.DISABLED
     if status not in SETTABLE_STATUSES:
-        messages.error(request, "That is not a status you can set by hand.")
+        messages.error(request, "Esse status não pode ser definido manualmente.")
     else:
         # The count and the status change are one critical section when the
         # change is a re-enable: two admins switching channels back on at the
@@ -455,7 +455,7 @@ def connection_delete(request: WorkspaceRequest, workspace_id: str, connection_i
     name = connection.display_name
     _notify_disconnect(connection)
     connection.delete()
-    messages.success(request, f"Disconnected {name}.")
+    messages.success(request, f"Desconectado {name}.")
     return redirect(reverse("channels:list", kwargs={"workspace_id": workspace_id}))
 
 

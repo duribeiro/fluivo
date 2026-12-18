@@ -283,7 +283,7 @@ class TestTheContactListOrdering:
 
         body = client_for(tenancy.owner).get(url(tenancy, "contacts/")).content.decode()
 
-        assert body.index("Recent") < body.index("Older") < body.index("Never")
+        assert body.index("Recent") < body.index("Older") < body.index("Nunca")
         assert {recent.pk, older.pk, never.pk}  # all three rendered
 
 

@@ -26,7 +26,7 @@ describe("the error boundary", () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByText(/stopped working/i)).toBeInTheDocument();
+    expect(screen.getByText(/parou de funcionar/i)).toBeInTheDocument();
     expect(screen.getByText(/the canvas fell over/)).toBeInTheDocument();
   });
 
@@ -38,7 +38,7 @@ describe("the error boundary", () => {
     );
 
     expect(screen.getByText("the canvas")).toBeInTheDocument();
-    expect(screen.queryByText(/stopped working/i)).toBeNull();
+    expect(screen.queryByText(/parou de funcionar/i)).toBeNull();
   });
 
   it("still records the failure for whoever opens the console", () => {

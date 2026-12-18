@@ -48,19 +48,27 @@ __all__ = ["api_docs"]
 #: contract as the endpoint list, and a code that is not documented is a code
 #: nobody can handle.
 ERROR_CODES: tuple[tuple[str, int, str], ...] = (
-    ("unauthenticated", 401, "Missing, malformed, unknown or revoked API key."),
-    ("forbidden", 403, "The key is valid but its scopes do not cover this endpoint."),
-    ("not_found", 404, "No such object in this key's workspace. Also the answer for another workspace's id."),
-    ("payload_too_large", 413, "The request body is over the size cap."),
-    ("invalid_request", 422, "A field is missing, unknown or the wrong shape. See detail.fields."),
-    ("invalid_cursor", 422, "The cursor was not one this API produced."),
-    ("invalid_field_value", 422, "The value does not fit the custom field's type."),
-    ("body_too_deep", 422, "The JSON body nests deeper than the limit."),
-    ("compliance_denied", 422, "The compliance engine refused the send. detail.reason says why."),
-    ("no_api_trigger", 422, "The flow has no enabled api trigger to fire."),
-    ("flow_not_runnable", 422, "The flow has no published version, or no single entry node."),
-    ("rate_limited", 429, "Over the per-key limit. Retry-After says how long to wait."),
-    ("server_error", 500, "Something went wrong on our side. Nothing is echoed back."),
+    ("unauthenticated", 401, "Chave de API ausente, malformada, desconhecida ou revogada."),
+    ("forbidden", 403, "A chave é válida, mas seus escopos não abrangem este endpoint."),
+    (
+        "not_found",
+        404,
+        "Objeto inexistente no espaço de trabalho desta chave. Esta também é a resposta para IDs de outros espaços de trabalho.",
+    ),
+    ("payload_too_large", 413, "O corpo da requisição excede o limite de tamanho."),
+    ("invalid_request", 422, "Campo ausente, desconhecido ou em formato incorreto. Consulte detail.fields."),
+    ("invalid_cursor", 422, "O cursor não foi produzido por esta API."),
+    ("invalid_field_value", 422, "O valor não corresponde ao tipo do campo personalizado."),
+    ("body_too_deep", 422, "O corpo JSON excede o limite de profundidade."),
+    (
+        "compliance_denied",
+        422,
+        "O mecanismo de conformidade recusou o envio. Consulte detail.reason para ver o motivo.",
+    ),
+    ("no_api_trigger", 422, "O fluxo não tem um gatilho de API ativado."),
+    ("flow_not_runnable", 422, "O fluxo não possui versão publicada ou não tem um único ponto de entrada."),
+    ("rate_limited", 429, "Limite por chave excedido. Retry-After informa o tempo de espera."),
+    ("server_error", 500, "Ocorreu um erro do nosso lado. Nenhum dado da requisição é devolvido."),
 )
 
 

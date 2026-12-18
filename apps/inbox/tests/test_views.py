@@ -98,8 +98,8 @@ class TestTheList:
         assigned = agent_client.get(url_for("rows"), {"assignee": "me"}).content.decode()
         unassigned = agent_client.get(url_for("rows"), {"assignee": "unassigned"}).content.decode()
 
-        assert "Mine" in assigned and "Ada" not in assigned
-        assert "Ada" in unassigned and "Mine" not in unassigned
+        assert "Minhas" in assigned and "Ada" not in assigned
+        assert "Ada" in unassigned and "Minhas" not in unassigned
 
     def test_a_conversation_with_no_messages_does_not_pin_to_the_top(
         self, tenancy: Any, agent_client: Any, url_for: Any, conversation: Conversation, inbound: Any
@@ -220,7 +220,7 @@ class TestTheThread:
 
         assert "msg-54" in first
         assert "msg-0" not in first
-        assert "Load earlier messages" in first
+        assert "Carregar mensagens anteriores" in first
 
     def test_load_earlier_widens_the_window_instead_of_moving_it(
         self, agent_client: Any, url_for: Any, conversation: Conversation
@@ -330,9 +330,9 @@ class TestTheRedesignedPane:
 
         body = agent_client.get(url_for("list")).content.decode()
 
-        assert "Select a conversation" in body
+        assert "Selecionar uma conversa" in body
         assert "1 conversation needs a reply." in body
-        assert "Open first unread" in body
+        assert "Abrir primeira não lida" in body
 
     def test_an_open_window_says_so_and_offers_to_take_over(
         self, agent_client: Any, url_for: Any, conversation: Any, identity: Any
@@ -340,7 +340,7 @@ class TestTheRedesignedPane:
         body = agent_client.get(url_for("messages", conversation_id=conversation.pk)).content.decode()
 
         assert "ib-banner-open" in body
-        assert "Automation is on" in body
+        assert "Automação ativa" in body
         assert ">Pause automation</button>" in body
 
     def test_a_flows_message_is_labelled_with_the_flow(

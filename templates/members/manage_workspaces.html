@@ -1,6 +1,6 @@
 {% extends "layouts/settings.html" %}
-{% block title %}Workspace access · BrightBean Chat{% endblock %}
-{% block page_header %}<h1 class="page-title">Workspace access for {{ membership.user.display_name }}</h1>{% endblock %}
+{% block title %}Acesso aos espaços de trabalho · Fluivo{% endblock %}
+{% block page_header %}<h1 class="page-title">Acesso aos espaços de trabalho for {{ membership.user.display_name }}</h1>{% endblock %}
 
 {% block content %}
   {% comment %}
@@ -23,10 +23,10 @@
         </select>
       </p>
     {% empty %}
-      <p class="muted">You cannot manage members in any workspace.</p>
+      <p class="muted">Você não pode gerenciar membros de nenhum espaço de trabalho.</p>
     {% endfor %}
-    <button type="submit" class="btn-pill-primary btn-pill-sm">Save access</button>
+    <button type="submit" class="btn-pill-primary btn-pill-sm">Salvar acesso</button>
   </form>
 
-  <p><a href="{% url 'members:list' %}">Back to team members</a></p>
+  <p><a href="{% url 'members:list' %}">Voltar aos membros da equipe</a></p>
 {% endblock %}

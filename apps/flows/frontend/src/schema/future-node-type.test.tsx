@@ -127,16 +127,16 @@ describe("a node type this bundle has never seen", () => {
 
   it("is offered in Add a step, under the fallback group rather than vanishing", async () => {
     // Its group is one no drawer declares. A menu that silently dropped it
-    // would be worse than one with an "Also" heading.
+    // would be worse than one with an "Outros" heading.
     const store = makeStore(graphWithEscalate());
 
     renderWith(store, <AddStep />);
-    fireEvent.click(screen.getByRole("button", { name: /add a step/i }));
+    fireEvent.click(screen.getByRole("button", { name: /adicionar etapa/i }));
 
     const item = await screen.findByRole("menuitem", { name: /escalate/i });
     expect(item).toBeInTheDocument();
     // GROUP_PHRASE's reader-facing word for the fallback group, not "Other".
-    expect(item.closest("div")?.querySelector("p")?.textContent).toBe("Also");
+    expect(item.closest("div")?.querySelector("p")?.textContent).toBe("Outros");
   });
 
   it("draws a card on the canvas", () => {

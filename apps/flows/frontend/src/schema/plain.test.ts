@@ -33,13 +33,13 @@ describe("plain-language node kinds", () => {
 
   it("falls back rather than rendering nothing for an unregistered type", () => {
     // The branch a node type added by a later layer lands in before anybody
-    // writes copy for it. "Also" is wrong in register and right in substance,
+    // writes copy for it. "Outros" is wrong in register and right in substance,
     // which beats an empty line on a card.
     expect(plainKind(undefined, "something_new")).toBe(GROUP_PHRASE.other);
   });
 
   it("overrides the group where the group's phrase would be nonsense", () => {
-    // smart_delay and start_flow are both `logic`, and "Then decide" is
+    // smart_delay and start_flow are both `logic`, and "Depois, decidir" is
     // wrong for either — one waits, the other hands over.
     for (const type of Object.keys(TYPE_PHRASE)) {
       const spec = nodeSpec(type);
@@ -53,7 +53,7 @@ describe("plain-language node kinds", () => {
     // Delay". A phrase that merely echoes one has not done the job.
     //
     // Annotations are the exception, and a real one: a note is not a step, so
-    // there is no moment to name and "Note" is exactly the right word. The
+    // there is no moment to name and "Nota" is exactly the right word. The
     // carve-out is on `spec.annotation` rather than on the type, so a second
     // annotation type would be covered by it too.
     for (const spec of NODE_TYPES) {

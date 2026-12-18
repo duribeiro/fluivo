@@ -157,7 +157,7 @@ def instagram_callback(request: Any) -> HttpResponse:
     if error:
         # The operator pressed Cancel on Meta's screen, or Meta refused. Neither
         # is our failure and neither needs a scary page.
-        messages.info(request, "Instagram was not connected.")
+        messages.info(request, "O Instagram não foi conectado.")
         return redirect(settings_url)
 
     code = (request.GET.get("code") or "").strip()
@@ -252,7 +252,7 @@ def _complete(request: Any, workspace: Any, code: str) -> str:
     except IntegrityError:
         existing = _reconnect(workspace, profile, token, expires_at)
         if existing is not None:
-            messages.success(request, f"Reconnected {connection.display_name}.")
+            messages.success(request, f"Reconectado {connection.display_name}.")
             return ""
         # SPEC §5's unique (platform, external_id) is deployment-wide, so this
         # can be another workspace's row. The wording never says which
@@ -261,8 +261,8 @@ def _complete(request: Any, workspace: Any, code: str) -> str:
 
     messages.success(
         request,
-        f"Connected {connection.display_name}. Subscribe your Meta app to this account's "
-        f"webhook fields to start receiving messages. See docs/channels/instagram.md.",
+        f"Conectado {connection.display_name}. Inscreva o aplicativo Meta nos campos de "
+        f"webhook desta conta para começar a receber mensagens. Consulte docs/channels/instagram.md.",
     )
     return ""
 
@@ -314,7 +314,7 @@ def instagram_posts(request: WorkspaceRequest, workspace_id: str) -> HttpRespons
     )
     context: dict[str, Any] = {"posts": [], "reason": "", "connect_url": ""}
     if connection is None:
-        context["reason"] = "Connect an Instagram account to pick posts from it."
+        context["reason"] = "Conecte uma conta do Instagram para selecionar publicações."
         context["connect_url"] = reverse("channels:instagram_connect", kwargs={"workspace_id": workspace_id})
         return render(request, "channels/_instagram_posts.html", context)
 
@@ -322,10 +322,12 @@ def instagram_posts(request: WorkspaceRequest, workspace_id: str) -> HttpRespons
         context["posts"] = instagram.recent_media(connection)
     except APIError:
         logger.info("Instagram post picker: /me/media was refused for connection %s.", connection.pk)
-        context["reason"] = "Instagram would not list this account's posts. Reconnect the channel and try again."
+        context["reason"] = (
+            "O Instagram não conseguiu listar as publicações desta conta. Reconecte o canal e tente novamente."
+        )
     except Exception:
         logger.exception("Instagram post picker failed for connection %s.", connection.pk)
-        context["reason"] = "Instagram's posts could not be loaded just now."
+        context["reason"] = "Não foi possível carregar as publicações do Instagram agora."
     if not context["posts"] and not context["reason"]:
-        context["reason"] = "This account has no posts yet."
+        context["reason"] = "Esta conta ainda não possui publicações."
     return render(request, "channels/_instagram_posts.html", context)

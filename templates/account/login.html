@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load socialaccount %}
 
-{% block title %}Sign in · BrightBean Chat{% endblock %}
+{% block title %}Entrar · Fluivo{% endblock %}
 
 {% block auth_content %}
 <div class="auth-card">
-  {% include "partials/_auth_brand.html" with heading="Sign in" subheading="Welcome back to BrightBean Chat." %}
+  {% include "partials/_auth_brand.html" with heading="Entrar" subheading="Que bom ter você de volta." %}
 
   {% comment %}
   The provider button is a POST form, not a link: SOCIALACCOUNT_LOGIN_ON_GET is
@@ -22,21 +22,21 @@
         {% if redirect_field_value %}
           <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
         {% endif %}
-        <button type="submit" class="btn-social">Continue with {{ provider.name }}</button>
+        <button type="submit" class="btn-social">Continuar com {{ provider.name }}</button>
       </form>
     {% endfor %}
-    <div class="divider-text my-5">or</div>
+    <div class="divider-text my-5">ou</div>
   {% endif %}
 
   <form method="post" action="{% url 'account_login' %}">
     {% csrf_token %}
     {% include "partials/_auth_form_fields.html" %}
     {{ redirect_field }}
-    <button type="submit" class="btn-brand mt-1">Sign in</button>
+    <button type="submit" class="btn-brand mt-1">Entrar</button>
   </form>
 
   <p class="text-center text-sm mt-5" style="color: var(--text-secondary);">
-    No account yet? <a href="{% url 'account_signup' %}" class="font-semibold underline underline-offset-2" style="color: var(--text-primary);">Create one</a>.
+    Ainda não tem conta? <a href="{% url 'account_signup' %}" class="font-semibold underline underline-offset-2" style="color: var(--text-primary);">Criar conta</a>.
   </p>
 </div>
 {% endblock %}

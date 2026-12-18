@@ -225,12 +225,12 @@ def _sort_options() -> list[dict[str, str]]:
     the module the ordering allowlist lives in.
     """
     labels = {
-        "recent": "Last interaction",
-        "oldest": "Least recent",
-        "name": "Name (A–Z)",
-        "name_desc": "Name (Z–A)",
-        "email": "Email",
-        "created": "Newest first",
+        "recent": "Última interação",
+        "oldest": "Menos recente",
+        "name": "Nome (A–Z)",
+        "name_desc": "Nome (Z–A)",
+        "email": "E-mail",
+        "created": "Mais recentes primeiro",
     }
     return [{"value": key, "label": labels.get(key, key)} for key in SORTS]
 
@@ -298,10 +298,10 @@ def _facet_context(workspace: Any, query: ContactQuery) -> dict[str, Any]:
             "subscription": list(query.subscriptions),
         },
         "filter_groups": [
-            {"key": "channel", "label": "Channel", "options": channels},
+            {"key": "channel", "label": "Canal", "options": channels},
             {
                 "key": "tag",
-                "label": "Tag",
+                "label": "Etiqueta",
                 "options": [(t.pk, t.name) for t in Tag.objects.for_workspace(workspace).order_by("name")],
             },
             {"key": "subscription", "label": "Status", "options": list(filters.SUBSCRIPTIONS.items())},
@@ -387,7 +387,7 @@ def _contact_or_404(request: WorkspaceRequest, contact_id: Any) -> Contact:
     """
     contact = get_scoped_object_or_404(Contact, request.workspace, pk=contact_id)
     if contact.status != ContactStatus.ACTIVE:
-        raise Http404("No such contact.")
+        raise Http404("Contato inexistente.")
     return contact
 
 
@@ -585,16 +585,16 @@ def contact_edit(request: WorkspaceRequest, workspace_id: str, contact_id: str) 
     contact = _contact_or_404(request, contact_id)
     submitted = {name: request.POST[name] for name in services.EDITABLE_FIELDS if name in request.POST}
     if not submitted:
-        return toast_response(tone="info", title="Nothing to save")
+        return toast_response(tone="info", title="Nada para salvar")
     try:
         changed = services.update_contact(contact, **submitted)
     except ContactsError as exc:
-        return _failed(exc, "Could not save the contact")
+        return _failed(exc, "Não foi possível salvar o contato")
     if not changed:
-        return toast_response(tone="info", title="No change")
+        return toast_response(tone="info", title="Nenhuma alteração")
     return toast_response(
         tone="success",
-        title="Contact saved",
+        title="Contato salvo",
         body=contact.display_name,
         events={"contactChanged": True},
     )
@@ -636,7 +636,7 @@ def contact_field_value(request: WorkspaceRequest, workspace_id: str, contact_id
         else:
             services.set_field_value(contact, field, raw)
     except ContactsError as exc:
-        return _failed(exc, f"Could not save {field.name}")
+        return _failed(exc, f"Não foi possível salvar {field.name}")
     return toast_response(tone="success", title=f"{field.name} saved", events={"contactChanged": True})
 
 
@@ -686,23 +686,25 @@ def contact_tag_add(request: WorkspaceRequest, workspace_id: str, contact_id: st
         if existing is None and not _can(request, "manage_crm"):
             return toast_response(
                 tone="error",
-                title="That tag does not exist",
-                body="Creating tags needs the manage_crm permission. Ask an editor to add it first.",
+                title="Essa etiqueta não existe",
+                body="Criar etiquetas exige a permissão manage_crm. Peça a um editor para adicioná-la.",
             )
         try:
             tag, _created = services.get_or_create_tag(request.workspace, name)
         except ContactsError as exc:
-            return _failed(exc, "Could not add the tag")
+            return _failed(exc, "Não foi possível adicionar a etiqueta")
     else:
-        return toast_response(tone="info", title="Pick a tag first")
+        return toast_response(tone="info", title="Escolha primeiro uma etiqueta")
 
     try:
         added = services.add_tag(contact, tag)
     except ContactsError as exc:
-        return _failed(exc, "Could not add the tag")
+        return _failed(exc, "Não foi possível adicionar a etiqueta")
     if not added:
-        return toast_response(tone="info", title="Already tagged", body=tag.name)
-    return toast_response(tone="success", title="Tag added", body=tag.name, events={"contactTagsChanged": True})
+        return toast_response(tone="info", title="Etiqueta já adicionada", body=tag.name)
+    return toast_response(
+        tone="success", title="Etiqueta adicionada", body=tag.name, events={"contactTagsChanged": True}
+    )
 
 
 @login_required
@@ -713,8 +715,8 @@ def contact_tag_remove(request: WorkspaceRequest, workspace_id: str, contact_id:
     tag = get_scoped_object_or_404(Tag, request.workspace, pk=tag_id)
     removed = services.remove_tag(contact, tag)
     if not removed:
-        return toast_response(tone="info", title="That tag was not on this contact")
-    return toast_response(tone="success", title="Tag removed", body=tag.name, events={"contactTagsChanged": True})
+        return toast_response(tone="info", title="Esse contato não tinha a etiqueta")
+    return toast_response(tone="success", title="Etiqueta removida", body=tag.name, events={"contactTagsChanged": True})
 
 
 @login_required
@@ -766,14 +768,14 @@ def identity_opt_out(request: WorkspaceRequest, workspace_id: str, contact_id: s
     contact = _contact_or_404(request, contact_id)
     identity = activity.identity_for(contact, identity_id)
     if identity is None:
-        raise Http404("No such identity.")
+        raise Http404("Identidade inexistente.")
 
     changed = activity.opt_out(identity, source="manual")
     if not changed:
-        return toast_response(tone="info", title="Already opted out")
+        return toast_response(tone="info", title="Inscrição já cancelada")
     return toast_response(
         tone="success",
-        title="Opted out",
+        title="Inscrição cancelada",
         body=f"{identity.platform} · {identity.platform_user_id}",
         events={"contactChannelsChanged": True},
     )
@@ -794,16 +796,16 @@ def contact_start_flow(request: WorkspaceRequest, workspace_id: str, contact_id:
     if flow is None:
         return toast_response(
             tone="error",
-            title="Could not start that flow",
-            body="It has no published version, or it is archived.",
+            title="Não foi possível iniciar esse fluxo",
+            body="Ele não tem uma versão publicada ou está arquivado.",
         )
     try:
         execution = activity.start_flow_for(contact, flow, actor=request.user)
     except (FlowNotRunnableError, ContactsError) as exc:
-        return _failed(exc, "Could not start that flow")
+        return _failed(exc, "Não foi possível iniciar esse fluxo")
     return toast_response(
         tone="success",
-        title="Flow started",
+        title="Fluxo iniciado",
         body=flow.name,
         events={"contactAutomationChanged": True, "executionId": str(execution.pk)},
     )
@@ -823,10 +825,10 @@ def contact_stop_automation(request: WorkspaceRequest, workspace_id: str, contac
     contact = _contact_or_404(request, contact_id)
     stopped = activity.stop_automation(contact)
     if not stopped:
-        return toast_response(tone="info", title="Nothing was running")
+        return toast_response(tone="info", title="Nenhuma automação em execução")
     return toast_response(
         tone="success",
-        title="Automation stopped",
+        title="Automação interrompida",
         body=f"{stopped} run{'' if stopped == 1 else 's'} expired.",
         events={"contactAutomationChanged": True},
     )
@@ -848,7 +850,7 @@ def contact_delete(request: WorkspaceRequest, workspace_id: str, contact_id: str
     services.delete_contact(contact)
     return toast_response(
         tone="success",
-        title="Contact deleted",
+        title="Contato excluído",
         body=contact.display_name,
         events={"contactsChanged": True},
     )
@@ -910,18 +912,18 @@ def bulk_tag(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     removing = request.POST.get("mode") == "remove"
     contacts = list(_selected(request))
     if not contacts:
-        return toast_response(tone="info", title="Nothing selected")
+        return toast_response(tone="info", title="Nada selecionado")
 
     touched = 0
     for contact in contacts:
         try:
             changed = services.remove_tag(contact, tag) if removing else services.add_tag(contact, tag)
         except ContactsError as exc:
-            return _failed(exc, "Could not update the tags")
+            return _failed(exc, "Não foi possível atualizar as etiquetas")
         touched += int(changed)
-    verb = "removed from" if removing else "added to"
+    verb = "removida de" if removing else "adicionada a"
     return _bulk_result(
-        f"Tag {verb} {touched} contact{'' if touched == 1 else 's'}",
+        f"Etiqueta {verb} {touched} contato{'' if touched == 1 else 's'}",
         f"{tag.name}: {len(contacts)} selected.",
     )
 
@@ -939,14 +941,14 @@ def bulk_delete(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     """
     contacts = list(_selected(request))
     if not contacts:
-        return toast_response(tone="info", title="Nothing selected")
+        return toast_response(tone="info", title="Nada selecionado")
     deleted = 0
     for contact in contacts:
         activity.stand_down(contact)
         deleted += int(services.delete_contact(contact))
     return _bulk_result(
         f"{deleted} contact{'' if deleted == 1 else 's'} deleted",
-        "They are hidden everywhere and excluded from every segment.",
+        "Foram ocultados de todas as telas e excluídos de todos os segmentos.",
     )
 
 
@@ -980,7 +982,7 @@ def bulk_sequence(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     removing = request.POST.get("mode") == "unsubscribe"
     contacts = list(_selected(request))
     if not contacts:
-        return toast_response(tone="info", title="Nothing selected")
+        return toast_response(tone="info", title="Nada selecionado")
 
     # A refusal for one contact does not abandon the rest, and does not discard
     # the ones already done. Each `subscribe` commits its own transaction, so
@@ -1003,13 +1005,13 @@ def bulk_sequence(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     if not touched and refusals:
         # Nothing happened at all, so there is no partial state to report and
         # the reason is the whole story.
-        return toast_response(tone="error", title="Could not update the sequence", body=refusals[0])
+        return toast_response(tone="error", title="Não foi possível atualizar a sequência", body=refusals[0])
 
     verb = "unsubscribed from" if removing else "subscribed to"
     detail = (
-        "Unsubscribing stops future steps; anything already running finishes."
+        "Cancelar a inscrição interrompe as etapas futuras; o que já estiver em execução será concluído."
         if removing
-        else "Everyone starts again at step 1."
+        else "Todos recomeçam na etapa 1."
     )
     if refusals:
         detail = f"{len(refusals)} skipped: {refusals[0]}"
@@ -1048,10 +1050,10 @@ def segment_create(request: WorkspaceRequest, workspace_id: str) -> HttpResponse
             filter_json=_posted_filter(request),
         )
     except (ContactsError, ConditionError) as exc:
-        return _failed(exc, "Could not save the segment")
+        return _failed(exc, "Não foi possível salvar o segmento")
     return toast_response(
         tone="success",
-        title="Segment saved",
+        title="Segmento salvo",
         body=segment.name,
         events={"segmentsChanged": True, "segmentSaved": str(segment.pk)},
     )
@@ -1073,8 +1075,10 @@ def segment_update(request: WorkspaceRequest, workspace_id: str, segment_id: str
     try:
         services.update_segment(segment, name=name, filter_json=document)
     except (ContactsError, ConditionError) as exc:
-        return _failed(exc, "Could not update the segment")
-    return toast_response(tone="success", title="Segment updated", body=segment.name, events={"segmentsChanged": True})
+        return _failed(exc, "Não foi possível atualizar o segmento")
+    return toast_response(
+        tone="success", title="Segmento atualizado", body=segment.name, events={"segmentsChanged": True}
+    )
 
 
 @login_required
@@ -1090,7 +1094,7 @@ def segment_delete(request: WorkspaceRequest, workspace_id: str, segment_id: str
     segment = get_scoped_object_or_404(Segment, request.workspace, pk=segment_id)
     name = segment.name
     segment.delete()
-    return toast_response(tone="success", title="Segment deleted", body=name, events={"segmentsChanged": True})
+    return toast_response(tone="success", title="Segmento excluído", body=name, events={"segmentsChanged": True})
 
 
 # ---------------------------------------------------------------------------
@@ -1162,7 +1166,7 @@ def _import_context(request: WorkspaceRequest, run: ContactImport) -> dict[str, 
             # One read for both — see `imports.header_and_preview`.
             header, rows = imports.header_and_preview(run)
         except (imports.UnusableImportError, OSError, ValueError) as exc:
-            problem = str(exc) or "That file could not be read."
+            problem = str(exc) or "Não foi possível ler o arquivo."
     return {
         "run": run,
         # One row per column, carrying its own samples and its current target.
@@ -1243,16 +1247,16 @@ def import_upload(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     """
     upload = request.FILES.get("file")
     if upload is None:
-        return toast_response(tone="error", title="Pick a CSV file first")
+        return toast_response(tone="error", title="Escolha um arquivo CSV primeiro")
     if not request.POST.get("consent_ack"):
         return toast_response(
             tone="error",
-            title="Confirm the note about reachability",
-            body="Imported contacts cannot be messaged until they write to you first.",
+            title="Confirme a informação sobre contatos alcançáveis",
+            body="Não é possível enviar mensagens aos contatos importados até que eles enviem uma mensagem primeiro.",
         )
     if upload.size > settings.CONTACT_IMPORT_MAX_BYTES:
         megabytes = settings.CONTACT_IMPORT_MAX_BYTES // (1024 * 1024)
-        return toast_response(tone="error", title="That file is too large", body=f"The limit is {megabytes} MB.")
+        return toast_response(tone="error", title="Arquivo muito grande", body=f"O limite é {megabytes} MB.")
 
     run = ContactImport(
         workspace=request.workspace,
@@ -1278,11 +1282,11 @@ def import_upload(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
         # find again.
         run.file.delete(save=False)
         run.delete()
-        return _failed(exc, "That file could not be read")
+        return _failed(exc, "Não foi possível ler o arquivo")
     return toast_response(
         tone="success",
-        title="File uploaded",
-        body="Map its columns to finish.",
+        title="Arquivo enviado",
+        body="Mapeie as colunas para concluir.",
         events={"importCreated": str(run.pk)},
     )
 
@@ -1330,12 +1334,12 @@ def import_mapping(request: WorkspaceRequest, workspace_id: str, import_id: str)
         # `is_writing`, not `is_running`: re-mapping during a *dry run* is safe
         # and is exactly what an operator who spotted a mistake wants. See the
         # property.
-        return toast_response(tone="info", title="That import is already running")
+        return toast_response(tone="info", title="A importação já está em execução")
 
     try:
         header = imports.read_header(run)
     except (imports.UnusableImportError, OSError, ValueError) as exc:
-        return _failed(exc, "That file could not be read")
+        return _failed(exc, "Não foi possível ler o arquivo")
     mapping = {
         str(index): request.POST.get(f"column-{index}", "")
         for index in range(len(header))
@@ -1348,7 +1352,7 @@ def import_mapping(request: WorkspaceRequest, workspace_id: str, import_id: str)
     try:
         imports.resolve_mapping(request.workspace, mapping, header)
     except ContactsError as exc:
-        return _failed(exc, "That mapping cannot be used")
+        return _failed(exc, "Não é possível usar este mapeamento")
 
     run.mapping = mapping
     run.dedupe = dedupe
@@ -1363,8 +1367,8 @@ def import_mapping(request: WorkspaceRequest, workspace_id: str, import_id: str)
     imports.enqueue(run, mode=imports.MODE_DRY_RUN)
     return toast_response(
         tone="success",
-        title="Checking the file",
-        body="Nothing is written until you confirm.",
+        title="Verificando o arquivo",
+        body="Nenhum dado será gravado até você confirmar.",
         events={"importChanged": True},
     )
 
@@ -1384,8 +1388,8 @@ def import_run(request: WorkspaceRequest, workspace_id: str, import_id: str) -> 
     if run.status != ImportStatus.VALIDATED:
         return toast_response(
             tone="error",
-            title="Check the file first",
-            body="The preview has to finish before anything is imported.",
+            title="Verifique primeiro o arquivo",
+            body="A prévia deve terminar antes da importação.",
         )
     run.next_offset = 0
     # See `import_mapping`: the panel polls on `is_running`, so the status has to
@@ -1394,7 +1398,7 @@ def import_run(request: WorkspaceRequest, workspace_id: str, import_id: str) -> 
     run.save(update_fields=["next_offset", "status", "updated_at"])
     imports.enqueue(run, mode=imports.MODE_IMPORT)
     return toast_response(
-        tone="success", title="Import started", body="You can leave this page.", events={"importChanged": True}
+        tone="success", title="Importação iniciada", body="Você pode sair desta página.", events={"importChanged": True}
     )
 
 
@@ -1476,10 +1480,10 @@ def tag_create(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     try:
         tag, created = services.get_or_create_tag(request.workspace, request.POST.get("name", ""))
     except ContactsError as exc:
-        return _failed(exc, "Could not create the tag")
+        return _failed(exc, "Não foi possível criar a etiqueta")
     if not created:
-        return toast_response(tone="info", title="That tag already exists", body=tag.name)
-    return toast_response(tone="success", title="Tag created", body=tag.name, events={"tagsChanged": True})
+        return toast_response(tone="info", title="Essa etiqueta já existe", body=tag.name)
+    return toast_response(tone="success", title="Etiqueta criada", body=tag.name, events={"tagsChanged": True})
 
 
 @login_required
@@ -1490,8 +1494,8 @@ def tag_rename(request: WorkspaceRequest, workspace_id: str, tag_id: str) -> Htt
     try:
         services.rename_tag(tag, request.POST.get("name", ""))
     except ContactsError as exc:
-        return _failed(exc, "Could not rename the tag")
-    return toast_response(tone="success", title="Tag renamed", body=tag.name, events={"tagsChanged": True})
+        return _failed(exc, "Não foi possível renomear a etiqueta")
+    return toast_response(tone="success", title="Etiqueta renomeada", body=tag.name, events={"tagsChanged": True})
 
 
 @login_required
@@ -1503,7 +1507,7 @@ def tag_delete(request: WorkspaceRequest, workspace_id: str, tag_id: str) -> Htt
     removed = services.delete_tag(tag)
     return toast_response(
         tone="success",
-        title="Tag deleted",
+        title="Etiqueta excluída",
         body=f"{name} removed from {removed} contact{'' if removed == 1 else 's'}.",
         events={"tagsChanged": True},
     )
@@ -1525,10 +1529,10 @@ def tag_merge(request: WorkspaceRequest, workspace_id: str, tag_id: str) -> Http
     try:
         moved = services.merge_tags(source, target)
     except ContactsError as exc:
-        return _failed(exc, "Could not merge the tags")
+        return _failed(exc, "Não foi possível mesclar as etiquetas")
     return toast_response(
         tone="success",
-        title="Tags merged",
+        title="Etiquetas mescladas",
         body=f"{moved} contact{'' if moved == 1 else 's'} moved to {target.name}.",
         events={"tagsChanged": True},
     )
@@ -1562,8 +1566,8 @@ def field_create(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
             field_type=request.POST.get("field_type", ""),
         )
     except ContactsError as exc:
-        return _failed(exc, "Could not create the field")
-    return toast_response(tone="success", title="Field created", body=field.name, events={"fieldsChanged": True})
+        return _failed(exc, "Não foi possível criar o campo")
+    return toast_response(tone="success", title="Campo criado", body=field.name, events={"fieldsChanged": True})
 
 
 @login_required
@@ -1575,8 +1579,8 @@ def field_rename(request: WorkspaceRequest, workspace_id: str, field_id: str) ->
     try:
         services.rename_custom_field(field, request.POST.get("name", ""))
     except ContactsError as exc:
-        return _failed(exc, "Could not rename the field")
-    return toast_response(tone="success", title="Field renamed", body=field.name, events={"fieldsChanged": True})
+        return _failed(exc, "Não foi possível renomear o campo")
+    return toast_response(tone="success", title="Campo renomeado", body=field.name, events={"fieldsChanged": True})
 
 
 @login_required
@@ -1588,7 +1592,7 @@ def field_delete(request: WorkspaceRequest, workspace_id: str, field_id: str) ->
     removed = services.delete_custom_field(field)
     return toast_response(
         tone="success",
-        title="Field deleted",
+        title="Campo excluído",
         body=f"{name}: {removed} stored value{'' if removed == 1 else 's'} removed.",
         events={"fieldsChanged": True},
     )
@@ -1674,12 +1678,12 @@ def contact_erase(request: WorkspaceRequest, workspace_id: str, contact_id: str)
     try:
         record = erasure.begin(contact, source=ErasureSource.UI, requested_by=request.user)
     except ContactsError as exc:
-        return _failed(exc, "Could not erase this contact")
+        return _failed(exc, "Não foi possível apagar este contato")
 
     queued = record.status != ErasureStatus.DONE
     return toast_response(
         tone="success",
-        title="Contact erased" if not queued else "Erasure started",
+        title="Contato apagado" if not queued else "Exclusão permanente iniciada",
         body=(
             f"{label} and everything held about them are gone."
             if not queued
@@ -1714,13 +1718,13 @@ def bulk_erase(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     if (request.POST.get("confirm") or "").strip() != erasure.CONFIRMATION:
         return toast_response(
             tone="error",
-            title="Erasure not confirmed",
-            body=f"Type {erasure.CONFIRMATION} to confirm. Nothing was changed.",
+            title="Exclusão permanente não confirmada",
+            body=f"Digite {erasure.CONFIRMATION} para confirmar. Nenhuma alteração foi feita.",
         )
 
     contacts = list(_selected(request))
     if not contacts:
-        return toast_response(tone="info", title="Nothing selected")
+        return toast_response(tone="info", title="Nada selecionado")
 
     started = 0
     for contact in contacts:
@@ -1745,14 +1749,14 @@ def bulk_erase(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     named = len({raw for raw in request.POST.getlist("ids")[:MAX_BULK_IDS]})
     untouched = max(0, named - started)
 
-    body = "They are hidden everywhere already. Their messages, identities and consent records are being removed."
+    body = "Já estão ocultos de todas as telas. Suas mensagens, identidades e registros de consentimento estão sendo removidos."
     if untouched:
         body += (
             f" {untouched} of the {named} selected {'was' if untouched == 1 else 'were'} not touched. "
             f"They were already deleted, being erased, or outside this workspace."
         )
     return _bulk_result(
-        f"Erasing {started} contact{'' if started == 1 else 's'}",
+        f"Apagando {started} contato{'' if started == 1 else 's'}",
         body,
     )
 
@@ -1762,13 +1766,13 @@ def _confirmation_refusal(request: WorkspaceRequest, contact: Contact) -> HttpRe
     if (request.POST.get("confirm") or "").strip() != erasure.CONFIRMATION:
         return toast_response(
             tone="error",
-            title="Erasure not confirmed",
-            body=f"Type {erasure.CONFIRMATION} to confirm. Nothing was changed.",
+            title="Exclusão permanente não confirmada",
+            body=f"Digite {erasure.CONFIRMATION} para confirmar. Nenhuma alteração foi feita.",
         )
     if (request.POST.get("contact_id") or "") != str(contact.pk):
         return toast_response(
             tone="error",
-            title="That form was for a different contact",
-            body="Reload the page and try again. Nothing was changed.",
+            title="Esse formulário era de outro contato",
+            body="Recarregue a página e tente novamente. Nenhuma alteração foi feita.",
         )
     return None

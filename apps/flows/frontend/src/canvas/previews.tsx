@@ -9,6 +9,7 @@
 import type { ReactNode } from "react";
 
 import { configSchema } from "../schema/artifact";
+import { ENUM_LABELS, labelFor, variantLabel } from "../inspector/copy";
 import { deref, isTaggedUnion, typesOf } from "../schema/resolve";
 import type { JsonSchema, Picklists } from "../schema/types";
 
@@ -38,7 +39,7 @@ function Pills({ items, quick = false }: { items: string[]; quick?: boolean }) {
     <div className="flex flex-wrap gap-1 mt-1">
       {shown.map((label, index) => (
         <span key={index} className={quick ? "fb-pill fb-pill-quick" : "fb-pill"}>
-          {label || "Untitled"}
+          {label || "Sem título"}
         </span>
       ))}
       {items.length > shown.length ? <span className="fb-pill">+{items.length - shown.length}</span> : null}
@@ -61,11 +62,11 @@ function SendMessagePreview({ config }: PreviewProps) {
         <p>{truncate(text["text"])}</p>
       ) : first ? (
         <Empty>
-          {String(first["type"] ?? "block")}
+          {variantLabel(String(first["type"] ?? "bloco"))}
           {blocks.length > 1 ? ` +${blocks.length - 1}` : ""}
         </Empty>
       ) : (
-        <Empty>Nothing to send yet</Empty>
+        <Empty>Sem mensagens para enviar</Empty>
       )}
       <Pills items={list(isRecord(config) ? config["buttons"] : undefined).map((b) => String(b["label"] ?? ""))} />
       <Pills
@@ -93,14 +94,14 @@ const OPERATOR_SYMBOLS: Record<string, string> = {
 
 export function operatorCopy(op: unknown): string {
   const key = String(op ?? "");
-  return OPERATOR_SYMBOLS[key] ?? key.replace(/_/g, " ");
+  return OPERATOR_SYMBOLS[key] ?? ENUM_LABELS[key] ?? key.replace(/_/g, " ");
 }
 
 function ConditionPreview({ config, picklists }: PreviewProps) {
   const rules = list(isRecord(config) ? config["rules"] : undefined);
-  const match = isRecord(config) && config["match"] === "any" ? "Any of" : "All of";
+  const match = isRecord(config) && config["match"] === "any" ? "Qualquer uma" : "Todas";
   if (rules.length === 0) {
-    return <Empty>Nothing to check yet</Empty>;
+    return <Empty>Sem condições para verificar</Empty>;
   }
   return (
     <>
@@ -123,7 +124,7 @@ function ConditionPreview({ config, picklists }: PreviewProps) {
           );
         })}
       </ul>
-      {rules.length > 2 ? <Empty>+{rules.length - 2} more</Empty> : null}
+      {rules.length > 2 ? <Empty>+{rules.length - 2} a mais</Empty> : null}
     </>
   );
 }
@@ -132,7 +133,7 @@ function RandomizerPreview({ config }: PreviewProps) {
   const paths = list(isRecord(config) ? config["paths"] : undefined);
   const total = paths.reduce((sum, path) => sum + (typeof path["weight"] === "number" ? path["weight"] : 0), 0);
   if (paths.length === 0) {
-    return <Empty>No paths to split down yet</Empty>;
+    return <Empty>Sem caminhos definidos</Empty>;
   }
   return (
     <>
@@ -148,28 +149,28 @@ function RandomizerPreview({ config }: PreviewProps) {
         ))}
       </div>
       <Pills items={paths.map((path) => `${path["weight"] ?? 0}%`)} />
-      {total !== 100 ? <Empty>Weights total {total}%</Empty> : null}
+      {total !== 100 ? <Empty>Peso total {total}%</Empty> : null}
     </>
   );
 }
 
 const VERB_COPY: Record<string, string> = {
-  add_tag: "Add tag",
-  remove_tag: "Remove tag",
-  set_field: "Set field",
-  clear_field: "Clear field",
-  subscribe_sequence: "Subscribe",
-  unsubscribe_sequence: "Unsubscribe",
-  open_conversation: "Open conversation",
-  close_conversation: "Close conversation",
-  assign_conversation: "Assign",
-  notify_members: "Notify",
+  add_tag: "Adicionar etiqueta",
+  remove_tag: "Remover etiqueta",
+  set_field: "Definir campo",
+  clear_field: "Limpar campo",
+  subscribe_sequence: "Inscrever",
+  unsubscribe_sequence: "Cancelar inscrição",
+  open_conversation: "Abrir conversa",
+  close_conversation: "Encerrar conversa",
+  assign_conversation: "Atribuir",
+  notify_members: "Notificar",
 };
 
 function ActionPreview({ config }: PreviewProps) {
   const actions = list(isRecord(config) ? config["actions"] : undefined);
   if (actions.length === 0) {
-    return <Empty>Nothing to do yet</Empty>;
+    return <Empty>Sem ações definidas</Empty>;
   }
   return (
     <Pills
@@ -184,39 +185,39 @@ function ActionPreview({ config }: PreviewProps) {
 
 function SmartDelayPreview({ config }: PreviewProps) {
   if (!isRecord(config)) {
-    return <Empty>Nothing set yet</Empty>;
+    return <Empty>Ainda não configurado</Empty>;
   }
   if (config["mode"] === "date" && isRecord(config["date"])) {
     const date = config["date"];
-    return <p>Wait until {String(date["field"] ?? date["datetime"] ?? "a date")}</p>;
+    return <p>Esperar até {String(date["field"] ?? date["datetime"] ?? "uma data")}</p>;
   }
   if (isRecord(config["duration"])) {
     const duration = config["duration"];
     return (
       <p>
-        Wait {String(duration["value"] ?? "?")} {String(duration["unit"] ?? "")}
+        Esperar {String(duration["value"] ?? "?")} {ENUM_LABELS[String(duration["unit"] ?? "")] ?? String(duration["unit"] ?? "")}
       </p>
     );
   }
-  return <Empty>Nothing set yet</Empty>;
+  return <Empty>Ainda não configurado</Empty>;
 }
 
 function DataCollectionPreview({ config }: PreviewProps) {
   if (!isRecord(config)) {
-    return <Empty>Nothing set yet</Empty>;
+    return <Empty>Ainda não configurado</Empty>;
   }
   const target = isRecord(config["target"]) ? String(config["target"]["key"] ?? "") : "";
   return (
     <>
       <p>{truncate(String(config["question"] ?? ""))}</p>
-      <Pills items={[String(config["reply_type"] ?? "text"), target].filter(Boolean)} />
+      <Pills items={[ENUM_LABELS[String(config["reply_type"] ?? "text")] ?? variantLabel(String(config["reply_type"] ?? "text")), target].filter(Boolean)} />
     </>
   );
 }
 
 function ExternalRequestPreview({ config }: PreviewProps) {
   if (!isRecord(config)) {
-    return <Empty>Nothing set yet</Empty>;
+    return <Empty>Ainda não configurado</Empty>;
   }
   const url = String(config["url"] ?? "");
   let shown = url;
@@ -238,15 +239,15 @@ function StartFlowPreview({ config, picklists }: PreviewProps) {
   const id = isRecord(config) ? String(config["flow_id"] ?? "") : "";
   const target = picklists.flows.find((flow) => flow.id === id);
   if (!id) {
-    return <Empty>No flow picked yet</Empty>;
+    return <Empty>Nenhum fluxo selecionado</Empty>;
   }
-  return target ? <p>{target.label}</p> : <Empty>Unknown flow ({truncate(id, 20)})</Empty>;
+  return target ? <p>{target.label}</p> : <Empty>Fluxo desconhecido ({truncate(id, 20)})</Empty>;
 }
 
 function TextFieldPreview(key: string) {
   return function Preview({ config }: PreviewProps) {
     const value = isRecord(config) ? config[key] : undefined;
-    return typeof value === "string" && value ? <p>{truncate(value)}</p> : <Empty>Empty</Empty>;
+    return typeof value === "string" && value ? <p>{truncate(value)}</p> : <Empty>Vazio</Empty>;
   };
 }
 
@@ -258,11 +259,11 @@ function TextFieldPreview(key: string) {
 export function DefaultPreview({ config, type }: PreviewProps & { type: string }) {
   const schema = deref(configSchema(type));
   if (!isRecord(config)) {
-    return <Empty>Nothing set yet</Empty>;
+    return <Empty>Ainda não configurado</Empty>;
   }
   if (isTaggedUnion(schema)) {
     const tag = schema?.discriminator ? config[schema.discriminator.propertyName] : undefined;
-    return tag ? <span className="fb-pill">{String(tag)}</span> : <Empty>Nothing set yet</Empty>;
+    return tag ? <span className="fb-pill">{variantLabel(String(tag))}</span> : <Empty>Ainda não configurado</Empty>;
   }
 
   const scalar = (property: JsonSchema | undefined) => {
@@ -273,9 +274,9 @@ export function DefaultPreview({ config, type }: PreviewProps & { type: string }
   const shown = (schema?.required ?? [])
     .filter((key) => scalar(schema?.properties?.[key]))
     .slice(0, 3)
-    .map((key) => `${key}: ${String(config[key] ?? "")}`);
+    .map((key) => `${labelFor(key)}: ${String(config[key] ?? "")}`);
 
-  return shown.length > 0 ? <Pills items={shown} /> : <Empty>Ready</Empty>;
+  return shown.length > 0 ? <Pills items={shown} /> : <Empty>Pronto</Empty>;
 }
 
 const PREVIEWS: Record<string, (props: PreviewProps) => ReactNode> = {

@@ -678,7 +678,7 @@ class TestTheWizard:
 
         response = client_for(tenancy.owner).post(self.url(tenancy, f"contacts/import/{run.pk}/run/"))
 
-        assert "Check the file first" in response.headers["HX-Trigger"]
+        assert "Verifique primeiro o arquivo" in response.headers["HX-Trigger"]
         assert not ScheduledAction.objects.for_workspace(tenancy.workspace).filter(type=imports.ACTION_TYPE).exists()
 
     def test_the_report_downloads_as_csv_with_the_truncation_note(self, tenancy, client_for):

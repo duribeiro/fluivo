@@ -12,11 +12,11 @@ notice the later steps show, which arrives as composer.window_notice.
       hx-target="#broadcast-wizard"
       hx-swap="innerHTML">
     {% csrf_token %}
-    <h2 class="wizard-title">Choose a channel</h2>
-    <p class="wizard-lede">Only channels whose platform permits broadcasts are listed.</p>
+    <h2 class="wizard-title">Escolher um canal</h2>
+    <p class="wizard-lede">Apenas canais de plataformas que permitem disparos são exibidos.</p>
 
     <fieldset class="option-cards">
-        <legend class="sr-only">Channel</legend>
+        <legend class="sr-only">Canal</legend>
         {% for connection in connections %}
         <label class="option-card">
             <input type="radio" name="connection_id" value="{{ connection.id }}"
@@ -24,16 +24,16 @@ notice the later steps show, which arrives as composer.window_notice.
             <span class="pi-chip pi-chip-md {{ connection.platform|platform_class }} w-9 h-9">{% include "partials/_platform_icon.html" with platform=connection.platform size="md" %}</span>
             <span class="option-card-body">
                 <span class="option-card-title">{{ connection.display_name }}</span>
-                <span class="option-card-text">{{ connection.get_platform_display }}</span>
+                <span class="option-card-text">{{ connection.get_platform_display|pt_label }}</span>
             </span>
             <span class="option-card-radio" aria-hidden="true"></span>
         </label>
         {% empty %}
-        {% include "components/empty_state.html" with icon="channels" title="No channel accepts broadcasts" body="Connect one whose platform permits broadcasts, then come back." %}
+        {% include "components/empty_state.html" with icon="channels" title="Nenhum canal permite disparos" body="Conecte um canal de uma plataforma que permita disparos e volte aqui." %}
         {% endfor %}
     </fieldset>
 
     <div class="wizard-actions">
-        <button type="submit" class="btn-pill-primary" {% if not connections %}disabled{% endif %}>Continue</button>
+        <button type="submit" class="btn-pill-primary" {% if not connections %}disabled{% endif %}>Continuar</button>
     </div>
 </form>

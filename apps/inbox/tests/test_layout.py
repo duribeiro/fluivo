@@ -25,13 +25,13 @@ class TestShortAge:
     @pytest.mark.parametrize(
         ("ago", "expected"),
         [
-            (timedelta(seconds=20), "now"),
+            (timedelta(seconds=20), "agora"),
             (timedelta(minutes=14), "14m"),
             (timedelta(hours=3, minutes=5), "3h"),
-            (timedelta(days=1), "Yesterday"),
-            (timedelta(days=3), "Tue"),
-            (timedelta(days=30), "9 Sep"),
-            (timedelta(days=400), "4 Sep 2025"),
+            (timedelta(days=1), "Ontem"),
+            (timedelta(days=3), "Ter"),
+            (timedelta(days=30), "9 Set"),
+            (timedelta(days=400), "4 Set 2025"),
         ],
     )
     def test_it_says_it_the_way_a_chat_list_does(self, ago: timedelta, expected: str) -> None:
@@ -43,7 +43,7 @@ class TestShortAge:
         useful word is the day."""
         now = datetime(2026, 10, 9, 0, 20, tzinfo=UTC)
         with timezone.override(UTC):
-            assert short_age(now - timedelta(hours=1, minutes=20), now=now) == "Yesterday"
+            assert short_age(now - timedelta(hours=1, minutes=20), now=now) == "Ontem"
 
     def test_nothing_for_a_thread_with_no_messages(self) -> None:
         assert short_age(None) == ""
@@ -64,10 +64,10 @@ class TestTimeLeft:
 class TestDayLabel:
     def test_today_yesterday_then_dates(self) -> None:
         with timezone.override(UTC):
-            assert day_label(NOW - timedelta(hours=2), now=NOW) == "Today"
-            assert day_label(NOW - timedelta(days=1), now=NOW) == "Yesterday"
-            assert day_label(NOW - timedelta(days=3), now=NOW) == "Tue 6 Oct"
-            assert day_label(NOW - timedelta(days=400), now=NOW) == "4 Sep 2025"
+            assert day_label(NOW - timedelta(hours=2), now=NOW) == "Hoje"
+            assert day_label(NOW - timedelta(days=1), now=NOW) == "Ontem"
+            assert day_label(NOW - timedelta(days=3), now=NOW) == "Ter 6 Out"
+            assert day_label(NOW - timedelta(days=400), now=NOW) == "4 Set 2025"
 
 
 @pytest.mark.django_db
@@ -130,7 +130,7 @@ class TestTheThread:
         )
 
         assert "Window open" not in body
-        assert "Window closed, replies go out with a message tag" in body
+        assert "Janela fechada, respostas serão enviadas com uma tag de mensagem" in body
 
     def test_automation_can_be_paused_when_the_channel_blocks_a_reply(
         self, agent_client: Any, url_for: Any, conversation: Conversation, identity: ContactChannelIdentity
@@ -153,7 +153,7 @@ class TestTheThread:
 
         body = agent_client.get(url_for("messages", conversation_id=conversation.pk)).content.decode()
 
-        assert '<li class="ib-day" role="separator">Today</li>' in body
+        assert '<li class="ib-day" role="separator">Hoje</li>' in body
 
     def test_the_header_offers_the_panel_toggle(
         self, agent_client: Any, url_for: Any, conversation: Conversation
@@ -161,7 +161,7 @@ class TestTheThread:
         header = agent_client.get(url_for("header", conversation_id=conversation.pk)).content.decode()
 
         assert 'aria-controls="inbox-sidebar"' in header
-        assert "Contact details" in header
+        assert "Detalhes do contato" in header
 
 
 @pytest.mark.django_db
@@ -184,7 +184,7 @@ class TestThePanel:
     ) -> None:
         panel = agent_client.get(url_for("sidebar", conversation_id=conversation.pk)).content.decode()
 
-        assert "Subscribed" in panel
+        assert "Inscrito" in panel
 
     def test_the_panel_renders_without_javascript(
         self, agent_client: Any, url_for: Any, conversation: Conversation
@@ -200,4 +200,4 @@ class TestThePanel:
     def test_nothing_run_yet_is_said(self, agent_client: Any, url_for: Any, conversation: Conversation) -> None:
         panel = agent_client.get(url_for("sidebar", conversation_id=conversation.pk)).content.decode()
 
-        assert "Nothing has run for this contact yet." in panel
+        assert "Nenhuma automação executada para este contato." in panel

@@ -31,7 +31,7 @@ class TestOneTrigger:
         flow = create_flow(workspace=tenancy.workspace, name="Lead magnet")
         trigger = _trigger(tenancy.workspace, flow, TriggerType.COMMENT)
 
-        assert describe_trigger(trigger) == "when someone comments on a post"
+        assert describe_trigger(trigger) == "quando alguém comenta em uma publicação"
 
     def test_a_keyword_trigger_quotes_its_words(self, tenancy):
         flow = create_flow(workspace=tenancy.workspace, name="FAQ")
@@ -42,7 +42,7 @@ class TestOneTrigger:
             {"keywords": [{"text": "hours", "mode": "any_word"}, {"text": "returns", "mode": "any_word"}]},
         )
 
-        assert describe_trigger(trigger) == "when someone sends “hours” or “returns”"
+        assert describe_trigger(trigger) == "quando alguém envia “hours” ou “returns”"
 
     def test_a_comment_trigger_reads_its_own_config_key(self, tenancy):
         """A comment trigger stores a plain list under `include_keywords` while
@@ -51,7 +51,7 @@ class TestOneTrigger:
         flow = create_flow(workspace=tenancy.workspace, name="Price")
         trigger = _trigger(tenancy.workspace, flow, TriggerType.COMMENT, {"include_keywords": ["price"]})
 
-        assert describe_trigger(trigger) == "when someone comments “price”"
+        assert describe_trigger(trigger) == "quando alguém comenta “price”"
 
     def test_a_long_keyword_list_counts_instead_of_listing(self, tenancy):
         flow = create_flow(workspace=tenancy.workspace, name="Everything")
@@ -62,13 +62,13 @@ class TestOneTrigger:
             {"keywords": [{"text": word} for word in ["a", "b", "c", "d", "e"]]},
         )
 
-        assert describe_trigger(trigger) == "when someone sends “a” and 4 more"
+        assert describe_trigger(trigger) == "quando alguém envia “a” e mais 4"
 
     def test_an_empty_config_falls_back_to_the_plain_phrase(self, tenancy):
         flow = create_flow(workspace=tenancy.workspace, name="Bare")
         trigger = _trigger(tenancy.workspace, flow, TriggerType.KEYWORD, {})
 
-        assert describe_trigger(trigger) == "when someone sends a keyword"
+        assert describe_trigger(trigger) == "quando alguém envia uma palavra-chave"
 
     @pytest.mark.parametrize("trigger_type", list(TriggerType.values))
     def test_every_trigger_type_has_something_to_say(self, tenancy, trigger_type):
@@ -78,7 +78,7 @@ class TestOneTrigger:
         flow = create_flow(workspace=tenancy.workspace, name="Any")
         trigger = _trigger(tenancy.workspace, flow, trigger_type)
 
-        assert describe_trigger(trigger).startswith("when ")
+        assert describe_trigger(trigger).startswith("quando ")
 
 
 @pytest.mark.django_db
@@ -89,13 +89,13 @@ class TestAWholeFlow:
         wondering why nothing happened."""
         flow = create_flow(workspace=tenancy.workspace, name="Unfinished")
 
-        assert describe_triggers(list(flow.triggers.all())) == "No trigger yet, so it will not run until you add one"
+        assert describe_triggers(list(flow.triggers.all())) == "Sem gatilho ativo. Adicione ou ative um para iniciar o fluxo."
 
     def test_a_disabled_trigger_does_not_count(self, tenancy):
         flow = create_flow(workspace=tenancy.workspace, name="Paused")
         _trigger(tenancy.workspace, flow, TriggerType.COMMENT, enabled=False)
 
-        assert describe_triggers(list(flow.triggers.all())).startswith("No trigger yet")
+        assert describe_triggers(list(flow.triggers.all())).startswith("Sem gatilho ativo")
 
     def test_two_triggers_are_joined(self, tenancy):
         flow = create_flow(workspace=tenancy.workspace, name="Two ways in")
@@ -104,7 +104,7 @@ class TestAWholeFlow:
 
         sentence = describe_triggers(list(flow.triggers.all()))
 
-        assert sentence == ("When someone messages you for the first time, or when someone replies to your story")
+        assert sentence == ("Quando alguém envia uma mensagem pela primeira vez, ou quando alguém responde ao seu story")
 
     def test_a_trigger_the_platform_never_delivers_says_so(self, tenancy):
         """The row above says "Live". Without this it reads as a working flow.
@@ -119,7 +119,7 @@ class TestAWholeFlow:
         sentence = describe_triggers(list(flow.triggers.all()))
 
         assert sentence == (
-            "When someone follows you. Instagram does not support new-follower triggers yet, so it will not run."
+            "Quando alguém segue você. O Instagram ainda não fornece gatilhos para novos seguidores, por isso este gatilho não será executado."
         )
 
     def test_the_caveat_does_not_run_on_when_a_flow_has_two_triggers(self, tenancy):
@@ -129,8 +129,8 @@ class TestAWholeFlow:
         _trigger(tenancy.workspace, flow, TriggerType.FOLLOW)
 
         assert describe_triggers(list(flow.triggers.all())) == (
-            "When someone comments on a post, or when someone follows you. "
-            "Instagram does not support new-follower triggers yet, so it will not run."
+            "Quando alguém comenta em uma publicação, ou quando alguém segue você. "
+            "O Instagram ainda não fornece gatilhos para novos seguidores, por isso este gatilho não será executado."
         )
 
     def test_it_does_not_flatten_the_capitals_in_a_keyword(self, tenancy):
@@ -148,14 +148,14 @@ class TestAWholeFlow:
             config={"keywords": [{"text": "Black Friday", "mode": "contains"}]},
         )
 
-        assert describe_triggers(list(flow.triggers.all())) == "When someone sends \u201cBlack Friday\u201d"
+        assert describe_triggers(list(flow.triggers.all())) == "Quando alguém envia \u201cBlack Friday\u201d"
 
     def test_a_trigger_that_does_fire_carries_no_caveat(self, tenancy):
         """The warning has to stay rare or it stops being read."""
         flow = create_flow(workspace=tenancy.workspace, name="Story replies")
         _trigger(tenancy.workspace, flow, TriggerType.STORY_REPLY)
 
-        assert describe_triggers(list(flow.triggers.all())) == "When someone replies to your story"
+        assert describe_triggers(list(flow.triggers.all())) == "Quando alguém responde ao seu story"
 
     def test_three_or_more_stop_listing_and_start_counting(self, tenancy):
         """Three "when…" clauses joined by "or" is a paragraph, not a row."""
@@ -163,7 +163,7 @@ class TestAWholeFlow:
         for trigger_type in (TriggerType.WELCOME, TriggerType.FOLLOW, TriggerType.KEYWORD):
             _trigger(tenancy.workspace, flow, trigger_type)
 
-        assert ", and 2 other triggers" in describe_triggers(list(flow.triggers.all()))
+        assert ", e mais 2 gatilhos" in describe_triggers(list(flow.triggers.all()))
 
 
 @pytest.mark.django_db
@@ -183,4 +183,4 @@ class TestTheListPageRendersIt:
             .content.decode()
         )
 
-        assert "When someone comments “price”" in body
+        assert "Quando alguém comenta “price”" in body

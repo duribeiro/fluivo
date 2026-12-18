@@ -86,7 +86,7 @@ export function branchLabels(schema: JsonSchema | undefined): string[] {
       return resolved.title;
     }
     const pinned = Object.values(constProperties(resolved));
-    return pinned.length > 0 ? String(pinned[0]) : `Option ${index + 1}`;
+    return pinned.length > 0 ? String(pinned[0]) : `Opção ${index + 1}`;
   });
 }
 

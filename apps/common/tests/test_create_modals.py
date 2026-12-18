@@ -92,7 +92,7 @@ class TestAPageThatAnswersARefusalByReRenderingOpensItsDialog:
         start = body.index('<dialog id="issue-key"')
         dialog = body[start : body.index("</dialog>", start)]
         assert 'x-init="$nextTick(() => show())"' in dialog
-        assert '<div class="alert-error mb-5">Choose a workspace.</div>' in dialog
+        assert '<div class="alert-error mb-5">Escolha um espaço de trabalho.</div>' in dialog
         assert 'value="Zapier"' in dialog
 
     def test_adding_a_webhook_with_a_bad_url(self, tenancy, client_for):

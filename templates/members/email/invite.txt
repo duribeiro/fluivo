@@ -1,6 +1,6 @@
-{{ invited_by.display_name|default:"Someone" }} invited you to join {{ org_name }} on BrightBean Chat.
+{{ invited_by.display_name|default:"Someone" }} convidou você para participar de {{ org_name }} no Fluivo.
 
-Accept the invitation:
+Aceitar convite:
 {{ accept_url }}
 
-This link expires in 7 days. If you were not expecting it, you can ignore this email.
+Este link expira em 7 dias. Se você não esperava o convite, pode ignorar este e-mail.

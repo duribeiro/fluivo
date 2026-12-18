@@ -51,13 +51,13 @@ export function ConditionKeySelect(props: FieldProps) {
         disabled={readOnly}
         onChange={(event) => set(path, event.target.value, `key:${path.join(".")}`)}
       >
-        <option value="">Choose…</option>
+        <option value="">Escolher…</option>
         {options.map((option) => (
           <option key={option.id} value={option.id}>
             {option.label}
           </option>
         ))}
-        {current && !known ? <option value={current}>{current} (no longer available)</option> : null}
+        {current && !known ? <option value={current}>{current} (indisponível)</option> : null}
       </select>
       {options.length === 0 ? (
         <p className="fb-field-help">

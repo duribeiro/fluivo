@@ -304,7 +304,7 @@ class TestTheEditor:
 
         assert "data-rule-list" in page
         assert "data-rule-move" in page
-        assert "Message mentions refund" in page
+        assert "A mensagem menciona refund" in page
 
 
 class TestEditingPreservesActions:

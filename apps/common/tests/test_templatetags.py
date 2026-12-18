@@ -9,7 +9,20 @@ import pytest
 from django.template import Context, Template
 from django.utils.translation import gettext_lazy
 
-from apps.common.templatetags.common_extras import filter_chips, filter_popover, json_attr, ui_select
+from apps.common.templatetags.common_extras import filter_chips, filter_popover, json_attr, pt_label, ui_select
+
+
+class TestPtLabel:
+    def test_known_product_label(self):
+        assert pt_label("Waiting for a reply") == "Aguardando resposta"
+
+    def test_unknown_label_and_wire_value_pass_through(self):
+        assert pt_label("Future product label") == "Future product label"
+        assert pt_label("waiting_reply") == "waiting_reply"
+
+    def test_filter_is_available_in_templates(self):
+        rendered = Template("{% load common_extras %}{{ label|pt_label }}").render(Context({"label": "Draft"}))
+        assert rendered == "Rascunho"
 
 
 class _Channel:
