@@ -108,11 +108,11 @@ def ui_demo(request: HttpRequest) -> HttpResponse:
         request.workspace_membership = None  # type: ignore[attr-defined]
     context = navigation_context(request)
     context["ui_demo_platforms"] = ["telegram", "instagram", "messenger", "whatsapp", "sms", "email", "carrier-pigeon"]
-    context["ui_demo_statuses"] = [("open", "Open"), ("snoozed", "Snoozed"), ("closed", "Closed")]
+    context["ui_demo_statuses"] = [("open", "Aberta"), ("snoozed", "Adiada"), ("closed", "Encerrada")]
     context["ui_demo_channels"] = [
-        {"value": "tg-main", "label": "Support bot", "icon": "telegram"},
-        {"value": "ig-shop", "label": "Shop DMs", "icon": "instagram"},
-        {"value": "wa-eu", "label": "EU WhatsApp", "icon": "whatsapp"},
+        {"value": "tg-main", "label": "Bot de suporte", "icon": "telegram"},
+        {"value": "ig-shop", "label": "Direct da loja", "icon": "instagram"},
+        {"value": "wa-eu", "label": "WhatsApp da equipe", "icon": "whatsapp"},
     ]
     return render(request, "ui_demo.html", context)
 
@@ -120,19 +120,20 @@ def ui_demo(request: HttpRequest) -> HttpResponse:
 @require_POST
 def ui_demo_toast(request: HttpRequest) -> HttpResponse:
     """Fire a toast of the requested tone, to prove the host needs no include."""
-    bodies: dict[Tone, str] = {
-        "success": "Nothing was saved. This is the style guide.",
-        "info": "Toasts arrive over HX-Trigger, rendered by the host in base.html.",
-        "warn": "The body is written with textContent, so markup here is inert.",
-        "error": "Errors stay visible longer and use the alert role.",
+    messages: dict[Tone, tuple[str, str]] = {
+        "success": ("Sucesso", "Exemplo de confirmação."),
+        "info": ("Informação", "Exemplo de informação."),
+        "warn": ("Atenção", "Exemplo de aviso."),
+        "error": ("Erro", "Exemplo de erro."),
     }
-    # One table, not two. The keys of `bodies` already are the valid tones, so a
+    # One table, not two. The keys of `messages` already are the valid tones, so a
     # second dict listing them again is a place for the two to drift — add a
     # fifth tone, forget one, and it silently degrades to "info". The cast is
     # what the membership test has just proved.
     raw = request.POST.get("tone", "")
-    tone: Tone = cast(Tone, raw) if raw in bodies else "info"
-    return toast_response(tone=tone, title=f"{tone.title()} toast", body=bodies[tone])
+    tone: Tone = cast(Tone, raw) if raw in messages else "info"
+    title, body = messages[tone]
+    return toast_response(tone=tone, title=title, body=body)
 
 
 # The shells a stub may render into, keyed by a symbolic name. A dict rather
