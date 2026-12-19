@@ -75,6 +75,8 @@ class TestOverview:
                         "funil_dm": {
                             "atualizado_em": "2026-12-18T18:26:00-03:00",
                             "janelas": {
+                                "ultimos_7_dias": {"campanhas": [{"canal": "Instagram", "nome": "Guia sintético", "etapas": {"pedidos": 7}}]},
+                                "ultimos_90_dias": {"campanhas": [{"canal": "Instagram", "nome": "Guia sintético", "etapas": {"pedidos": 907}}]},
                                 "ultimos_30_dias": {
                                     "campanhas": [
                                         {
@@ -109,7 +111,13 @@ class TestOverview:
         assert "Funil de Instagram" in body and "Guia sintético" in body
         assert 'title="Atualizado em' in body
         assert '<time class="an-hint"' not in body
-        assert 'href="?days=7&amp;dm_period=ultimos_30_dias"' in body
+        assert 'href="?days=7"' in body
+        assert 'href="?days=90"' in body
+        assert 'aria-label="Período do funil de Instagram"' not in body
+        week = client_for(tenancy.owner).get(overview_url(tenancy), {"days": 7, "dm_period": "ultimos_30_dias"})
+        assert week.context["instagram_funnel"]["rows"][0]["stages"]["pedidos"] == 7
+        quarter = client_for(tenancy.owner).get(overview_url(tenancy), {"days": 90})
+        assert quarter.context["instagram_funnel"]["rows"][0]["stages"]["pedidos"] == 907
         assert "PRIVATE_FIELD" not in body and "Excluded Facebook campaign" not in body
         assert path.read_bytes() == original
         other = client_for(other_tenancy.owner).get(overview_url(other_tenancy))

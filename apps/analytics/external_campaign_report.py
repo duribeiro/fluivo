@@ -11,6 +11,7 @@ PERIODS = (
     ("hoje", "Hoje"),
     ("ultimos_7_dias", "7 dias"),
     ("ultimos_30_dias", "30 dias"),
+    ("ultimos_90_dias", "90 dias"),
     ("total_disponivel", "Todo o histórico"),
 )
 DEFAULT_PERIOD = "ultimos_30_dias"

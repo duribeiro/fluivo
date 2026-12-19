@@ -19,29 +19,26 @@ this issue), so nothing here reaches a CDN.
 {% block title %}{{ flow.name }} · Métricas · Fluivo{% endblock %}
 
 {% block page_header %}
-<div class="flex flex-wrap items-start justify-between gap-3 mb-6">
-    <div>
+<div class="page-header max-w-[1060px]">
+    <div class="page-header-text">
         <h1 class="page-title">{{ flow.name }}</h1>
-        <p class="text-sm" style="color: var(--text-secondary);">
-            Contadores dos últimos {{ days }} dias.
-            <span class="status-pill status-pill-{{ flow.status }}">{{ flow.get_status_display|pt_label }}</span>
-        </p>
+        <div class="page-lede"><span class="status-pill status-pill-{{ flow.status }}"><span class="status-pill-dot" aria-hidden="true"></span>{% if flow.status == "active" %}Publicado{% else %}{{ flow.get_status_display|pt_label }}{% endif %}</span></div>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="page-header-actions">
         {% include "analytics/_range.html" %}
-        <a class="btn-outline btn-inline" href="{% url 'analytics:overview' workspace_id=request.workspace.id %}?days={{ days }}">Todas as métricas</a>
+        <a class="btn-link" href="{% url 'analytics:overview' workspace_id=request.workspace.id %}?days={{ overview_days }}">Voltar</a>
         <a class="btn-outline btn-inline" href="{% url 'flows:edit' workspace_id=request.workspace.id flow_id=flow.id %}">Abrir no editor</a>
     </div>
 </div>
 {% endblock %}
 
 {% block content %}
+<div class="max-w-[1060px] w-full">
 {% include "analytics/_counter_cards.html" %}
 
 <div class="an-panel">
     <div class="an-panel-head">
         <span class="an-panel-title">Tendência</span>
-        <span class="an-hint">Um ponto por dia UTC. Execuções de prévia não são contabilizadas.</span>
     </div>
     <div class="an-chart"><canvas id="flow-trend" role="img" aria-label="Envios, entregas, falhas e cliques diários"></canvas></div>
 </div>
@@ -49,7 +46,6 @@ this issue), so nothing here reaches a CDN.
 <div class="an-panel">
     <div class="an-panel-head">
         <span class="an-panel-title">Etapas</span>
-        <span class="an-hint">Uma etapa excluída mantém suas métricas. As mensagens já foram enviadas.</span>
     </div>
     {% if node_rows %}
     <div style="overflow-x: auto;">
@@ -69,8 +65,7 @@ this issue), so nothing here reaches a CDN.
                 {% for row in node_rows %}
                 <tr>
                     <td>
-                        <code>{{ row.node_id }}</code>
-                        {% if row.type %}<span class="an-muted">{{ row.type }}</span>{% endif %}
+                        {% if row.type %}<span title="{{ row.node_id }}">{{ row.type }}</span>{% else %}{{ row.node_id }}{% endif %}
                     </td>
                     <td class="an-num">{{ row.sent }}</td>
                     <td class="an-num">{{ row.delivered }}</td>
@@ -85,6 +80,7 @@ this issue), so nothing here reaches a CDN.
     {% else %}
     <p class="an-hint">Este fluxo não enviou mensagens no período.</p>
     {% endif %}
+</div>
 </div>
 
 {{ chart|json_script:"flow-trend-data" }}
@@ -129,9 +125,21 @@ this issue), so nothing here reaches a CDN.
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
+        color: token("--text-secondary", "#57534E"),
+        font: { family: token("--font-body", "system-ui") },
+        plugins: {
+          legend: { align: "start", labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 8, boxHeight: 8 } }
+        },
         scales: {
           // Counts are whole numbers; a y-axis offering 0.5 of a send is noise.
-          y: { beginAtZero: true, ticks: { precision: 0 } }
+          y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: token("--border", "#e5e7eb") } },
+          x: {
+            grid: { display: false },
+            ticks: { maxTicksLimit: 8, maxRotation: 0, callback: function (index) {
+              var date = this.getLabelForValue(index).split("-");
+              return date[2] + "/" + date[1];
+            } }
+          }
         }
       }
     });

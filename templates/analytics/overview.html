@@ -34,12 +34,7 @@ running", and a page of zeroes answers neither.
   the four answers a reader came for, before the tables that break them down.
   Failures carry the red dot only when there are some.
 {% endcomment %}
-<div class="summary-cards mb-5">
-    <div class="summary-card"><span class="dot dot-neutral" aria-hidden="true"></span><span class="summary-card-value">{{ totals.sent }}</span><span class="summary-card-label">enviadas</span></div>
-    <div class="summary-card"><span class="dot dot-success" aria-hidden="true"></span><span class="summary-card-value">{{ totals.delivered }}</span><span class="summary-card-label">entregues</span></div>
-    <div class="summary-card"><span class="dot {% if totals.failed %}dot-error{% else %}dot-neutral{% endif %}" aria-hidden="true"></span><span class="summary-card-value">{{ totals.failed }}</span><span class="summary-card-label">falhas</span></div>
-    <div class="summary-card"><span class="dot dot-info" aria-hidden="true"></span><span class="summary-card-value">{{ totals.clicked }}</span><span class="summary-card-label">clicadas{% if click_rate is not None %} · {{ click_rate|floatformat:1 }}% dos envios{% endif %}</span></div>
-</div>
+{% include "analytics/_counter_cards.html" %}
 
 <div class="an-panel" style="margin-top: 0;">
     <div class="an-panel-head">
@@ -62,7 +57,7 @@ running", and a page of zeroes answers neither.
                 {% for row in flow_rows %}
                 <tr>
                     <td>
-                        <a href="{% url 'analytics:flow_detail' workspace_id=request.workspace.id flow_id=row.flow.id %}?days={{ days }}">{{ row.flow.name }}</a>
+                        <a href="{% url 'analytics:flow_detail' workspace_id=request.workspace.id flow_id=row.flow.id %}?days={{ detail_days }}{% if days != detail_days %}&amp;overview_days={{ days }}{% endif %}">{{ row.flow.name }}</a>
                         <span class="status-pill status-pill-{{ row.flow.status }}"><span class="status-pill-dot" aria-hidden="true"></span>{% if row.flow.status == "active" %}Publicado{% else %}{{ row.flow.get_status_display|pt_label }}{% endif %}</span>
                     </td>
                     <td class="an-num">{{ row.sent }}</td>
@@ -130,7 +125,6 @@ running", and a page of zeroes answers neither.
 <div class="an-panel">
     <div class="an-panel-head">
         <span class="an-panel-title"{% if instagram_funnel.updated_at %} title="Atualizado em {{ instagram_funnel.updated_at|date:'d/m H:i' }}"{% endif %}>Funil de Instagram</span>
-        {% include "analytics/_range.html" with funnel_range=instagram_funnel %}
     </div>
     {% if instagram_funnel.available %}
     {% if instagram_funnel.rows %}

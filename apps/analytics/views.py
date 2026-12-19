@@ -45,6 +45,10 @@ __all__ = ["flow_detail", "overview", "tracking_settings", "update_tracking_sett
 #: shows a weekly rhythm without the first week of a new flow being the whole
 #: chart.
 DEFAULT_DAYS = 30
+OVERVIEW_PERIODS = {
+    1: "hoje", 7: "ultimos_7_dias", 30: "ultimos_30_dias",
+    90: "ultimos_90_dias", 0: "total_disponivel",
+}
 
 
 def _days(request: WorkspaceRequest) -> int:
@@ -82,7 +86,15 @@ def _window(request: WorkspaceRequest) -> Any:
 @require_GET
 def overview(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     """Flows with activity, and how each connection is delivering."""
-    window = _window(request)
+    selected_period = request.GET.get("dm_period", "")
+    default_days = next((days for days, period in OVERVIEW_PERIODS.items() if period == selected_period), DEFAULT_DAYS)
+    try:
+        days = int(request.GET.get("days", default_days))
+    except (ValueError, TypeError):
+        days = DEFAULT_DAYS
+    if days not in OVERVIEW_PERIODS:
+        days = DEFAULT_DAYS
+    window = selectors.resolve_range(days)
     flow_rows = selectors.workspace_flow_rows(request.workspace, window=window)
     # The counter cards over the tables (HANDOFF §4, Analytics): the range's
     # totals across every flow, summed from the rows already in hand.
@@ -91,13 +103,14 @@ def overview(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
         request,
         "analytics/overview.html",
         {
-            "days": _days(request),
-            "range_choices": selectors.RANGE_CHOICES,
+            "days": days,
+            "range_choices": tuple(OVERVIEW_PERIODS),
+            "detail_days": days if days in selectors.RANGE_CHOICES else DEFAULT_DAYS,
             "flow_rows": flow_rows,
             "totals": totals,
             "click_rate": _rate(totals["clicked"], totals["sent"]),
             "connections": selectors.connection_deliverability(request.workspace, window=window),
-            "instagram_funnel": instagram_funnel(request.workspace.pk, request.GET.get("dm_period", "")),
+            "instagram_funnel": instagram_funnel(request.workspace.pk, OVERVIEW_PERIODS[days]),
         },
     )
 
@@ -118,6 +131,8 @@ def flow_detail(request: WorkspaceRequest, workspace_id: str, flow_id: str) -> H
     node_stats = selectors.flow_node_stats(request.workspace, flow.pk, window=window)
     totals = selectors.flow_totals(request.workspace, flow.pk, window=window)
     series = selectors.flow_daily_series(request.workspace, flow.pk, window=window)
+    previous_range = request.GET.get("overview_days")
+    back_days = int(previous_range) if previous_range in ("0", "1") else _days(request)
     return render(
         request,
         "analytics/flow_detail.html",
@@ -125,6 +140,7 @@ def flow_detail(request: WorkspaceRequest, workspace_id: str, flow_id: str) -> H
             "flow": flow,
             "days": _days(request),
             "range_choices": selectors.RANGE_CHOICES,
+            "overview_days": back_days,
             "totals": totals,
             "click_rate": _rate(totals["clicked"], totals["sent"]),
             "chart": _chart(series),
@@ -162,12 +178,13 @@ def _chart(series: list[dict[str, Any]]) -> dict[str, Any]:
 def _node_rows(flow: Flow, node_stats: dict[str, dict[str, int]]) -> list[dict[str, Any]]:
     """One row per node with counters, labelled from the graph where it still exists."""
     from apps.flows import services
+    from apps.flows.schema import node_spec
 
     version = services.published_version(flow) or services.latest_version(flow)
     graph = getattr(version, "graph_json", None) or {}
     nodes = graph.get("nodes") if isinstance(graph, dict) else None
-    types = {
-        str(node.get("id")): str(node.get("type") or "")
+    specs = {
+        str(node.get("id")): node_spec(node.get("type"))
         for node in (nodes or ())
         if isinstance(node, dict) and node.get("id")
     }
@@ -176,7 +193,7 @@ def _node_rows(flow: Flow, node_stats: dict[str, dict[str, int]]) -> list[dict[s
             "node_id": node_id,
             # Blank rather than "unknown": the node was deleted from the graph
             # and there is nothing honest to call it.
-            "type": types.get(node_id, ""),
+            "type": specs[node_id].label if specs.get(node_id) else "",
             "ctr": _rate(counters["clicked"], counters["sent"]),
             **counters,
         }

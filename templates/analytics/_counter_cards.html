@@ -15,22 +15,9 @@ It is labelled a ratio rather than a rate, and can legitimately read over 100%:
 `clicked` counts clicks while `sent` counts messages, and SPEC §18 keeps no
 per-contact history, so one recipient pressing a link three times is three.
 {% endcomment %}
-<div class="an-cards">
-    <div class="an-card">
-        <div class="an-card-figure">{{ totals.sent }}</div>
-        <div class="an-card-label">Enviadas</div>
-    </div>
-    <div class="an-card">
-        <div class="an-card-figure">{{ totals.delivered }}</div>
-        <div class="an-card-label">Entregues</div>
-    </div>
-    <div class="an-card">
-        <div class="an-card-figure">{{ totals.failed }}</div>
-        <div class="an-card-label">Falhas</div>
-    </div>
-    <div class="an-card">
-        <div class="an-card-figure">{{ totals.clicked }}</div>
-        <div class="an-card-label">Clicadas</div>
-        {% if click_rate is not None %}<div class="an-card-note">{{ click_rate }}% de cliques por envio</div>{% endif %}
-    </div>
+<div class="summary-cards mb-5">
+    <div class="summary-card"><span class="dot dot-neutral" aria-hidden="true"></span><span class="summary-card-value">{{ totals.sent }}</span><span class="summary-card-label">enviadas</span></div>
+    <div class="summary-card"><span class="dot dot-success" aria-hidden="true"></span><span class="summary-card-value">{{ totals.delivered }}</span><span class="summary-card-label">entregues</span></div>
+    <div class="summary-card"><span class="dot {% if totals.failed %}dot-error{% else %}dot-neutral{% endif %}" aria-hidden="true"></span><span class="summary-card-value">{{ totals.failed }}</span><span class="summary-card-label">falhas</span></div>
+    <div class="summary-card"><span class="dot dot-info" aria-hidden="true"></span><span class="summary-card-value">{{ totals.clicked }}</span><span class="summary-card-label">clicadas{% if click_rate is not None %} · {{ click_rate|floatformat:1 }}% dos envios{% endif %}</span></div>
 </div>
