@@ -211,7 +211,7 @@ inert.
             <span class="ib-empty-icon" aria-hidden="true">{% include "partials/_nav_icon.html" with name="inbox" icon_size=26 %}</span>
             <p class="ib-empty-title">Selecionar uma conversa</p>
             <p class="ib-empty-body">
-              {% if unread_count %}{{ unread_count }} conversa{{ unread_count|pluralize }} precisam de{{ unread_count|pluralize:"s," }} uma resposta.{% else %}Tudo em dia.{% endif %}
+              {% if unread_count == 1 %}1 conversa precisa de uma resposta.{% elif unread_count %}{{ unread_count }} conversas precisam de uma resposta.{% else %}Tudo em dia.{% endif %}
               Use <b>j</b> e <b>k</b> para navegar pela lista.
             </p>
             {% if conversations %}

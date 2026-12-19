@@ -44,8 +44,7 @@ inert — a button that looks fine and does nothing.
     <div class="page-header-text">
       <h1 class="page-title">Contatos</h1>
       <p class="page-lede">
-        {% if total_contacts %}{{ total_contacts }} {{ total_contacts|pluralize:"person has,people have" }}{% else %}Todas as pessoas que{% endif %}
-        enviaram mensagens ou foram importadas.
+        {% if total_contacts == 1 %}1 pessoa enviou mensagens ou foi importada.{% elif total_contacts %}{{ total_contacts }} pessoas enviaram mensagens ou foram importadas.{% else %}Todas as pessoas que enviaram mensagens ou foram importadas.{% endif %}
       </p>
     </div>
     {% if can_manage_crm %}

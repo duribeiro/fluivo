@@ -98,8 +98,8 @@ class TestTheList:
         assigned = agent_client.get(url_for("rows"), {"assignee": "me"}).content.decode()
         unassigned = agent_client.get(url_for("rows"), {"assignee": "unassigned"}).content.decode()
 
-        assert "Minhas" in assigned and "Ada" not in assigned
-        assert "Ada" in unassigned and "Minhas" not in unassigned
+        assert "Mine" in assigned and "Ada" not in assigned
+        assert "Ada" in unassigned and "Mine" not in unassigned
 
     def test_a_conversation_with_no_messages_does_not_pin_to_the_top(
         self, tenancy: Any, agent_client: Any, url_for: Any, conversation: Conversation, inbound: Any
@@ -349,7 +349,7 @@ class TestTheRedesignedPane:
         body = agent_client.get(url_for("list")).content.decode()
 
         assert "Selecionar uma conversa" in body
-        assert "1 conversation needs a reply." in body
+        assert "1 conversa precisa de uma resposta." in body
         assert "Abrir primeira não lida" in body
 
     def test_an_open_window_says_so_and_offers_to_take_over(
@@ -359,7 +359,7 @@ class TestTheRedesignedPane:
 
         assert "ib-banner-open" in body
         assert "Automação ativa" in body
-        assert ">Pause automation</button>" in body
+        assert ">Pausar automação</button>" in body
 
     def test_a_flows_message_is_labelled_with_the_flow(
         self, tenancy: Any, agent_client: Any, url_for: Any, conversation: Any, contact: Any, connection: Any
@@ -391,11 +391,11 @@ class TestTheRedesignedPane:
 
         body = agent_client.get(url_for("messages", conversation_id=conversation.pk)).content.decode()
 
-        assert "Flow “Price question”" in body
+        assert "Fluxo “Price question”" in body
         assert "ib-bubble-auto" in body
 
     def test_the_composer_offers_reply_and_note_tabs(self, agent_client: Any, url_for: Any, conversation: Any) -> None:
         body = agent_client.get(url_for("thread", conversation_id=conversation.pk)).content.decode()
 
-        assert ">Reply</button>" in body
-        assert ">Internal note</button>" in body
+        assert ">Responder</button>" in body
+        assert ">Nota interna</button>" in body
