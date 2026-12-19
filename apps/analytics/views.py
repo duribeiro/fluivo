@@ -110,6 +110,7 @@ def overview(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
             "totals": totals,
             "click_rate": _rate(totals["clicked"], totals["sent"]),
             "connections": selectors.connection_deliverability(request.workspace, window=window),
+            "youtube_comments": selectors.youtube_comment_rows(request.workspace, window=window),
             "instagram_funnel": instagram_funnel(request.workspace.pk, OVERVIEW_PERIODS[days]),
         },
     )

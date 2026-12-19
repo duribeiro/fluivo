@@ -43,6 +43,7 @@ class Denial(StrEnum):
     NO_IDENTITY = "no_identity"
     NO_CONNECTION = "no_connection"
     BROADCAST_NOT_ALLOWED = "broadcast_not_allowed"
+    DIRECT_SEND_NOT_ALLOWED = "direct_send_not_allowed"
     OUTSIDE_WINDOW = "outside_window"
     NEEDS_TEMPLATE = "needs_template"
     NEEDS_TAG = "needs_tag"
@@ -98,6 +99,7 @@ REASON_COPY: dict[str, str] = {
     Denial.NO_IDENTITY: "Não há um endereço deste contato neste canal.",
     Denial.NO_CONNECTION: "Este endereço foi coletado antes de existir uma conexão com o canal.",
     Denial.BROADCAST_NOT_ALLOWED: "Esta plataforma não permite disparos em massa.",
+    Denial.DIRECT_SEND_NOT_ALLOWED: "As respostas públicas deste canal são gerenciadas pela automação conectada.",
     Denial.OUTSIDE_WINDOW: "A janela de mensagens fechou e esta plataforma não oferece uma forma de reabri-la.",
     Limit.ACTIVE_CONTACTS: "O limite mensal de contatos do seu plano foi atingido e a mensagem não foi enviada.",
     Denial.NEEDS_TEMPLATE: "Fora da janela de mensagens, esta plataforma exige um modelo aprovado.",

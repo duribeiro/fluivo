@@ -159,6 +159,8 @@ is already standing. (The redesign's fifth principle: no ids in the UI.)
             </span>
             {% if platform.connect_url %}
             <a class="text-[13px] font-semibold flex-shrink-0 underline underline-offset-2" style="color: var(--text-primary);" href="{{ platform.connect_url }}">Configurar</a>
+            {% elif platform.value == "youtube" %}
+            <span class="text-[13px] flex-shrink-0" style="color: var(--text-ghost);">Integração externa</span>
             {% else %}
             <span class="text-[13px] flex-shrink-0" style="color: var(--text-ghost);">Em breve</span>
             {% endif %}

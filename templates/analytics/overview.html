@@ -170,5 +170,14 @@ running", and a page of zeroes answers neither.
     {% endif %}
 </div>
 {% endif %}
+{% if youtube_comments %}
+<div class="an-panel">
+    <div class="an-panel-head"><span class="an-panel-title">Comentários do YouTube</span></div>
+    <table class="an-table">
+        <thead><tr><th scope="col">Canal</th><th scope="col" class="an-num">Comentários</th><th scope="col" class="an-num">Respostas públicas</th></tr></thead>
+        <tbody>{% for row in youtube_comments %}<tr><td>{{ row.connection.display_name }}</td><td class="an-num">{{ row.comments }}</td><td class="an-num">{{ row.replies }}</td></tr>{% endfor %}</tbody>
+    </table>
+</div>
+{% endif %}
 </div>
 {% endblock %}

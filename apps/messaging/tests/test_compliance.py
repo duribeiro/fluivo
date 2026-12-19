@@ -106,6 +106,13 @@ class TestWindowlessPlatforms:
         """has_window() is consulted first. outside_window is populated for
         these platforms and unreachable; reading it would refuse every send."""
         result = decide(identity(platform, window_open=None), source)
+        policy = channel_policy.POLICIES[platform]
+        if source == MessageSource.BROADCAST and not policy.broadcast_allowed:
+            assert isinstance(result, Blocked) and result.code == Denial.BROADCAST_NOT_ALLOWED
+            return
+        if not policy.direct_send_allowed:
+            assert isinstance(result, Blocked) and result.code == Denial.DIRECT_SEND_NOT_ALLOWED
+            return
         assert isinstance(result, Allowed)
         assert result.code == Grant.NO_WINDOW
         assert result.tag is None

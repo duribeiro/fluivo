@@ -218,7 +218,11 @@ def connection_deliverability(workspace: Any, *, window: DateRange, connection_i
     from apps.channels.models import ChannelConnection
     from apps.messaging.models import Message, MessageDirection, MessageStatus
 
-    rows = Message.objects.for_workspace(workspace).filter(direction=MessageDirection.OUT, internal=False)
+    rows = (
+        Message.objects.for_workspace(workspace)
+        .filter(direction=MessageDirection.OUT, internal=False)
+        .exclude(channel_connection__platform="youtube")
+    )
     rows = _within(rows, "created_at", window)
     if connection_id is not None:
         # Filtered in the query rather than in the caller. The broadcast page
@@ -263,6 +267,37 @@ def connection_deliverability(workspace: Any, *, window: DateRange, connection_i
         )
     summary.sort(key=lambda row: (-int(row["total"]), str(row["connection"].display_name).lower()))
     return summary
+
+
+def youtube_comment_rows(workspace: Any, *, window: DateRange) -> list[dict[str, Any]]:
+    from apps.channels.models import ChannelConnection
+    from apps.messaging.models import Message, MessageDirection
+
+    connections = ChannelConnection.objects.for_workspace(workspace).filter(platform="youtube")
+    rows = _within(
+        Message.objects.for_workspace(workspace).filter(
+            channel_connection__in=connections,
+            internal=False,
+            body__external_context__public_comment=True,
+        ),
+        "created_at",
+        window,
+    )
+    counts = {
+        row["channel_connection_id"]: row
+        for row in rows.values("channel_connection_id").annotate(
+            comments=Count("id", filter=Q(direction=MessageDirection.IN)),
+            replies=Count("id", filter=Q(direction=MessageDirection.OUT)),
+        )
+    }
+    return [
+        {
+            "connection": connection,
+            "comments": counts.get(connection.pk, {}).get("comments", 0),
+            "replies": counts.get(connection.pk, {}).get("replies", 0),
+        }
+        for connection in connections
+    ]
 
 
 #: How many days Home's "Last 7 days" card covers. One constant, because the

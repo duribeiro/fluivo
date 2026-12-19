@@ -47,7 +47,13 @@ Never renders the webhook secret — see the views module docstring.
         </div>
         {% endif %}
 
+        {% if external_sync %}
+        <div class="card-row flex flex-wrap items-baseline justify-between gap-4 py-3">
+            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Origem</span><span class="text-sm">Automação externa</span>
+        </div>
+        {% else %}
         <div class="mt-5">{% include "partials/_copy_field.html" with label="URL do webhook" value=webhook_url hint="Endereço de entrega desta plataforma. Contém o identificador da conexão e é exclusivo deste canal." only %}</div>
+        {% endif %}
     </section>
 
     {% comment %}
@@ -55,6 +61,13 @@ Never renders the webhook secret — see the views module docstring.
     the adapter (ROADMAP contract 4), so this panel is complete for a platform
     whose adapter has not shipped.
     {% endcomment %}
+    {% if connection.platform == "youtube" %}
+    <section class="card p-6 mb-5">
+        <h2 class="section-title mb-4">Recursos deste canal</h2>
+        <div class="card-row flex items-baseline justify-between gap-4 pb-3"><span class="text-[13px] font-semibold">Comentários públicos</span><span class="text-sm">Sincronizados</span></div>
+        <div class="card-row flex items-baseline justify-between gap-4 pt-3"><span class="text-[13px] font-semibold">Respostas públicas</span><span class="text-sm">Fluxo externo</span></div>
+    </section>
+    {% else %}
     <section class="card p-6 mb-5">
         <h2 class="section-title mb-4">Recursos deste canal</h2>
         <div class="card-row flex flex-wrap items-baseline justify-between gap-4 pb-3">
@@ -82,6 +95,7 @@ Never renders the webhook secret — see the views module docstring.
             <span class="text-sm" style="color: var(--text-primary);">{% if policy.broadcast_allowed %}Permitidos{% else %}Não permitidos nesta plataforma{% endif %}</span>
         </div>
     </section>
+    {% endif %}
 
     {% if connection.platform == "email" %}
     {% comment %}
@@ -122,6 +136,7 @@ Never renders the webhook secret — see the views module docstring.
     </form>
     {% endif %}
 
+    {% if not external_sync %}
     <form class="card p-6 mb-5" method="post" action="{% url 'channels:rotate_secret' workspace_id=request.workspace.id connection_id=connection.id %}">
         {% csrf_token %}
         <h2 class="section-title mb-1">Segredo do webhook</h2>
@@ -130,6 +145,7 @@ Never renders the webhook secret — see the views module docstring.
         </p>
         <button type="submit" class="btn-pill-secondary" style="color: var(--error-700);">Renovar segredo</button>
     </form>
+    {% endif %}
 
     <a class="cn-back" href="{% url 'channels:list' workspace_id=request.workspace.id %}">
         <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>

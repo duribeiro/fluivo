@@ -88,6 +88,7 @@ CONNECT_HINTS: dict[str, str] = {
     Platform.MESSENGER: "Entre no Facebook e escolha a página que deseja conectar.",
     Platform.SMS: "Cole o Account SID do Twilio, o Auth Token e o número.",
     Platform.EMAIL: "Escolha SMTP, Resend ou SES. Verificamos as credenciais antes de salvá-las.",
+    Platform.YOUTUBE: "Integração de comentários públicos.",
 }
 
 #: Extra settings pages a platform brings with it, as ``(label, route)`` pairs.
@@ -173,6 +174,7 @@ def _connection_context(
     """
     return {
         "connection": connection,
+        "external_sync": bool(connection.capabilities_cache.get("external_sync_at")),
         "label": PLATFORM_LABELS.get(connection.platform, connection.platform),
         # The per-platform settings page, where the platform has one. SMS is the
         # first: SPEC §6.6's mandated replies and the A2P checklist belong to the
@@ -262,6 +264,13 @@ def _health(row: dict[str, Any]) -> dict[str, str]:
         return {"tone": "bad", "text": f"Requer reconexão · {heard}"}
     if connection.status == ConnectionStatus.DISABLED:
         return {"tone": "off", "text": "Desativado · não envia nem recebe mensagens"}
+    sync_date = connection.capabilities_cache.get("external_sync_at")
+    if sync_date:
+        from django.utils.dateparse import parse_datetime
+
+        synced = parse_datetime(sync_date)
+        if synced is not None:
+            return {"tone": "ok", "text": f"Sincronizado há {timesince(synced)}"}
     if last is None:
         return {"tone": "warn", "text": "Conectado, mas ainda não recebeu mensagens"}
     return {"tone": "ok", "text": f"Saudável · {heard}"}

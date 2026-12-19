@@ -27,7 +27,7 @@ def ungated_platform() -> str:
     from apps.channels.registry import CONNECT_ROUTES
 
     for value in Platform.values:
-        if value not in CONNECT_ROUTES:
+        if value not in CONNECT_ROUTES and value != Platform.YOUTUBE:
             return value
     pytest.skip("Every platform has a guided connect flow; the generic form has nothing left to offer.")
 

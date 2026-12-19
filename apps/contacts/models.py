@@ -167,7 +167,7 @@ class Contact(WorkspaceScopedModel):
             address_label = ""
             handle = ""
             for identity in self.channel_identities.all():
-                if identity.platform not in ("instagram", "messenger"):
+                if identity.platform not in ("instagram", "messenger", "youtube"):
                     continue
                 extra = identity.extra if isinstance(identity.extra, dict) else {}
                 profile_name = extra.get("profile_name")

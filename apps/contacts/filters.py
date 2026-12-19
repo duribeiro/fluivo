@@ -193,7 +193,7 @@ def search(queryset: QuerySet[Contact], term: str) -> QuerySet[Contact]:
     if identity_model is not None and handle:
         # Both contact and workspace are correlated with the already scoped outer query.
         identities = identity_model.objects.unscoped().filter(
-            workspace_id=OuterRef("workspace_id"), contact_id=OuterRef("pk"), platform__in=("instagram", "messenger")
+            workspace_id=OuterRef("workspace_id"), contact_id=OuterRef("pk"), platform__in=("instagram", "messenger", "youtube")
         ).filter(
             Q(platform_user_id__icontains=handle)
             | Q(extra__username__icontains=handle)

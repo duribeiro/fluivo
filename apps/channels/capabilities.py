@@ -332,6 +332,7 @@ CAPABILITIES: dict[str, Capabilities] = {
         # Inline images only; the other kinds are False above.
         max_image_bytes=25 * _MB,
     ),
+    Platform.YOUTUBE: Capabilities(inbound=True, broadcast_allowed=False, proactive_send=False, max_text_len=10000),
 }
 
 

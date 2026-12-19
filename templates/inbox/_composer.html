@@ -13,7 +13,9 @@ panels that unfold under it: the box stays the size of a message, and the
 thread above keeps its height.
 {% endcomment %}
 {% load common_extras %}
-{% if can_reply %}
+{% if conversation.channel_connection.platform == "youtube" %}
+<div class="ib-compose-wrap"><p class="ib-compose-hint">Respostas públicas pelo fluxo conectado do YouTube.</p></div>
+{% elif can_reply %}
 <div class="ib-compose-wrap" x-data="{ sheet: '' }"
      @click.outside="sheet = ''" @keydown.escape="sheet = ''">
   <form class="ib-composer"

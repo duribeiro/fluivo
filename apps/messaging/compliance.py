@@ -203,6 +203,9 @@ def _rules(
         # broadcast permissible on a platform that forbids them.
         return (*rules, _terminal(Denial.BROADCAST_NOT_ALLOWED.value))
 
+    if not policy.direct_send_allowed:
+        return (*rules, _terminal(Denial.DIRECT_SEND_NOT_ALLOWED.value))
+
     if not policy.has_window():
         # outside_window is unreachable here and deliberately never read.
         return (*rules, _terminal(Grant.NO_WINDOW.value))

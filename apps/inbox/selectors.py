@@ -156,7 +156,7 @@ def conversations_for(
         handle = term.lstrip("@").strip()
         if handle:
             identities = ContactChannelIdentity.objects.for_workspace(workspace).filter(
-                contact_id=OuterRef("contact_id"), platform__in=("instagram", "messenger")
+                contact_id=OuterRef("contact_id"), platform__in=("instagram", "messenger", "youtube")
             ).filter(
                 Q(platform_user_id__icontains=handle)
                 | Q(extra__username__icontains=handle)

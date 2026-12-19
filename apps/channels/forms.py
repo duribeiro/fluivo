@@ -63,7 +63,7 @@ class ChannelConnectionForm(forms.ModelForm):
         # field keeps every choice and validates them itself.
         self.fields["platform"].choices = Platform.choices  # type: ignore[attr-defined]
         self.fields["platform"].widget.choices = [  # type: ignore[attr-defined]
-            (value, label) for value, label in Platform.choices if not connect_route_for(value)
+            (value, label) for value, label in Platform.choices if not connect_route_for(value) and value != Platform.YOUTUBE
         ]
 
     def clean_platform(self) -> str:
@@ -75,6 +75,8 @@ class ChannelConnectionForm(forms.ModelForm):
         which tells an operator nothing about where to go instead.
         """
         platform = self.cleaned_data.get("platform") or ""
+        if platform == Platform.YOUTUBE:
+            raise forms.ValidationError("Conecte o YouTube pela integração de comentários existente.")
         if connect_route_for(platform):
             raise forms.ValidationError(GUIDED_SETUP_ERROR.format(label=dict(Platform.choices).get(platform, platform)))
         return platform

@@ -43,10 +43,8 @@ class TestChannelSelector:
         allowed = {p for p in Platform.values if channel_policy.policy_for(p).broadcast_allowed}
 
         assert offered == allowed
-        # And, concretely: every shipped platform permits broadcasts, Instagram
-        # included. What narrows an Instagram broadcast is its messaging window
-        # (SPEC §6.3), which is the audience step's business and not this list's.
-        assert offered == set(Platform.values)
+        # YouTube's public comment channel has no private broadcast operation.
+        assert offered == set(Platform.values) - {Platform.YOUTUBE}
 
     def test_a_platform_that_forbids_broadcasts_is_absent(self, tenancy, monkeypatch):
         """The exclusion, on a synthetic row, because no shipped row sets it.
@@ -63,7 +61,7 @@ class TestChannelSelector:
         offered = {connection.platform for connection in composer.broadcastable_connections(tenancy.workspace)}
 
         assert Platform.INSTAGRAM not in offered
-        assert offered == set(Platform.values) - {Platform.INSTAGRAM}
+        assert offered == set(Platform.values) - {Platform.INSTAGRAM, Platform.YOUTUBE}
 
     @staticmethod
     def _one_connection_per_platform(tenancy):

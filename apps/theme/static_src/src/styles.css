@@ -95,6 +95,7 @@
   --platform-telegram:  #26A5E4;
   --platform-instagram: #E4405F;
   --platform-messenger: #0084FF;
+  --platform-youtube: #FF0000;
   --platform-whatsapp:  #25D366;
   --platform-sms:       #6366F1;
   --platform-email:     #57534E;
@@ -2386,6 +2387,7 @@ span.flatpickr-weekday {
 .pi-telegram  { background: var(--platform-telegram); }
 .pi-instagram { background: var(--platform-instagram); }
 .pi-messenger { background: var(--platform-messenger); }
+.pi-youtube { background: var(--platform-youtube); }
 .pi-whatsapp  { background: var(--platform-whatsapp); }
 .pi-sms       { background: var(--platform-sms); }
 .pi-email     { background: var(--platform-email); }
@@ -2507,6 +2509,7 @@ span.flatpickr-weekday {
 .pi-ink-telegram  { color: var(--platform-telegram); }
 .pi-ink-instagram { color: var(--platform-instagram); }
 .pi-ink-messenger { color: var(--platform-messenger); }
+.pi-ink-youtube { color: var(--platform-youtube); }
 .pi-ink-whatsapp  { color: var(--platform-whatsapp); }
 .pi-ink-sms       { color: var(--platform-sms); }
 .pi-ink-email     { color: var(--platform-email); }

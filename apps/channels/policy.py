@@ -64,6 +64,7 @@ class PlatformPolicy:
     broadcast_allowed: bool
     #: Sends per second, the token bucket's default refill (SPEC §8).
     rate_default: float
+    direct_send_allowed: bool = True
 
     def has_window(self) -> bool:
         """True when sends are gated on a messaging window."""
@@ -145,6 +146,10 @@ POLICIES: dict[str, PlatformPolicy] = {
         human_agent_days=None,
         broadcast_allowed=True,
         rate_default=10.0,
+    ),
+    Platform.YOUTUBE: PlatformPolicy(
+        window_hours=None, outside_window="blocked", human_agent_days=None, broadcast_allowed=False, rate_default=1.0,
+        direct_send_allowed=False,
     ),
 }
 
