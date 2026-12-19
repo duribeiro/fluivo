@@ -323,6 +323,7 @@ def test_verified_handoff_refreshes_profile_suffix_on_each_follower_check(
     refreshed = ContactChannelIdentity.objects.for_workspace(workspace).get(pk=identity.pk)
     assert refreshed.window_expires_at == identity.window_expires_at
     assert refreshed.last_inbound_at == identity.last_inbound_at
+    assert refreshed.extra.get("profile_name") == "Joana"
     contact.refresh_from_db()
     assert contact.first_name == "Ada"
     assert Message.objects.for_workspace(workspace).count() == 1

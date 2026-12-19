@@ -5,10 +5,18 @@ Plain links: the choice is one query parameter and a full page load is what a
 reader expects from a date range. `days` is already clamped to one of the three
 by the view, so the "current" test can compare directly.
 {% endcomment %}
-<span class="an-range" role="group" aria-label="Período">
+<span class="an-range" role="group" aria-label="{% if funnel_range %}Período do funil de Instagram{% else %}Período{% endif %}">
+    {% if funnel_range %}
+    {% for key, label in funnel_range.periods %}
+    <a class="an-range-option{% if key == funnel_range.period %} an-range-current{% endif %}"
+       href="?days={{ days }}&amp;dm_period={{ key }}"
+       {% if key == funnel_range.period %}aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+    {% else %}
     {% for choice in range_choices %}
     <a class="an-range-option{% if choice == days %} an-range-current{% endif %}"
-       href="?days={{ choice }}"
+       href="?days={{ choice }}{% if instagram_funnel %}&amp;dm_period={{ instagram_funnel.period }}{% endif %}"
        {% if choice == days %}aria-current="true"{% endif %}>{{ choice }} dias</a>
     {% endfor %}
+    {% endif %}
 </span>

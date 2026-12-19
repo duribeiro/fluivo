@@ -194,7 +194,11 @@ def search(queryset: QuerySet[Contact], term: str) -> QuerySet[Contact]:
         # Both contact and workspace are correlated with the already scoped outer query.
         identities = identity_model.objects.unscoped().filter(
             workspace_id=OuterRef("workspace_id"), contact_id=OuterRef("pk"), platform="instagram"
-        ).filter(Q(platform_user_id__icontains=handle) | Q(extra__username__icontains=handle))
+        ).filter(
+            Q(platform_user_id__icontains=handle)
+            | Q(extra__username__icontains=handle)
+            | Q(extra__profile_name__icontains=term)
+        )
         matches |= Q(Exists(identities))
     return queryset.filter(matches)
 

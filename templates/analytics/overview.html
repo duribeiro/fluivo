@@ -129,19 +129,8 @@ running", and a page of zeroes answers neither.
 {% if instagram_funnel %}
 <div class="an-panel">
     <div class="an-panel-head">
-        <span class="an-panel-title">Funil de Instagram</span>
-        <div class="flex flex-wrap items-center gap-2">
-            {% if instagram_funnel.updated_at %}
-            <time class="an-hint" datetime="{{ instagram_funnel.updated_at|date:'c' }}" title="Atualização do relatório">{{ instagram_funnel.updated_at|date:"d/m H:i" }}</time>
-            {% endif %}
-            <span class="an-range" role="group" aria-label="Período do funil de Instagram">
-                {% for key, label in instagram_funnel.periods %}
-                <a class="an-range-option{% if key == instagram_funnel.period %} an-range-current{% endif %}"
-                   href="?days={{ days }}&amp;dm_period={{ key }}"
-                   {% if key == instagram_funnel.period %}aria-current="true"{% endif %}>{{ label }}</a>
-                {% endfor %}
-            </span>
-        </div>
+        <span class="an-panel-title"{% if instagram_funnel.updated_at %} title="Atualizado em {{ instagram_funnel.updated_at|date:'d/m H:i' }}"{% endif %}>Funil de Instagram</span>
+        {% include "analytics/_range.html" with funnel_range=instagram_funnel %}
     </div>
     {% if instagram_funnel.available %}
     {% if instagram_funnel.rows %}
@@ -150,11 +139,11 @@ running", and a page of zeroes answers neither.
             <thead><tr>
                 <th scope="col">Campanha</th>
                 <th scope="col" class="an-num">Pedidos</th>
-                <th scope="col" class="an-num">Envios aceitos</th>
+                <th scope="col" class="an-num" title="Envios aceitos">Envios</th>
                 <th scope="col" class="an-num">Leituras</th>
                 <th scope="col" class="an-num">Interações</th>
-                <th scope="col" class="an-num">Links enviados</th>
-                <th scope="col" class="an-num">Acessos vinculados</th>
+                <th scope="col" class="an-num" title="Links enviados">Links</th>
+                <th scope="col" class="an-num" title="Acessos vinculados">Acessos</th>
                 <th scope="col" class="an-num">Checkouts</th>
                 <th scope="col" class="an-num">Compras</th>
                 <th scope="col" class="an-num">Recusas</th>

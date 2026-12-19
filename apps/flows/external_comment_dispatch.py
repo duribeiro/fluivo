@@ -338,6 +338,18 @@ def _project_inbox(receipt: ExternalCampaignComment, data: dict[str, Any]) -> No
             message_id=current.provider_message_id,
             confirmed_at=current.comment.private_reply_sent_at,
         )
+        # Only the verified signed comment supplies the public handle. Keep
+        # any richer, previously recorded profile fields on this identity.
+        username = data["raw"]["value"]["from"].get("username")
+        if isinstance(username, str) and re.fullmatch(r"[A-Za-z0-9_.]{1,30}", username):
+            identity = ContactChannelIdentity.objects.for_workspace(current.workspace_id).select_for_update().get(
+                channel_connection=current.comment.channel_connection,
+                platform_user_id=current.provider_recipient_id,
+            )
+            extra = dict(identity.extra or {})
+            if extra.get("username") != username:
+                identity.extra = {**extra, "username": username}
+                identity.save(update_fields=["extra", "updated_at"])
         current.comment.contact = message.conversation.contact
         current.comment.save(update_fields=["contact", "updated_at"])
         current.inbox_projected_at = timezone.now()

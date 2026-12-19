@@ -316,6 +316,24 @@ class TestTheRedesignedPane:
         assert "Ada Lovelace" in body
         assert "Zara" not in body
 
+    def test_instagram_profile_name_and_handle_are_searchable(self, tenancy, agent_client, url_for):
+        from apps.channels.models import ChannelConnection
+        from apps.messaging.models import ContactChannelIdentity
+
+        channel = ChannelConnection.objects.create(
+            workspace=tenancy.workspace, platform="instagram", display_name="Instagram", external_id="9876"
+        )
+        contact = Contact.objects.create(workspace=tenancy.workspace)
+        ContactChannelIdentity.objects.create(
+            contact=contact, channel_connection=channel, platform="instagram", platform_user_id="12345",
+            extra={"profile_name": "Nome Instagram", "username": "nome.instagram"},
+        )
+        open_conversation(workspace=tenancy.workspace, contact=contact, connection=channel)
+        for term in ("Nome Instagram", "@nome.instagram", "12345"):
+            response = agent_client.get(url_for("rows"), {"q": term})
+            assert response.status_code == 200
+            assert "Nome Instagram" in response.content.decode()
+
     def test_the_search_term_is_part_of_the_poll_token(
         self, agent_client: Any, url_for: Any, conversation: Any
     ) -> None:

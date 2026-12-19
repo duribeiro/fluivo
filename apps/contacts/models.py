@@ -164,14 +164,20 @@ class Contact(WorkspaceScopedModel):
             return name or self.email or self.phone
         if not self._state.adding and hasattr(self, "channel_identities"):
             address = ""
+            handle = ""
             for identity in self.channel_identities.all():
                 if identity.platform != "instagram":
                     continue
                 extra = identity.extra if isinstance(identity.extra, dict) else {}
+                profile_name = extra.get("profile_name")
+                if isinstance(profile_name, str) and profile_name.strip():
+                    return profile_name.strip()
                 username = extra.get("username")
                 if isinstance(username, str) and username.strip().lstrip("@"):
-                    return f"@{username.strip().lstrip('@')}"
+                    handle = handle or f"@{username.strip().lstrip('@')}"
                 address = address or identity.platform_user_id
+            if handle:
+                return handle
             if address:
                 return f"Instagram {address}"
         return f"Contato {str(self.pk)[:8]}"

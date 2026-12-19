@@ -31,7 +31,7 @@ def campaign(settings, monkeypatch):
     settings.EXTERNAL_HANDOFF_CONNECTION_IDS = {str(channel.pk)}
     raw = {
         "field": "comments",
-        "value": {"id": "345", "from": {"id": "234"}, "media": {"id": "456"}, "text": "TESTE"},
+        "value": {"id": "345", "from": {"id": "234", "username": "synthetic.user"}, "media": {"id": "456"}, "text": "TESTE"},
     }
     events = instagram._comment_event(channel, raw, raw["value"], "123", timezone.now())
     _record_for(channel, events)
@@ -95,6 +95,8 @@ def test_exact_private_reply_then_public_reply_and_replay(campaign):
     assert message.status == MessageStatus.SENT and message.provider_message_id == "synthetic-mid"
     identity = ContactChannelIdentity.objects.for_workspace(channel.workspace_id).get(platform_user_id="876")
     assert identity.last_inbound_at is None and identity.window_expires_at is None
+    assert identity.extra.get("username") == "synthetic.user"
+    assert identity.contact.display_name == "@synthetic.user"
 
 
 @pytest.mark.parametrize(

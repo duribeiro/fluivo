@@ -107,6 +107,9 @@ class TestOverview:
         assert report["rows"][0]["observations"]["leituras_observadas"] == 42
         body = response.content.decode()
         assert "Funil de Instagram" in body and "Guia sintético" in body
+        assert 'title="Atualizado em' in body
+        assert '<time class="an-hint"' not in body
+        assert 'href="?days=7&amp;dm_period=ultimos_30_dias"' in body
         assert "PRIVATE_FIELD" not in body and "Excluded Facebook campaign" not in body
         assert path.read_bytes() == original
         other = client_for(other_tenancy.owner).get(overview_url(other_tenancy))

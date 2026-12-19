@@ -43,7 +43,7 @@ from apps.inbox.models import (
     InboxReminder,
     ScheduledReply,
 )
-from apps.messaging.models import Conversation, ConversationState, Message, MessageDirection
+from apps.messaging.models import ContactChannelIdentity, Conversation, ConversationState, Message, MessageDirection
 from apps.queueing.models import ActionStatus
 
 __all__ = [
@@ -134,6 +134,7 @@ def conversations_for(
     rows = (
         Conversation.objects.for_workspace(workspace)
         .select_related("contact", "channel_connection", "assignee")
+        .prefetch_related("contact__channel_identities")
         # nulls_last is not decoration. ``open_conversation`` creates a thread
         # with ``last_message_at = None`` and only ``_touch`` ever fills it, so
         # a conversation opened before its first message — a flow that opens one
@@ -146,12 +147,23 @@ def conversations_for(
         rows = rows.filter(state=state)
     term = (search or "").strip()[:MAX_SEARCH_CHARS]
     if term:
-        rows = rows.filter(
+        matches = (
             Q(contact__first_name__icontains=term)
             | Q(contact__last_name__icontains=term)
             | Q(contact__email__icontains=term)
             | Q(contact__phone__icontains=term)
         )
+        handle = term.lstrip("@").strip()
+        if handle:
+            identities = ContactChannelIdentity.objects.for_workspace(workspace).filter(
+                contact_id=OuterRef("contact_id"), platform="instagram"
+            ).filter(
+                Q(platform_user_id__icontains=handle)
+                | Q(extra__username__icontains=handle)
+                | Q(extra__profile_name__icontains=term)
+            )
+            matches |= Q(Exists(identities))
+        rows = rows.filter(matches)
     connection_ids = _as_uuids(connection_id)
     if connection_ids is not None:
         rows = rows.filter(channel_connection_id__in=connection_ids) if connection_ids else rows.none()

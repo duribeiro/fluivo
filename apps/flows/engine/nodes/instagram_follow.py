@@ -2,6 +2,8 @@
 
 import re
 
+from django.db import transaction
+
 from apps.channels.providers import instagram
 from apps.common.platforms import Platform
 from apps.flows.engine.context import NodeContext
@@ -47,6 +49,16 @@ class InstagramFollowNode(Node):
             if profile is None:
                 return Continue("error")
             follows, name = profile
+            profile_name = name.replace("\0", "").strip()[:200]
+            if profile_name:
+                with transaction.atomic():
+                    identity = ContactChannelIdentity.objects.for_workspace(ctx.workspace_id).select_for_update().get(
+                        pk=recipients[0].pk
+                    )
+                    extra = dict(identity.extra or {})
+                    if extra.get("profile_name") != profile_name:
+                        identity.extra = {**extra, "profile_name": profile_name}
+                        identity.save(update_fields=["extra", "updated_at"])
             first = _FIRST_NAME.match(name.strip())
             ctx.set_variable("fluivo_first_name_suffix", f", {first.group(0)}" if first else "")
         else:
