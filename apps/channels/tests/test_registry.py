@@ -52,6 +52,7 @@ class TestContractFieldsAreExactlyAsWritten:
             "human_agent_days",
             "broadcast_allowed",
             "rate_default",
+            "direct_send_allowed",
         }
 
     def test_needs_tag_fields(self) -> None:
