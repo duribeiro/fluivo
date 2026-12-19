@@ -244,7 +244,7 @@ class TestTheContactList:
         response = client_for(tenancy.owner).get(url(tenancy, f"contacts/?segment={segment.pk}"))
 
         assert response.status_code == 200
-        assert "could not be applied" in response.content.decode()
+        assert "Não foi possível aplicar este filtro" in response.content.decode()
 
     def test_the_list_does_not_run_a_query_per_row_for_tags(self, tenancy, client_for):
         """The tag column is prefetched, so the query count is flat in the row
@@ -307,8 +307,8 @@ class TestCountsExcludeTombstones:
         # in a <td>, so this asserts the phrase instead of ">1<". Naming the
         # wrong answer too is what ">1<" could not do: it matched any stray 1 in
         # the page, including one in an id or a date.
-        assert "On 1 contact" in body
-        assert "On 2 contacts" not in body
+        assert "Em 1 contato" in body
+        assert "Em 2 contatos" not in body
 
     def test_a_fields_value_count_ignores_soft_deleted_contacts(self, tenancy, client_for, custom_field):
         live = services.create_contact(tenancy.workspace, first_name="Live")
@@ -320,8 +320,8 @@ class TestCountsExcludeTombstones:
         body = client_for(tenancy.owner).get(url(tenancy, "settings/fields/")).content.decode()
 
         # See the tag test above for why this is the phrase and not ">1<".
-        assert "1 value stored" in body
-        assert "2 values stored" not in body
+        assert "1 valor armazenado" in body
+        assert "2 valores armazenados" not in body
 
     def test_the_delete_toast_counts_live_contacts_only(self, tenancy, client_for):
         tag, _ = services.get_or_create_tag(tenancy.workspace, "VIP")
@@ -358,7 +358,7 @@ class TestASegmentThatCannotBeEvaluatedFailsClosed:
 
         body = client_for(tenancy.owner).get(url(tenancy, f"contacts/?segment={segment.pk}")).content.decode()
 
-        assert "could not be applied" in body
+        assert "Não foi possível aplicar este filtro" in body
         # "Everyone" is the segment selector's null option, so assert on the
         # contact's own name rather than a word the chrome also uses.
         assert "Zebediah" not in body

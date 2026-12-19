@@ -183,6 +183,30 @@ class TestListSearchAndSort:
             assert present in body, term
             assert absent not in body, term
 
+    def test_historical_instagram_contacts_show_and_search_identity(self, tenancy, client_for):
+        from apps.channels.models import ChannelConnection
+        from apps.messaging.models import ContactChannelIdentity
+
+        connection = ChannelConnection.objects.create(
+            workspace=tenancy.workspace, platform="instagram", external_id="1234", display_name="Instagram"
+        )
+        for address, extra in [("9823801", {"username": "history.user"}), ("9823802", {})]:
+            contact = services.create_contact(tenancy.workspace)
+            ContactChannelIdentity.objects.create(
+                contact=contact, channel_connection=connection, platform="instagram",
+                platform_user_id=address, extra=extra,
+            )
+        client = client_for(tenancy.owner)
+        for term, label, absent in [
+            ("@history.user", "@history.user", "Instagram 9823802"),
+            ("9823802", "Instagram 9823802", "@history.user"),
+        ]:
+            response = client.get(url(tenancy, f"contacts/rows/?q={term}"))
+            assert response.status_code == 200
+            body = response.content.decode()
+            assert label in body
+            assert absent not in body
+
     def test_an_unknown_sort_key_falls_back_instead_of_reaching_order_by(self, tenancy, client_for):
         """``sort`` is a key into a frozen dict, never an ``order_by`` argument.
         A hostile value therefore cannot name a column, let alone a related one."""
@@ -249,7 +273,7 @@ class TestListFiltering:
         body = client_for(tenancy.owner).get(url(tenancy, "contacts/rows/?filter=not-json")).content.decode()
 
         assert "Todos" not in body
-        assert "could not be applied" in body
+        assert "Não foi possível aplicar este filtro" in body
 
     def test_an_oversized_filter_is_refused_before_it_is_parsed(self, tenancy, client_for):
         from apps.contacts.conditions import MAX_FILTER_BYTES
@@ -825,7 +849,7 @@ class TestHostileQueryParameters:
         response = client_for(tenancy.owner).get(url(tenancy, "contacts/rows/"), {"filter": "[" * 16000})
 
         assert response.status_code == 200
-        assert "could not be applied" in response.content.decode()
+        assert "Não foi possível aplicar este filtro" in response.content.decode()
 
     def test_the_depth_bomb_is_refused_on_the_export_too(self, tenancy, client_for):
         response = client_for(tenancy.owner).get(url(tenancy, "contacts/export/"), {"filter": "[" * 16000})
@@ -1086,7 +1110,7 @@ class TestMixedConsentState:
 
         assert "Em alguns canais" in body
         # The detail is still reachable, in the title, for somebody who needs it.
-        assert "still opted in on another" in body
+        assert "Inscrição cancelada em pelo menos um canal e ativa em outro" in body
 
     def test_opted_out_everywhere_shows_only_that(self, tenancy, client_for, crm):
         self._identity(crm["contact"], "sms", opted_out_at=timezone.now())
@@ -1116,7 +1140,7 @@ class TestSegmentControls:
 
         assert f"contacts/segments/{segment.pk}/save/" in body
         assert f"contacts/segments/{segment.pk}/delete/" in body
-        assert "Update &ldquo;VIPs&rdquo;" in body or "Update “VIPs”" in body
+        assert "Atualizar &ldquo;VIPs&rdquo;" in body or "Atualizar “VIPs”" in body
 
     def test_an_unsaved_filter_offers_only_save_as(self, tenancy, client_for):
         body = client_for(tenancy.owner).get(url(tenancy, "contacts/")).content.decode()

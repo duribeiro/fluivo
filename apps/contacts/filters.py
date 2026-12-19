@@ -169,7 +169,7 @@ def parse_filter_document(raw: Any) -> dict[str, Any]:
 
 
 def search(queryset: QuerySet[Contact], term: str) -> QuerySet[Contact]:
-    """Case-insensitive match across the four columns a human searches by.
+    """Case-insensitive match on contact fields and Instagram identities.
 
     ORM ``icontains`` rather than Postgres full-text search, and the trade is the
     same one ``apps.media_library.filters.search`` documents: stemming and
@@ -182,12 +182,21 @@ def search(queryset: QuerySet[Contact], term: str) -> QuerySet[Contact]:
     term = term.strip()[:MAX_SEARCH_CHARS]
     if not term:
         return queryset
-    return queryset.filter(
+    matches = (
         Q(first_name__icontains=term)
         | Q(last_name__icontains=term)
         | Q(email__icontains=term)
         | Q(phone__icontains=term)
     )
+    identity_model = _identity_model()
+    handle = term.lstrip("@").strip()
+    if identity_model is not None and handle:
+        # Both contact and workspace are correlated with the already scoped outer query.
+        identities = identity_model.objects.unscoped().filter(
+            workspace_id=OuterRef("workspace_id"), contact_id=OuterRef("pk"), platform="instagram"
+        ).filter(Q(platform_user_id__icontains=handle) | Q(extra__username__icontains=handle))
+        matches |= Q(Exists(identities))
+    return queryset.filter(matches)
 
 
 def resolve_query(request: Any, workspace: Any) -> ContactQuery:

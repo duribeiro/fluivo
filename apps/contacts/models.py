@@ -160,7 +160,21 @@ class Contact(WorkspaceScopedModel):
     def display_name(self) -> str:
         """A label that is never empty, so a list never renders a blank row."""
         name = f"{self.first_name} {self.last_name}".strip()
-        return name or self.email or self.phone or f"Contact {str(self.pk)[:8]}"
+        if name or self.email or self.phone:
+            return name or self.email or self.phone
+        if not self._state.adding and hasattr(self, "channel_identities"):
+            address = ""
+            for identity in self.channel_identities.all():
+                if identity.platform != "instagram":
+                    continue
+                extra = identity.extra if isinstance(identity.extra, dict) else {}
+                username = extra.get("username")
+                if isinstance(username, str) and username.strip().lstrip("@"):
+                    return f"@{username.strip().lstrip('@')}"
+                address = address or identity.platform_user_id
+            if address:
+                return f"Instagram {address}"
+        return f"Contato {str(self.pk)[:8]}"
 
 
 class Tag(WorkspaceScopedModel):

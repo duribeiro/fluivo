@@ -73,7 +73,7 @@ from uuid import UUID
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, Q, QuerySet, prefetch_related_objects
 from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
 from django.urls import reverse
@@ -170,7 +170,7 @@ def _rows_context(request: WorkspaceRequest) -> dict[str, Any]:
     """
     query = resolve_query(request, request.workspace)
     rows, error = contacts_for(request.workspace, query)
-    rows = activity.annotate_reachability(rows.prefetch_related("tags"), request.workspace)
+    rows = activity.annotate_reachability(rows.prefetch_related("tags", "channel_identities"), request.workspace)
     page = Paginator(rows, PAGE_SIZE).get_page(request.GET.get("page"))
 
     # Hung on the instances rather than passed as a {id: [...]} map, because a
@@ -501,6 +501,7 @@ def _activity_context(request: WorkspaceRequest, contact: Contact) -> dict[str, 
 def contact_detail(request: WorkspaceRequest, workspace_id: str, contact_id: str) -> HttpResponse:
     """One contact: header, editable fields, tags, channels and activity."""
     contact = _contact_or_404(request, contact_id)
+    prefetch_related_objects([contact], "channel_identities")
     channels = activity.identities_for(contact)
     return render(
         request,

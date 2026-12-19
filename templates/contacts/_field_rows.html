@@ -36,7 +36,7 @@ even with one item in it, so these rows do not disagree with the tag rows.
           <span class="list-row-title truncate">{{ field.name }}</span>
           <span class="status-pill">{{ field.get_type_display|pt_label }}</span>
         </div>
-        <div class="list-row-meta">{{ field.value_count }} valor{{ field.value_count|pluralize }} armazenado</div>
+        <div class="list-row-meta">{{ field.value_count }} valor{{ field.value_count|pluralize:"es" }} armazenado{{ field.value_count|pluralize }}</div>
       </div>
 
       <button type="button" class="btn-pill-secondary btn-pill-sm flex-shrink-0" @click="renaming = true; $nextTick(() => $refs.name.focus())">Renomear</button>
