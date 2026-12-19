@@ -87,7 +87,7 @@ class TestOverview:
                                             "coorte_vinculada": False,
                                             "unrelated_field": "PRIVATE_FIELD",
                                         },
-                                        {"canal": "Facebook", "nome": "Excluded Facebook campaign"},
+                                        {"canal": "Facebook", "nome": "Facebook campaign", "etapas": {"pedidos": 4}},
                                     ],
                                 }
                             },
@@ -108,7 +108,7 @@ class TestOverview:
         assert report["rows"][0]["stages"]["compra"] == 0
         assert report["rows"][0]["observations"]["leituras_observadas"] == 42
         body = response.content.decode()
-        assert "Funil de Instagram" in body and "Guia sintético" in body
+        assert "Funis sociais" in body and "Guia sintético" in body
         assert 'title="Atualizado em' in body
         assert '<time class="an-hint"' not in body
         assert 'href="?days=7"' in body
@@ -118,7 +118,8 @@ class TestOverview:
         assert week.context["instagram_funnel"]["rows"][0]["stages"]["pedidos"] == 7
         quarter = client_for(tenancy.owner).get(overview_url(tenancy), {"days": 90})
         assert quarter.context["instagram_funnel"]["rows"][0]["stages"]["pedidos"] == 907
-        assert "PRIVATE_FIELD" not in body and "Excluded Facebook campaign" not in body
+        assert "PRIVATE_FIELD" not in body and "Facebook campaign" in body
+        assert report["rows"][1]["channel"] == "Facebook"
         assert path.read_bytes() == original
         other = client_for(other_tenancy.owner).get(overview_url(other_tenancy))
         assert "Guia sintético" not in other.content.decode()

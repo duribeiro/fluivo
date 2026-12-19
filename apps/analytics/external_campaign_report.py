@@ -1,4 +1,4 @@
-"""Read the deployment's aggregate Instagram funnel report for its own workspace."""
+"""Read the deployment's aggregate social funnel report for its own workspace."""
 
 import json
 from pathlib import Path
@@ -39,7 +39,7 @@ def _window(document: Any, period: str) -> dict[str, Any]:
         raise ValueError("Invalid campaign report.")
     rows = []
     for item in window["campanhas"]:
-        if not isinstance(item, dict) or item.get("canal") != "Instagram":
+        if not isinstance(item, dict) or item.get("canal") not in ("Instagram", "Facebook"):
             continue
         name = item.get("nome")
         if not isinstance(name, str) or not name.strip():
@@ -47,6 +47,7 @@ def _window(document: Any, period: str) -> dict[str, Any]:
         rows.append(
             {
                 "name": name[:300],
+                "channel": item["canal"],
                 "stages": _counts(item.get("etapas"), STAGES),
                 "observations": _counts(item.get("medicao_direct"), OBSERVATIONS),
                 "cohort_linked": item.get("coorte_vinculada") is True,
