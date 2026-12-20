@@ -161,3 +161,18 @@ def test_fluivo_primary_and_navigation_match_the_brand_roles():
     assert "accent-color: var(--control-selected)" in css
     assert "background: var(--nav-active-fill)" in rules[".sidebar-nav-item.active"]
     assert "color: var(--nav-active-text)" in rules[".sidebar-nav-item.active"]
+
+
+def test_dark_appearance_and_setup_progress_use_the_shared_tokens():
+    css = STYLES.read_text()
+    rules = dict(_rules(css))
+    root = next(body for selector, body in _rules(css) if selector == ":root")
+    dark = rules[':root[data-theme="dark"]']
+    assert "--completion-fill: var(--brand-500)" in root
+    assert "--completion-text: var(--cta-text)" in root
+    assert "--surface-page: #171615" in dark
+    assert "--nav-surface: #201E1C" in dark
+    assert "--control-selected: #FF7638" in dark
+    dashboard = (REPO / "templates" / "workspaces" / "dashboard.html").read_text()
+    assert dashboard.count("var(--completion-fill)") == 2
+    assert "var(--success-500)" not in dashboard

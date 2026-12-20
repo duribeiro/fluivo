@@ -78,8 +78,14 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
        @click="if (window.innerWidth < 1024 && $event.target.closest('a')) { mobileMenuOpen = false }">
 
     <a class="sidebar-product-brand" href="{{ app_home_url|default:'/' }}" aria-label="Fluivo">
-        <img src="{% static 'product/symbol.svg' %}" alt="" class="sidebar-brand-symbol">
-        <img src="{% static 'product/wordmark.webp' %}" alt="" class="sidebar-brand-wordmark">
+        <span class="theme-art-light">
+            <img src="{% static 'product/symbol.svg' %}" alt="" class="sidebar-brand-symbol">
+            <img src="{% static 'product/wordmark.webp' %}" alt="" class="sidebar-brand-wordmark">
+        </span>
+        <span class="theme-art-dark">
+            <img src="{% static 'product/symbol-dark.svg' %}" alt="" class="sidebar-brand-symbol">
+            <img src="{% static 'product/wordmark-dark.png' %}" alt="" class="sidebar-brand-wordmark">
+        </span>
     </a>
 
     {% if settings_groups %}
@@ -335,6 +341,10 @@ the header gone there is one trigger, inside the panel's own wrapper, so the
                         {% include "partials/_nav_icon.html" with name="settings" icon_size=16 only %}
                         <span>Configurações da organização</span>
                     </a>
+                    <button type="button" class="sidebar-menu-row" data-theme-toggle aria-pressed="false">
+                        {% include "partials/_nav_icon.html" with name="moon" icon_size=16 only %}
+                        <span>Modo escuro</span>
+                    </button>
                 </div>
                 {% if logout_url %}
                 <div class="sidebar-menu-section">

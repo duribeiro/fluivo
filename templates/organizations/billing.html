@@ -24,7 +24,8 @@
           <div class="plan-card-head">
             <span class="plan-card-title">
               {% if card.show_logo %}
-                <img src="{% static 'product/symbol.svg' %}" alt="" class="plan-card-logo" />
+                <span class="theme-art-light"><img src="{% static 'product/symbol.svg' %}" alt="" class="plan-card-logo" /></span>
+                <span class="theme-art-dark"><img src="{% static 'product/symbol-dark.svg' %}" alt="" class="plan-card-logo" /></span>
               {% endif %}
               <span class="plan-card-name">{{ card.name }}</span>
             </span>

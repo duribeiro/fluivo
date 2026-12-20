@@ -11,6 +11,28 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'product/apple-touch-icon.png' %}">
     <link rel="manifest" href="{% static 'product/site.webmanifest' %}">
 
+    <script nonce="{{ request.csp_nonce }}">
+        (function () {
+            var root = document.documentElement;
+            var dark = false;
+            try { dark = localStorage.getItem('fluivoTheme') === 'dark'; } catch (e) { /* storage unavailable */ }
+            if (dark) { root.dataset.theme = 'dark'; }
+            function syncToggle() {
+                document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
+                    button.setAttribute('aria-pressed', root.dataset.theme === 'dark' ? 'true' : 'false');
+                });
+            }
+            document.addEventListener('DOMContentLoaded', syncToggle);
+            document.addEventListener('click', function (event) {
+                if (!event.target.closest('[data-theme-toggle]')) { return; }
+                var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+                root.dataset.theme = next;
+                try { localStorage.setItem('fluivoTheme', next); } catch (e) { /* current page still changes */ }
+                syncToggle();
+                document.dispatchEvent(new Event('fluivo:theme-change'));
+            });
+        })();
+    </script>
     <link rel="stylesheet" href="{% static 'css/dist/styles.css' %}">
 
     {% comment %}

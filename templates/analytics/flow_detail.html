@@ -96,6 +96,8 @@ this issue), so nothing here reaches a CDN.
     // Read the theme's own tokens rather than hard-coding hexes: the palette is
     // defined once in apps/theme/static_src/src/styles.css and a chart that ignored
     // it would be the one element on the page that does not follow the theme.
+    var chart;
+    function render() {
     var style = getComputedStyle(document.documentElement);
     var token = function (name, fallback) { return (style.getPropertyValue(name) || fallback).trim(); };
     var lines = [
@@ -104,7 +106,8 @@ this issue), so nothing here reaches a CDN.
       { key: "failed", label: "Falhas", color: token("--error-700", "#B91C1C") },
       { key: "clicked", label: "Clicadas", color: token("--text-secondary", "#57534E") }
     ];
-    new Chart(canvas, {
+    if (chart) { chart.destroy(); }
+    chart = new Chart(canvas, {
       type: "line",
       data: {
         labels: payload.labels,
@@ -143,6 +146,9 @@ this issue), so nothing here reaches a CDN.
         }
       }
     });
+    }
+    render();
+    document.addEventListener('fluivo:theme-change', render);
   })();
 </script>
 {% endblock %}

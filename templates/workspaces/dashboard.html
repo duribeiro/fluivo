@@ -53,7 +53,7 @@ goes.
             </div>
             <div class="flex items-center gap-3">
                 <div class="w-[180px] h-1.5 rounded-full overflow-hidden" style="background: var(--surface-2);">
-                    <div class="h-full" style="width: {{ setup_percent|unlocalize }}%; background: var(--success-500);"></div>
+                    <div class="h-full" style="width: {{ setup_percent|unlocalize }}%; background: var(--completion-fill);"></div>
                 </div>
                 <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">{{ setup_done }} de {{ setup_steps|length }}</span>
             </div>
@@ -64,7 +64,7 @@ goes.
                 <div class="flex items-center gap-2.5 mb-2.5">
                     {% if step.done %}
                     <span class="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0"
-                          style="background: var(--success-500); color: var(--text-inverse);">
+                          style="background: var(--completion-fill); color: var(--completion-text);">
                         <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
                     </span>
                     <span class="text-sm font-semibold line-through" style="color: var(--text-tertiary);">{{ step.title }}</span>
