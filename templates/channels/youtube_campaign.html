@@ -28,25 +28,25 @@
             {{ videos.management_form }}
             {{ videos.non_form_errors }}
             {% for video in videos %}
-                <div class="{% if not forloop.first %}card-row pt-4{% endif %} pb-4">
-                    {% if not forloop.last %}
-                    <div class="flex justify-between items-center mb-3">
-                        <span class="text-sm font-semibold">{{ video.title.value|default:"Vídeo" }}</span>
-                        <label class="flex items-center gap-2 text-sm">{{ video.DELETE }} Remover</label>
-                    </div>
-                    {% else %}
+                <div class="card-row {% if not forloop.first %}pt-4{% endif %} pb-4">
+                    {% if forloop.last %}
                     <h3 class="text-sm font-semibold mb-3">Adicionar vídeo</h3>
                     {% endif %}
-                    <div class="field">
-                        <label class="field-label" for="{{ video.title.id_for_label }}">Nome</label>
-                        {{ video.title }}{{ video.title.errors }}
+                    <div class="flex items-end gap-4">
+                        <div class="field flex-1 min-w-0">
+                            <label class="field-label" for="{{ video.title.id_for_label }}">Nome do vídeo</label>
+                            {{ video.title }}{{ video.title.errors }}
+                        </div>
+                        {% if not forloop.last %}
+                        <label class="flex items-center gap-2 text-sm h-11 shrink-0">{{ video.DELETE }} Remover</label>
+                        {% endif %}
                     </div>
-                    <div class="grid sm:grid-cols-[2fr_1fr] gap-3">
-                        <div class="field">
+                    <div class="grid sm:grid-cols-[2fr_1fr] gap-3 mt-4">
+                        <div class="field field-inline">
                             <label class="field-label" for="{{ video.video.id_for_label }}">Vídeo ou ID</label>
                             {{ video.video }}{{ video.video.errors }}
                         </div>
-                        <div class="field">
+                        <div class="field field-inline">
                             <label class="field-label" for="{{ video.keyword.id_for_label }}">Palavra-chave</label>
                             {{ video.keyword }}{{ video.keyword.errors }}
                         </div>
@@ -65,7 +65,7 @@
     </form>
 
     <section class="card p-6 mb-5">
-        <h2 class="section-title mb-4">Respostas recentes</h2>
+        <h2 class="section-title mb-4">Envios automáticos no Fluivo</h2>
         {% for receipt in receipts %}
         <div class="card-row flex flex-wrap justify-between gap-3 py-3">
             <a class="text-sm font-semibold underline underline-offset-2" href="https://www.youtube.com/watch?v={{ receipt.video_id|urlencode }}&amp;lc={{ receipt.comment_id|urlencode }}" target="_blank" rel="noopener noreferrer">Ver comentário</a>

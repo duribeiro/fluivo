@@ -1725,7 +1725,7 @@ img.sidebar-logo-mark {
    exactly here, and .field no longer carries a bottom margin to space it. */
 .field + .field-check { margin-top: 1.25rem; }
 /* A field sitting in a toolbar row rather than in a stack. */
-.field-inline { margin-top: 0; }
+.field.field-inline { margin-top: 0; }
 
 .field-label {
   display: block;

@@ -57,6 +57,8 @@ class YouTubeVideoForm(forms.Form):
 
 
 class YouTubeVideoFormSet(BaseFormSet):
+    deletion_widget = forms.CheckboxInput(attrs={"class": "bb-checkbox"})
+
     def clean(self):
         super().clean()
         if any(self.errors):
