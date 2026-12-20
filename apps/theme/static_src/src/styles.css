@@ -146,6 +146,8 @@
   --control-selected: #33221C;
   --control-selected-ring: #D7C7BD;
   --control-selected-soft: #F4EFEB;
+  --control-thumb: #FFFFFF;
+  --control-thumb-selected: #FFFFFF;
   --completion-fill: var(--brand-500);
   --completion-text: var(--cta-text);
   --selected-fill: var(--neutral-150);
@@ -330,6 +332,8 @@
   --control-selected: #FF7638;
   --control-selected-ring: #A75B38;
   --control-selected-soft: #392820;
+  --control-thumb: #F3EFEC;
+  --control-thumb-selected: #171615;
   --neutral-950: #F8F5F2;
   --neutral-900: #F3EFEC;
   --neutral-800: #E4DEDA;
@@ -667,6 +671,10 @@ body {
 .sidebar-menu-row:hover {
   background: rgba(var(--scrim-rgb), 0.04);
   color: var(--text-primary);
+}
+.sidebar-menu-row[data-theme-toggle][aria-pressed="true"] {
+  background: var(--nav-active-fill);
+  color: var(--nav-active-text);
 }
 /* The glyph stays quiet while the row's text takes the hover colour: it is
    there to be recognised, not read. */
@@ -2343,12 +2351,12 @@ span.flatpickr-weekday {
   width: 18px;
   height: 18px;
   border-radius: var(--radius-full);
-  background: var(--surface-0);
+  background: var(--control-thumb);
   box-shadow: 0 1px 2px rgba(var(--scrim-rgb), 0.2);
   transition: transform var(--dur-fast) ease;
 }
 .switch input:checked + .switch-track { background: var(--control-selected); }
-.switch input:checked + .switch-track::after { transform: translateX(18px); }
+.switch input:checked + .switch-track::after { transform: translateX(18px); background: var(--control-thumb-selected); }
 .switch input:focus-visible + .switch-track {
   outline: 2px solid var(--primary-ring);
   outline-offset: 2px;
