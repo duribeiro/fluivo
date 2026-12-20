@@ -86,3 +86,13 @@ def test_recent_live_messages_are_deferred(connection):
         result = sync_history(connection, pages=1, full_history=False)
     assert result["counts"]["recent_deferred"] == 1
     assert not Message.objects.for_workspace(connection.workspace_id).filter(channel_connection=connection).exists()
+
+
+@pytest.mark.django_db
+def test_graph_terminal_empty_page_with_repeated_cursor_is_exhausted(connection):
+    first = page([message("m1", "200", "Oi")], after="thread-cursor", message_after="message-cursor")
+    terminal_message = {"data": [], "paging": {"next": "ignored", "cursors": {"after": "message-cursor"}}}
+    terminal_thread = {"data": [], "paging": {"next": "ignored", "cursors": {"after": "thread-cursor"}}}
+    with patch("apps.channels.providers.instagram.call", side_effect=[first, terminal_message, terminal_thread]):
+        result = sync_history(connection, pages=2, full_history=True)
+    assert result["complete"] and result["counts"]["messages_created"] == 1

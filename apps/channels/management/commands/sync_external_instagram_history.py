@@ -82,6 +82,9 @@ def _expand_messages(thread, token, counts):
     seen = set()
     while cursor := _cursor(result):
         if cursor in seen:
+            if not result.get("data"):
+                # Graph can expose the same next cursor on its final empty page.
+                break
             raise ValueError("Repeated message cursor")
         seen.add(cursor)
         result = instagram.call(token, f"{ident}/messages", method="GET", params={"fields": MESSAGE_FIELDS, "after": cursor, "limit": 100}, timeout=30)
@@ -153,7 +156,9 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
                     raise expansion_error
             next_cursor = _cursor(response)
             if next_cursor and next_cursor in seen:
-                raise ValueError("Repeated conversation cursor")
+                if response.get("data"):
+                    raise ValueError("Repeated conversation cursor")
+                next_cursor = ""
         except APIError as exc:
             counts["provider_error"] += 1
             error = {"status": exc.status_code, "code": exc.code}
