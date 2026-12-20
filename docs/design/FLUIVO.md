@@ -21,7 +21,7 @@ Referências que governam a interface (herdadas do BrightBean Chat):
 | Abas | `.tabs`, 44 px de altura, sublinhado de 2 px na aba ativa |
 | Resumo | `.summary-cards` gap 12 px; `.summary-card` padding 14/16 px, número e rótulo, raio 14 px |
 | Métricas | `.an-panel` com borda e raio 8 px, padding e margem superior 16 px; cabeçalho `.an-panel-head`, gap 8 px e margem inferior 12 px; `.an-table` 13 px, cabeçalho 11 px |
-| Navegação | barra lateral 240 px aberta, 60 px recolhida; navegação espresso #33221C, texto claro e estado ativo laranja |
+| Navegação | barra lateral 240 px aberta, 60 px recolhida; navegação branca, texto espresso e seleção neutra de tom suave |
 
 Os valores de espaçamento estão principalmente nos componentes e nas utilidades existentes; não há uma escala independente de tokens de espaçamento do produto. Reutilizar as classes compartilhadas.
 
@@ -40,6 +40,6 @@ Fluxos, Sequências, Modelos, Envios em massa (Broadcasts), Contatos (CRM) e Mé
 
 ## Identidade atualizada
 
-A referência de marca é a aplicação do produto em espresso e tangerina no [Figma](https://www.figma.com/design/xAQg7WJ2LIhFuVVm7FU3HO/Sem-titulo?node-id=36-52). A assinatura clara e a versão invertida foram exportadas dos vetores do próprio arquivo. O favicon é o V isolado da assinatura, exportado da seção Favicon do design system. A fonte Inter é servida pelo aplicativo com a licença OFL que acompanha o arquivo.
+A referência de marca é a aplicação do produto em espresso e tangerina no [Figma](https://www.figma.com/design/xAQg7WJ2LIhFuVVm7FU3HO/Sem-titulo?node-id=36-52). A assinatura clara e a versão invertida foram exportadas dos vetores do próprio arquivo. O favicon usa o símbolo oficial de dois balões com o fluxo central, com fundo branco para manter o contraste também nas abas escuras. A fonte Inter é servida pelo aplicativo com a licença OFL que acompanha o arquivo.
 
-A paleta foi aplicada aos tokens existentes, preservando a estrutura e os controles do BrightBean. Os botões e a navegação selecionada usam texto escuro sobre laranja. As superfícies de menu continuam claras.
+A paleta foi aplicada aos tokens existentes, preservando a estrutura e os controles do BrightBean. Os botões primários usam tangerina com texto escuro. Toggles, caixas de seleção e controles selecionados usam espresso. A navegação permanece branca, com seleção em tom neutro suave. As cores semânticas continuam reservadas aos estados.

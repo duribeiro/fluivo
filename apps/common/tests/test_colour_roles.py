@@ -1,7 +1,7 @@
 """The colour roles (docs/design/HANDOFF.md §2.1), held in place.
 
-Orange marks the screen's primary action, focus, and the selected row in the
-espresso sidebar. Interior selections keep their neutral roles. Everything that used to borrow it to say
+Orange marks the screen's primary action and focus. The light sidebar uses
+subtle neutral selections and espresso ink. Everything that used to borrow it to say
 "selected", "current", "unread" or "sending" says so in ink, green, amber, blue
 or red now, because a second orange control on a screen reads as a second call
 to action.
@@ -152,8 +152,12 @@ def test_fluivo_primary_and_navigation_match_the_brand_roles():
     css = STYLES.read_text()
     assert "--brand-600: #FF7638;" in css
     assert "--cta-text:     #0B0B0B;" in css
-    assert "--nav-surface:  #33221C;" in css
+    assert "--nav-surface:  #FFFFFF;" in css
+    assert "--nav-active-fill: #F1E9E3;" in css
+    assert "--control-selected: #33221C;" in css
     rules = dict(_rules(css))
     assert "color: var(--cta-text)" in rules[".btn-pill-primary"]
+    assert "background: var(--control-selected)" in rules[".switch input:checked + .switch-track"]
+    assert "accent-color: var(--control-selected)" in css
     assert "background: var(--nav-active-fill)" in rules[".sidebar-nav-item.active"]
     assert "color: var(--nav-active-text)" in rules[".sidebar-nav-item.active"]

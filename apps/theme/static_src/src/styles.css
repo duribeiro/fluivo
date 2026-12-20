@@ -136,13 +136,16 @@
   --cta-hover:    var(--brand-700);
   --ink:          var(--neutral-900);
   --cta-text:     #0B0B0B;
-  --nav-surface:  #33221C;
-  --nav-text:     #FFFFFF;
-  --nav-muted:    #B6BEC9;
-  --nav-hover:    #49342B;
-  --nav-divider:  #5B4338;
-  --nav-active-fill: #FF7638;
-  --nav-active-text: #0B0B0B;
+  --nav-surface:  #FFFFFF;
+  --nav-text:     #33221C;
+  --nav-muted:    #67574E;
+  --nav-hover:    #F7F5F3;
+  --nav-divider:  #E8E3DF;
+  --nav-active-fill: #F1E9E3;
+  --nav-active-text: #33221C;
+  --control-selected: #33221C;
+  --control-selected-ring: #D7C7BD;
+  --control-selected-soft: #F4EFEB;
   --selected-fill: var(--neutral-150);
 
   /* Neutrals - warm stone */
@@ -167,7 +170,7 @@
 
   /* Surfaces */
   --surface-0: #FFFFFF;
-  --surface-page: #FFF8F2;
+  --surface-page: #FAF9F8;
   --surface-1: var(--neutral-50);
   --surface-2: var(--neutral-100);
   --surface-3: var(--neutral-200);
@@ -254,7 +257,7 @@
   --shadow-md:  0 4px 6px rgba(23,20,18,0.06), 0 2px 4px rgba(23,20,18,0.04);
   --shadow-lg:  0 10px 15px rgba(23,20,18,0.08), 0 4px 6px rgba(23,20,18,0.04);
   --shadow-xl:  0 20px 25px rgba(23,20,18,0.08), 0 8px 10px rgba(23,20,18,0.04);
-  --shadow-primary: 0 4px 14px rgba(var(--brand-500-rgb), 0.28);
+  --shadow-primary: 0 4px 14px rgba(var(--brand-500-rgb), 0.12);
   /* The toast host floats over content and needs more lift than --shadow-xl. */
   --shadow-toast: 0 12px 30px rgba(23, 20, 18, 0.32);
 
@@ -845,8 +848,8 @@ body {
   padding: 1px 6px;
   box-sizing: border-box;
   border-radius: var(--radius-full);
-  background: var(--nav-muted);
-  color: var(--nav-surface);
+  background: var(--control-selected);
+  color: var(--text-inverse);
   font-size: var(--fs-2xs);
   font-weight: 700;
   line-height: 1.4;
@@ -1286,7 +1289,7 @@ img.sidebar-logo-mark {
 .avatar-sm { width: 32px; height: 32px; font-size: var(--fs-sm); }
 .avatar-xs { width: 20px; height: 20px; font-size: 9px; }
 .avatar-lg { width: 56px; height: 56px; font-size: 1.125rem; }
-.avatar-brand { background: var(--brand-green-500); color: var(--text-inverse); }
+.avatar-brand { background: var(--control-selected); color: var(--text-inverse); }
 
 /* One empty state, instead of the four each list grew its own copy of. */
 .empty-state {
@@ -1943,7 +1946,7 @@ img.sidebar-logo-mark {
   width: 1rem;
   height: 1rem;
   flex-shrink: 0;
-  accent-color: var(--brand-green-500);
+  accent-color: var(--control-selected);
 }
 .auth-card button[type="submit"]:not([class]) {
   /* allauth's own submit buttons carry no class of their own. */
@@ -2208,10 +2211,10 @@ span.flatpickr-weekday {
    restyle them and browsers fall back to their default blue).
    ═══════════════════════════════════════════════════════════════ */
 .bb-checkbox {
-  accent-color: var(--brand-green-500);
+  accent-color: var(--control-selected);
 }
 .bb-checkbox:focus-visible {
-  outline: 2px solid var(--brand-green-200);
+  outline: 2px solid var(--control-selected-ring);
   outline-offset: 1px;
 }
 
@@ -2277,7 +2280,7 @@ span.flatpickr-weekday {
   box-shadow: 0 1px 2px rgba(var(--scrim-rgb), 0.2);
   transition: transform var(--dur-fast) ease;
 }
-.switch input:checked + .switch-track { background: var(--success-500); }
+.switch input:checked + .switch-track { background: var(--control-selected); }
 .switch input:checked + .switch-track::after { transform: translateX(18px); }
 .switch input:focus-visible + .switch-track {
   outline: 2px solid var(--primary-ring);
@@ -3997,8 +4000,8 @@ button.stepper-step:disabled { cursor: not-allowed; opacity: 0.55; }
    needed to say is "the first thing that happens". Sharing the step card's
    chrome also means it cannot drift from it. */
 .fb-node-trigger {
-  --flow-accent: var(--brand-green-500);
-  --flow-accent-soft: var(--brand-green-50);
+  --flow-accent: var(--control-selected);
+  --flow-accent-soft: var(--control-selected-soft);
   cursor: pointer;
 }
 
@@ -4021,8 +4024,8 @@ button.stepper-step:disabled { cursor: not-allowed; opacity: 0.55; }
 
 /* The left trigger panel, highlighted when the canvas card is selected. */
 .fb-trigger-section.is-selected {
-  border-color: var(--brand-green-500);
-  background: var(--brand-green-50);
+  border-color: var(--control-selected);
+  background: var(--control-selected-soft);
 }
 
 /* ── Adding to a step ────────────────────────────────────────── */
@@ -5900,7 +5903,7 @@ kbd {
   .app-content input[type="checkbox"] {
     width: 1rem;
     height: 1rem;
-    accent-color: var(--brand-green-500);
+    accent-color: var(--control-selected);
   }
   .app-content button:not([class]),
   .app-content input[type="submit"]:not([class]) {
