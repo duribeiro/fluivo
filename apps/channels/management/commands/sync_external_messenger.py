@@ -19,6 +19,8 @@ from apps.messaging.external_history import project_thread
 from apps.queueing.locks import advisory_lock
 
 PAGE_ID = re.compile(r"[0-9]{1,30}")
+CONVERSATION_ID = re.compile(r"(?:t_)?[0-9]{1,40}")
+MESSAGE_FIELDS = "id,from,to,created_time,message"
 
 
 class Command(BaseCommand):
@@ -26,6 +28,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: Any) -> None:
         parser.add_argument("--pages", type=int, default=1)
+        parser.add_argument("--full-history", action="store_true")
 
     def handle(self, *args: Any, **options: Any) -> None:
         try:
@@ -47,7 +50,7 @@ class Command(BaseCommand):
             pages = options["pages"]
             if not 1 <= pages <= 200:
                 raise ValueError("Invalid range")
-            result = self._sync(workspace, page_id, token, pages)
+            result = self._sync(workspace, page_id, token, pages, full_history=options["full_history"])
         except Exception:  # Never print a payload containing a provider credential.
             raise CommandError(
                 "Sincronização do Messenger não concluída. Confira a Página, a credencial e os limites do provedor."
@@ -55,7 +58,7 @@ class Command(BaseCommand):
         self.stdout.write(json.dumps(result, separators=(",", ":")))
 
     @staticmethod
-    def _sync(workspace: UUID, page_id: str, token: str, pages: int) -> dict[str, Any]:
+    def _sync(workspace: UUID, page_id: str, token: str, pages: int, *, full_history: bool = False) -> dict[str, Any]:
         profile = messenger.graph_call(token, "GET", "me", params={"fields": "id,name"}, timeout=20)
         if str(profile.get("id")) != page_id:
             raise ValueError("Page mismatch")
@@ -103,6 +106,8 @@ class Command(BaseCommand):
                 break
             counts["pages"] += 1
             for item in response.get("data", []):
+                if full_history and not counts["provider_error"]:
+                    item = _expand_messages(item, token, counts)
                 with transaction.atomic(), advisory_lock(f"external-messenger:{connection.pk}"):
                     project_thread(connection, item, counts, address_pattern=PAGE_ID)
             paging = response.get("paging") or {}
@@ -116,3 +121,36 @@ class Command(BaseCommand):
                 capabilities_cache={**connection.capabilities_cache, "external_sync_at": timezone.now().isoformat()}
             )
         return {"connection_id": str(connection.pk), "counts": dict(counts)}
+
+
+def _expand_messages(item: dict[str, Any], token: str, counts: Counter[str]) -> dict[str, Any]:
+    """Read the remaining message pages using the verified conversation id."""
+    ident = item.get("id")
+    if not isinstance(ident, str) or not CONVERSATION_ID.fullmatch(ident):
+        return item
+    result = item.get("messages") or {}
+    messages = list(result.get("data") or [])
+    seen: set[str] = set()
+    while True:
+        paging = result.get("paging") or {}
+        cursor = (paging.get("cursors") or {}).get("after")
+        if not paging.get("next"):
+            break
+        if not isinstance(cursor, str) or not cursor or cursor in seen:
+            counts["provider_error"] += 1
+            break
+        seen.add(cursor)
+        try:
+            result = messenger.graph_call(
+                token,
+                "GET",
+                f"{ident}/messages",
+                params={"fields": MESSAGE_FIELDS, "after": cursor, "limit": 100},
+                timeout=30,
+            )
+        except APIError:
+            counts["provider_error"] += 1
+            break
+        counts["message_pages"] += 1
+        messages.extend(result.get("data") or [])
+    return {**item, "messages": {"data": messages}}

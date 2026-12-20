@@ -1,8 +1,9 @@
+from collections import Counter
 from unittest.mock import patch
 
 import pytest
 
-from apps.channels.management.commands.sync_external_messenger import Command
+from apps.channels.management.commands.sync_external_messenger import Command, _expand_messages
 from apps.channels.models import ChannelConnection
 from apps.messaging.models import ContactChannelIdentity, Conversation, Message, MessageDirection
 
@@ -53,3 +54,20 @@ def test_sync_preserves_provider_ids_timestamps_and_does_not_grant_consent(tenan
         (MessageDirection.IN, "m1"),
         (MessageDirection.OUT, "m2"),
     ]
+
+
+def test_history_pagination_uses_verified_conversation_id_and_cursor():
+    item = {
+        "id": "t_123",
+        "messages": {
+            "data": [{"id": "recent"}],
+            "paging": {"next": "https://irrelevant.invalid", "cursors": {"after": "opaque"}},
+        },
+    }
+    counts = Counter()
+    with patch("apps.channels.providers.messenger.graph_call", return_value={"data": [{"id": "older"}]}) as api:
+        expanded = _expand_messages(item, "synthetic-token", counts)
+    assert [m["id"] for m in expanded["messages"]["data"]] == ["recent", "older"]
+    assert counts["message_pages"] == 1
+    assert api.call_args.args[1:] == ("GET", "t_123/messages")
+    assert api.call_args.kwargs["params"]["after"] == "opaque"
