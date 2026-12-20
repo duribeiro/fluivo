@@ -54,6 +54,8 @@ __all__ = [
     "SuppressionReason",
     "FlowPreviewLink",
     "SmsSettings",
+    "MessengerCampaign",
+    "MessengerCampaignReceipt",
     "WebhookEventLog",
     "WebhookEventStatus",
     "WhatsAppCostHint",
@@ -266,6 +268,41 @@ class YouTubeCampaignReply(WorkspaceScopedModel):
             models.UniqueConstraint(fields=["campaign", "comment_id"], name="youtube_campaign_unique_comment")
         ]
         indexes = [models.Index(fields=["campaign", "attempted_at"], name="youtube_campaign_attempt_idx")]
+
+    def save(self, *args, **kwargs):
+        self.workspace_id = self.campaign.workspace_id
+        return super().save(*args, **kwargs)
+
+
+class MessengerCampaign(WorkspaceScopedModel):
+    """Existing Facebook keyword campaigns, bound to one connected Page."""
+
+    channel_connection = models.OneToOneField(ChannelConnection, on_delete=models.CASCADE, related_name="messenger_campaign")
+    config = models.JSONField(default=dict)
+    enabled = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "channels_messenger_campaign"
+
+    def save(self, *args, **kwargs):
+        self.workspace_id = self.channel_connection.workspace_id
+        return super().save(*args, **kwargs)
+
+
+class MessengerCampaignReceipt(WorkspaceScopedModel):
+    """One signed event and phase may spend its provider request only once."""
+
+    campaign = models.ForeignKey(MessengerCampaign, on_delete=models.CASCADE, related_name="receipts")
+    phase = models.CharField(max_length=16)
+    event_key = models.CharField(max_length=200)
+    fingerprint = models.CharField(max_length=64)
+    status = models.CharField(max_length=16, default="reserved", choices=[("reserved", "Reserved"), ("sent", "Sent"), ("uncertain", "Uncertain")])
+    provider_id = models.CharField(max_length=1024, blank=True, default="")
+    recipient_id = models.CharField(max_length=30, blank=True, default="")
+
+    class Meta:
+        db_table = "channels_messenger_campaign_receipt"
+        constraints = [models.UniqueConstraint(fields=["campaign", "phase", "event_key"], name="messenger_campaign_unique_event_phase")]
 
     def save(self, *args, **kwargs):
         self.workspace_id = self.campaign.workspace_id

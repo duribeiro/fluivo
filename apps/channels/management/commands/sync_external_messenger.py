@@ -80,7 +80,9 @@ class Command(BaseCommand):
                 raise ValueError("Existing native connection")
             if connection.status == ConnectionStatus.DISABLED:
                 raise ValueError("Connection disabled")
-            messenger.store_page_token(connection, token, external_router_managed=True)
+            extra = dict(connection.credentials or {})
+            extra.pop(messenger.TOKEN_KEY, None)
+            messenger.store_page_token(connection, token, **{**extra, "external_router_managed": True})
             connection.status = ConnectionStatus.ACTIVE
             if created:
                 connection.rotate_webhook_secret()
