@@ -23,6 +23,7 @@ def campaign(tenancy):
         workspace_id=tenancy.workspace.pk,
         channel_connection=connection,
         enabled=True,
+        native_owner=True,
         config={
             "canal": account,
             "desde": (timezone.now() - timedelta(days=1)).isoformat(),

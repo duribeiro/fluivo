@@ -119,5 +119,7 @@ class Command(BaseCommand):
             legacy_count = old.get("enviadosHoje", 0) if old.get("dia") == day.isoformat() else 0
             campaign.legacy_state = {**old, "dia": day.isoformat(), "enviadosHoje": max(visible, legacy_count)}
         campaign.enabled = enabled
-        campaign.save(update_fields=["enabled", "legacy_state", "updated_at"])
+        if enabled:
+            campaign.native_owner = True
+        campaign.save(update_fields=["enabled", "native_owner", "legacy_state", "updated_at"])
         return {"campaign": str(campaign.pk), "enabled": enabled}

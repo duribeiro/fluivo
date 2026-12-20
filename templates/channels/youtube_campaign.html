@@ -1,0 +1,85 @@
+{% extends "layouts/workspace_settings.html" %}
+{% block title %}Respostas do YouTube · Fluivo{% endblock %}
+{% block content_wrap %}{% endblock %}
+{% block content %}
+<div class="cn-page">
+    <div class="flex items-start justify-between gap-4 mb-6">
+        <div>
+            <h1 class="page-title">Respostas do YouTube</h1>
+            <p class="page-lede mt-1.5">{{ connection.display_name }}</p>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" name="action" value="{% if campaign.enabled %}pause{% else %}resume{% endif %}" class="btn-pill-secondary">
+                {% if campaign.enabled %}Pausar{% else %}Retomar{% endif %}
+            </button>
+        </form>
+    </div>
+    <div class="health health-{% if campaign.enabled %}ok{% else %}off{% endif %} mb-5">
+        <span class="health-dot"></span>{% if campaign.enabled %}Ativa{% else %}Pausada{% endif %}
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.revision }}
+        {{ form.non_field_errors }}
+        <section class="card p-6 mb-5">
+            <h2 class="section-title mb-4">Vídeos e palavras-chave</h2>
+            {{ videos.management_form }}
+            {{ videos.non_form_errors }}
+            {% for video in videos %}
+                <div class="{% if not forloop.first %}card-row pt-4{% endif %} pb-4">
+                    {% if not forloop.last %}
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-sm font-semibold">{{ video.title.value|default:"Vídeo" }}</span>
+                        <label class="flex items-center gap-2 text-sm">{{ video.DELETE }} Remover</label>
+                    </div>
+                    {% else %}
+                    <h3 class="text-sm font-semibold mb-3">Adicionar vídeo</h3>
+                    {% endif %}
+                    <div class="field">
+                        <label class="field-label" for="{{ video.title.id_for_label }}">Nome</label>
+                        {{ video.title }}{{ video.title.errors }}
+                    </div>
+                    <div class="grid sm:grid-cols-[2fr_1fr] gap-3">
+                        <div class="field">
+                            <label class="field-label" for="{{ video.video.id_for_label }}">Vídeo ou ID</label>
+                            {{ video.video }}{{ video.video.errors }}
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="{{ video.keyword.id_for_label }}">Palavra-chave</label>
+                            {{ video.keyword }}{{ video.keyword.errors }}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+            <p class="field-hint">Novos vídeos ou palavras-chave passam a responder aos comentários recebidos a partir do salvamento.</p>
+        </section>
+        <section class="card p-6 mb-5">
+            <div class="field">
+                <label class="section-title mb-3 block" for="{{ form.response.id_for_label }}">Resposta pública</label>
+                {{ form.response }}{{ form.response.errors }}
+            </div>
+            <button type="submit" name="action" value="save" class="btn-pill-primary">Salvar campanha</button>
+        </section>
+    </form>
+
+    <section class="card p-6 mb-5">
+        <h2 class="section-title mb-4">Respostas recentes</h2>
+        {% for receipt in receipts %}
+        <div class="card-row flex flex-wrap justify-between gap-3 py-3">
+            <a class="text-sm font-semibold underline underline-offset-2" href="https://www.youtube.com/watch?v={{ receipt.video_id|urlencode }}&amp;lc={{ receipt.comment_id|urlencode }}" target="_blank" rel="noopener noreferrer">Ver comentário</a>
+            <div class="text-right text-sm">
+                {% if receipt.status == 'sent' %}Respondido{% elif receipt.status == 'already_answered' %}Já respondido{% elif receipt.status == 'uncertain' %}Aguardando confirmação{% else %}Em processamento{% endif %}
+                <div class="field-hint">{{ receipt.created_at|date:"d/m/Y H:i" }}</div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="section-note">Nenhuma resposta registrada nesta campanha.</p>
+        {% endfor %}
+    </section>
+    <a class="cn-back" href="{% url 'channels:detail' workspace_id=request.workspace.id connection_id=connection.id %}">
+        {% include "partials/_nav_icon.html" with name="arrow-left" icon_size=15 only %} Voltar ao canal
+    </a>
+</div>
+{% endblock %}

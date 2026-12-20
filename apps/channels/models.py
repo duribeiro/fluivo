@@ -239,6 +239,7 @@ class YouTubeCampaign(WorkspaceScopedModel):
     config = models.JSONField(default=dict)
     legacy_state = models.JSONField(default=dict, blank=True)
     enabled = models.BooleanField(default=False)
+    native_owner = models.BooleanField(default=False)
 
     class Meta:
         db_table = "channels_youtube_campaign"

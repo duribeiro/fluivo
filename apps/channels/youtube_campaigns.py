@@ -34,6 +34,7 @@ def select_candidates(
     keywords = {_normalized(word) for word in config["palavras"]}
     campaigns = config.get("campanhas")
     by_video = {campaign["videoId"]: _normalized(campaign["palavra"]) for campaign in campaigns or []}
+    starts_by_video = {campaign["videoId"]: _timestamp(campaign.get("desde")) for campaign in campaigns or []}
     day = now.astimezone(UTC).date().isoformat()
     sent_today = int(state.get("enviadosHoje", 0)) if state.get("dia") == day else 0
     limit = max(0, min(3, 100 - sent_today))
@@ -56,6 +57,9 @@ def select_candidates(
                 continue
             published = _timestamp(snippet.get("publishedAt"))
             if published is None or published < minimum or published > now:
+                continue
+            video_start = starts_by_video.get(video_id)
+            if video_start is not None and published < video_start:
                 continue
             words = re.findall(r"[a-z]+", _normalized(snippet.get("textOriginal") or snippet.get("textDisplay") or ""))
             allowed = {by_video[video_id]} if campaigns is not None else keywords

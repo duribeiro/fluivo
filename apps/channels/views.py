@@ -37,7 +37,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.channels.capabilities import capabilities_for
 from apps.channels.forms import DUPLICATE_ACCOUNT_ERROR, ChannelConnectionForm
-from apps.channels.models import ChannelConnection, ConnectionStatus, WebhookEventLog
+from apps.channels.models import ChannelConnection, ConnectionStatus, WebhookEventLog, YouTubeCampaign
 from apps.channels.plan import plan_locked, plan_refusal
 from apps.channels.policy import policy_for
 from apps.channels.providers import email_backends
@@ -386,6 +386,15 @@ def connection_detail(request: WorkspaceRequest, workspace_id: str, connection_i
     # the split _health exists to close, and the one a reader had to join up
     # themselves to find out whether the channel was actually working.
     context["health"] = _health(context)
+    if connection.platform == Platform.YOUTUBE:
+        context["youtube_campaign"] = (
+            YouTubeCampaign.objects.for_workspace(request.workspace)
+            .filter(
+                channel_connection=connection,
+                native_owner=True,
+            )
+            .first()
+        )
     return render(request, "channels/detail.html", context)
 
 

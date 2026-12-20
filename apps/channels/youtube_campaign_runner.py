@@ -66,7 +66,7 @@ def delivery_state(campaign: YouTubeCampaign, now: datetime) -> dict[str, Any]:
 @transaction.atomic
 def reserve(campaign: YouTubeCampaign, candidate: dict[str, str]) -> YouTubeCampaignReply | None:
     current = YouTubeCampaign.objects.for_workspace(campaign.workspace_id).select_for_update().get(pk=campaign.pk)
-    if not current.enabled or current.config != campaign.config:
+    if not current.enabled or not current.native_owner or current.config != campaign.config:
         return None
     now = timezone.now()
     state = delivery_state(current, now)
@@ -129,7 +129,7 @@ def reconcile(campaign: YouTubeCampaign, token: str) -> int:
 
 
 def run_campaign(campaign: YouTubeCampaign, max_pages: int = 20) -> dict[str, int]:
-    if not campaign.enabled:
+    if not campaign.enabled or not campaign.native_owner:
         return {"disabled": 1, "sent": 0}
     token = access_token(campaign.channel_connection)
     now = timezone.now()

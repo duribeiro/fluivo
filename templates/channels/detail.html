@@ -49,7 +49,7 @@ Never renders the webhook secret — see the views module docstring.
 
         {% if external_sync %}
         <div class="card-row flex flex-wrap items-baseline justify-between gap-4 py-3">
-            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Origem</span><span class="text-sm">Automação externa</span>
+            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Origem</span><span class="text-sm">{% if youtube_campaign %}API oficial do YouTube{% else %}Automação externa{% endif %}</span>
         </div>
         {% else %}
         <div class="mt-5">{% include "partials/_copy_field.html" with label="URL do webhook" value=webhook_url hint="Endereço de entrega desta plataforma. Contém o identificador da conexão e é exclusivo deste canal." only %}</div>
@@ -65,7 +65,10 @@ Never renders the webhook secret — see the views module docstring.
     <section class="card p-6 mb-5">
         <h2 class="section-title mb-4">Recursos deste canal</h2>
         <div class="card-row flex items-baseline justify-between gap-4 pb-3"><span class="text-[13px] font-semibold">Comentários públicos</span><span class="text-sm">Sincronizados</span></div>
-        <div class="card-row flex items-baseline justify-between gap-4 pt-3"><span class="text-[13px] font-semibold">Respostas públicas</span><span class="text-sm">Fluxo externo</span></div>
+        <div class="card-row flex items-baseline justify-between gap-4 pt-3"><span class="text-[13px] font-semibold">Respostas públicas</span><span class="text-sm">{% if youtube_campaign %}Fluivo · {% if youtube_campaign.enabled %}Ativas{% else %}Pausadas{% endif %}{% else %}Fluxo externo{% endif %}</span></div>
+        {% if youtube_campaign %}
+        <div class="mt-4"><a class="btn-pill-primary" href="{% url 'channels:youtube_campaign' workspace_id=request.workspace.id connection_id=connection.id %}">Gerenciar respostas</a></div>
+        {% endif %}
     </section>
     {% else %}
     <section class="card p-6 mb-5">

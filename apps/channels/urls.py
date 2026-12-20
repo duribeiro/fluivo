@@ -17,6 +17,7 @@ from apps.channels import (
     views_sms,
     views_telegram,
     views_whatsapp,
+    views_youtube,
 )
 
 app_name = "channels"
@@ -87,6 +88,7 @@ urlpatterns = [
     path("sms/settings/update/", views_sms.sms_settings_update, name="sms_settings_update"),
     path("sms/segments/", views_sms.sms_segment_preview, name="sms_segment_preview"),
     path("<uuid:connection_id>/", views.connection_detail, name="detail"),
+    path("<uuid:connection_id>/youtube-campaign/", views_youtube.youtube_campaign, name="youtube_campaign"),
     path("<uuid:connection_id>/status/", views.connection_set_status, name="set_status"),
     path("<uuid:connection_id>/rotate-secret/", views.connection_rotate_secret, name="rotate_secret"),
     path("<uuid:connection_id>/delete/", views.connection_delete, name="delete"),
