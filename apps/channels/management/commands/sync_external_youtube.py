@@ -14,6 +14,7 @@ from django.utils import timezone
 from apps.channels.models import ChannelConnection, ConnectionStatus
 from apps.channels.providers import youtube
 from apps.channels.providers.exceptions import APIError
+from apps.channels.youtube_oauth import access_token
 from apps.common.platforms import Platform
 from apps.messaging.external_history import project_thread
 from apps.queueing.locks import advisory_lock
@@ -33,8 +34,13 @@ class Command(BaseCommand):
             payload = json.loads(sys.stdin.read(16385))
             workspace = UUID(payload["workspace_id"])
             account = payload["channel_id"]
-            token = payload["token"]
+            token = payload.get("token")
             pages = options["pages"]
+            if token is None:
+                connection = ChannelConnection.objects.for_workspace(workspace).get(
+                    platform=Platform.YOUTUBE, external_id=account
+                )
+                token = access_token(connection)
             if not CHANNEL_ID.fullmatch(account) or not isinstance(token, str) or not token or len(token) > 8192:
                 raise ValueError("Invalid credentials")
             if not 1 <= pages <= 100:
@@ -69,9 +75,7 @@ class Command(BaseCommand):
                 raise ValueError("Existing native connection")
             if connection.status == ConnectionStatus.DISABLED:
                 raise ValueError("Connection disabled")
-            # The existing OAuth workflow owns refresh. No refresh token or
-            # client secret needs to be duplicated in this deployment.
-            connection.credentials = {"external_router_managed": True}
+            connection.credentials = {**connection.credentials, "external_router_managed": True}
             connection.status = ConnectionStatus.ACTIVE
             if created:
                 connection.rotate_webhook_secret()

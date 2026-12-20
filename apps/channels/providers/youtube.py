@@ -20,6 +20,20 @@ def read(token: str, path: str, params: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def reply(token: str, comment_id: str, text: str) -> dict[str, Any]:
+    """Publish a reply to an explicitly identified top-level comment."""
+    if not comment_id or len(comment_id) > 200 or not text.strip() or len(text) > 10000:
+        raise ValueError("Invalid YouTube reply")
+    return request_json(
+        "POST",
+        f"{API_ROOT}/comments",
+        params={"part": "snippet"},
+        json={"snippet": {"parentId": comment_id, "textOriginal": text}},
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=30,
+    )
+
+
 class YouTubeAdapter(Adapter):
     platform = Platform.YOUTUBE
     capabilities = capabilities_for(Platform.YOUTUBE)

@@ -60,6 +60,9 @@ __all__ = [
     "WhatsAppTemplate",
     "WhatsAppTemplateCategory",
     "WhatsAppTemplateStatus",
+    "YouTubeCampaign",
+    "YouTubeCampaignReply",
+    "YouTubeReplyStatus",
     "generate_webhook_secret",
     "generate_preview_handle",
 ]
@@ -102,6 +105,13 @@ class ConnectionStatus(models.TextChoices):
     ACTIVE = "active", "Active"
     NEEDS_REAUTH = "needs_reauth", "Needs reconnection"
     DISABLED = "disabled", "Disabled"
+
+
+class YouTubeReplyStatus(models.TextChoices):
+    RESERVED = "reserved", "Reserved"
+    SENT = "sent", "Sent"
+    UNCERTAIN = "uncertain", "Uncertain"
+    ALREADY_ANSWERED = "already_answered", "Already answered"
 
 
 class WebhookEventStatus(models.TextChoices):
@@ -218,6 +228,47 @@ class ChannelConnection(WorkspaceScopedModel):
         if not presented or not self.webhook_secret_digest:
             return False
         return secrets.compare_digest(hmac_digest(presented), self.webhook_secret_digest)
+
+
+class YouTubeCampaign(WorkspaceScopedModel):
+    """Keyword replies on one YouTube channel, independent of private messaging."""
+
+    channel_connection = models.OneToOneField(
+        ChannelConnection, on_delete=models.CASCADE, related_name="youtube_campaign"
+    )
+    config = models.JSONField(default=dict)
+    legacy_state = models.JSONField(default=dict, blank=True)
+    enabled = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "channels_youtube_campaign"
+
+    def save(self, *args, **kwargs):
+        self.workspace_id = self.channel_connection.workspace_id
+        return super().save(*args, **kwargs)
+
+
+class YouTubeCampaignReply(WorkspaceScopedModel):
+    """A durable reservation and delivery receipt for one public comment."""
+
+    campaign = models.ForeignKey(YouTubeCampaign, on_delete=models.CASCADE, related_name="replies")
+    comment_id = models.CharField(max_length=200)
+    video_id = models.CharField(max_length=200)
+    text = models.TextField()
+    status = models.CharField(max_length=24, choices=YouTubeReplyStatus.choices, default=YouTubeReplyStatus.RESERVED)
+    reply_id = models.CharField(max_length=200, blank=True, default="")
+    attempted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "channels_youtube_campaign_reply"
+        constraints = [
+            models.UniqueConstraint(fields=["campaign", "comment_id"], name="youtube_campaign_unique_comment")
+        ]
+        indexes = [models.Index(fields=["campaign", "attempted_at"], name="youtube_campaign_attempt_idx")]
+
+    def save(self, *args, **kwargs):
+        self.workspace_id = self.campaign.workspace_id
+        return super().save(*args, **kwargs)
 
 
 class WebhookEventLog(BaseModel):
