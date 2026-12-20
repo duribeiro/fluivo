@@ -49,12 +49,41 @@ Never renders the webhook secret — see the views module docstring.
 
         {% if external_sync %}
         <div class="card-row flex flex-wrap items-baseline justify-between gap-4 py-3">
-            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Origem</span><span class="text-sm">{% if youtube_campaign %}API oficial do YouTube{% else %}Automação externa{% endif %}</span>
+            <span class="text-[13px] font-semibold" style="color: var(--text-secondary);">Origem</span><span class="text-sm">{% if youtube_campaign %}API oficial do YouTube{% elif messenger_campaign %}API oficial da Meta{% else %}Automação externa{% endif %}</span>
         </div>
         {% else %}
         <div class="mt-5">{% include "partials/_copy_field.html" with label="URL do webhook" value=webhook_url hint="Endereço de entrega desta plataforma. Contém o identificador da conexão e é exclusivo deste canal." only %}</div>
         {% endif %}
     </section>
+
+    {% if messenger_campaign %}
+    <section class="card p-6 mb-5">
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 class="section-title">Campanhas</h2>
+            <span class="health health-{% if messenger_campaign.enabled %}ok{% else %}off{% endif %}"><span class="health-dot"></span>{% if messenger_campaign.enabled %}Ativas{% else %}Pausadas{% endif %}</span>
+        </div>
+        {% for campaign in messenger_campaign.config.campaigns %}
+        <div class="card-row flex flex-wrap items-center justify-between gap-3 py-3">
+            <a class="text-sm font-semibold underline underline-offset-2" href="https://www.facebook.com/{{ campaign.post_id|urlencode }}" target="_blank" rel="noopener noreferrer">{{ campaign.title }}</a>
+            <span class="text-sm">{{ campaign.keyword }}</span>
+        </div>
+        {% endfor %}
+    </section>
+    <section class="card p-6 mb-5">
+        <h2 class="section-title mb-4">Envios automáticos no Fluivo</h2>
+        {% for receipt in messenger_receipts %}
+        <div class="card-row flex flex-wrap items-center justify-between gap-3 py-3">
+            <span class="text-sm font-semibold">{% if receipt.phase == 'private' %}Mensagem privada{% elif receipt.phase == 'public' %}Confirmação pública{% else %}Clique no botão{% endif %}</span>
+            <div class="text-right text-sm">
+                {% if receipt.status == 'sent' %}Enviado{% elif receipt.status == 'uncertain' %}Aguardando confirmação{% else %}Em processamento{% endif %}
+                <div class="field-hint">{{ receipt.created_at|date:"d/m/Y H:i" }}</div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="section-note">Nenhum envio registrado.</p>
+        {% endfor %}
+    </section>
+    {% endif %}
 
     {% comment %}
     Read from the static tables in apps.channels.capabilities / .policy, not from

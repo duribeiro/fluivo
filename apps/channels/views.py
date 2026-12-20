@@ -37,7 +37,9 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.channels.capabilities import capabilities_for
 from apps.channels.forms import DUPLICATE_ACCOUNT_ERROR, ChannelConnectionForm
-from apps.channels.models import ChannelConnection, ConnectionStatus, WebhookEventLog, YouTubeCampaign
+from apps.channels.models import (
+    ChannelConnection, ConnectionStatus, MessengerCampaign, MessengerCampaignReceipt, WebhookEventLog, YouTubeCampaign,
+)
 from apps.channels.plan import plan_locked, plan_refusal
 from apps.channels.policy import policy_for
 from apps.channels.providers import email_backends
@@ -395,6 +397,15 @@ def connection_detail(request: WorkspaceRequest, workspace_id: str, connection_i
             )
             .first()
         )
+    if connection.platform == Platform.MESSENGER:
+        campaign = MessengerCampaign.objects.for_workspace(request.workspace).filter(channel_connection=connection).first()
+        if campaign:
+            context["messenger_campaign"] = campaign
+            context["messenger_receipts"] = (
+                MessengerCampaignReceipt.objects.for_workspace(request.workspace)
+                .filter(campaign=campaign)
+                .order_by("-created_at")[:25]
+            )
     return render(request, "channels/detail.html", context)
 
 

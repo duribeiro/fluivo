@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from django.utils import timezone
+from django.urls import reverse
 
 from apps.channels.messenger_campaign import dispatch
 from apps.channels.models import ChannelConnection, ConnectionStatus, MessengerCampaign, MessengerCampaignReceipt
@@ -13,6 +14,7 @@ from apps.channels.providers import messenger
 from apps.channels.security import sign_body
 from apps.common.platforms import Platform
 from apps.messaging.models import Message
+from apps.members.roles import WorkspaceRole
 
 
 SECRET = "test-only-facebook-secret"
@@ -20,8 +22,8 @@ SECRET = "test-only-facebook-secret"
 
 @pytest.fixture
 def campaign(tenancy):
-    connection = ChannelConnection.objects.create(workspace_id=tenancy.workspace.pk, platform=Platform.MESSENGER, external_id="123", display_name="Test", status=ConnectionStatus.ACTIVE)
-    messenger.store_page_token(connection, "test-token", facebook_app_secret=SECRET)
+    connection = ChannelConnection.objects.create(workspace_id=tenancy.workspace.pk, platform=Platform.MESSENGER, external_id="123", display_name="Test", status=ConnectionStatus.ACTIVE, capabilities_cache={"external_sync_at": timezone.now().isoformat()})
+    messenger.store_page_token(connection, "test-token", facebook_app_secret=SECRET, external_router_managed=True)
     connection.save(update_fields=["credentials"])
     return MessengerCampaign.objects.create(
         workspace_id=tenancy.workspace.pk, channel_connection=connection, enabled=True,
@@ -96,3 +98,16 @@ def test_legacy_button_requires_fresh_signed_postback(campaign):
         assert dispatch(campaign, request)["message_id"] == "button-message"
     provider.assert_called_once()
     assert provider.call_args.kwargs["json"]["messaging_type"] == "RESPONSE"
+
+
+@pytest.mark.django_db
+def test_campaign_and_receipt_are_visible_in_channel_details(tenancy, client_for, campaign):
+    MessengerCampaignReceipt.objects.create(workspace_id=campaign.workspace_id, campaign=campaign, phase="private", event_key="456_789", fingerprint="a" * 64, status="sent", provider_id="message-1")
+    url = reverse("channels:detail", kwargs={"workspace_id": tenancy.workspace.pk, "connection_id": campaign.channel_connection_id})
+    response = client_for(tenancy.owner).get(url)
+    assert response.status_code == 200
+    body = response.content.decode()
+    for text in ("API oficial da Meta", "Campanhas", "Ativas", "Guia", "guia", "Mensagem privada", "Enviado"):
+        assert text in body
+    assert SECRET not in body and "test-token" not in body
+    assert client_for(tenancy.user_for(WorkspaceRole.EDITOR)).get(url).status_code == 403
