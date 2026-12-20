@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Fluivo{% endblock %}</title>
     <link rel="icon" type="image/png" href="{% static 'product/favicon-96.png' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'product/favicon.svg' %}">
     <link rel="stylesheet" href="{% static 'css/dist/styles.css' %}">
 </head>
 {% comment %}
@@ -21,7 +22,7 @@ So: no `request`, no inline script, no context processor output. Only
 {% endcomment %}
 <body class="auth-bg min-h-screen flex items-center justify-center py-12 px-4" style="font-family: var(--font-body);">
     <div class="auth-card text-center">
-        <img src="{% static 'product/wordmark.webp' %}" alt="Fluivo" width="162" height="36" class="mx-auto mb-5">
+        <img src="{% static 'product/wordmark.webp' %}" alt="Fluivo" width="162" height="30" class="mx-auto mb-5">
         <h1 class="text-lg font-semibold mb-2" style="color: var(--text-primary);">{% block heading %}{% endblock %}</h1>
         <p class="text-sm mb-6" style="color: var(--text-secondary);">{% block message %}{% endblock %}</p>
         <a href="/" class="btn-outline btn-inline">Voltar ao aplicativo</a>

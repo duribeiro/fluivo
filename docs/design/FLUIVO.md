@@ -10,18 +10,18 @@ Referências que governam a interface (herdadas do BrightBean Chat):
 
 | Uso | Regra existente |
 | --- | --- |
-| Títulos de página | `--font-display` (Georgia), `--fs-display` (28 px), peso 700 |
+| Títulos de página | `--font-display` (Inter), `--fs-display` (28 px), peso 700 |
 | Subtítulos de seção | `--fs-title` (17 px) |
-| Texto e controles | `--font-body` (system-ui); `--fs-body-lg` (15 px), `--fs-body` (13 px) |
+| Texto e controles | `--font-body` (Inter); `--fs-body-lg` (15 px), `--fs-body` (13 px) |
 | Metadados e etiquetas | `--fs-sm` (12 px), `--fs-xs` (11 px), `--fs-2xs` (10 px) |
-| Cor | `--primary` (azul da marca), superfícies `--surface-*`, texto `--text-*`, bordas `--border-*`; tokens semânticos de estado |
+| Cor | `--primary` (laranja #FF7638), superfícies `--surface-*`, texto `--text-*`, bordas `--border-*`; tokens semânticos de estado |
 | Raios | `--radius-sm` 4, `--radius-md` 6, `--radius-lg` 8, `--radius-control` 10, `--radius-xl` 12, `--radius-tile` 14, `--radius-2xl` 16 px |
 | Cabeçalho | `.page-header`, gap 16/24 px, margem inferior 24 px; título e ações; lede com margem superior 6 px quando necessária |
 | Listagens | largura máxima 1060 px; `.list-toolbar` alinhada ao centro, gap 8 px; busca e filtro com 36 px de altura e raio 10 px |
 | Abas | `.tabs`, 44 px de altura, sublinhado de 2 px na aba ativa |
 | Resumo | `.summary-cards` gap 12 px; `.summary-card` padding 14/16 px, número e rótulo, raio 14 px |
 | Métricas | `.an-panel` com borda e raio 8 px, padding e margem superior 16 px; cabeçalho `.an-panel-head`, gap 8 px e margem inferior 12 px; `.an-table` 13 px, cabeçalho 11 px |
-| Navegação | barra lateral 240 px aberta, 60 px recolhida; estado ativo em tinta neutra |
+| Navegação | barra lateral 240 px aberta, 60 px recolhida; navegação espresso #33221C, texto claro e estado ativo laranja |
 
 Os valores de espaçamento estão principalmente nos componentes e nas utilidades existentes; não há uma escala independente de tokens de espaçamento do produto. Reutilizar as classes compartilhadas.
 
@@ -37,3 +37,9 @@ Os valores de espaçamento estão principalmente nos componentes e nas utilidade
 ## Origem das telas
 
 Fluxos, Sequências, Modelos, Envios em massa (Broadcasts), Contatos (CRM) e Métricas (Insights) já existiam na base. O relatório de funis do Instagram e os recursos específicos da migração foram acrescentados no Fluivo. A estrutura das telas existentes continua sendo a referência.
+
+## Identidade atualizada
+
+A referência de marca é a aplicação do produto em espresso e tangerina no [Figma](https://www.figma.com/design/xAQg7WJ2LIhFuVVm7FU3HO/Sem-titulo?node-id=36-52). A assinatura clara e a versão invertida foram exportadas dos vetores do próprio arquivo. O favicon é o V isolado da assinatura, exportado da seção Favicon do design system. A fonte Inter é servida pelo aplicativo com a licença OFL que acompanha o arquivo.
+
+A paleta foi aplicada aos tokens existentes, preservando a estrutura e os controles do BrightBean. Os botões e a navegação selecionada usam texto escuro sobre laranja. As superfícies de menu continuam claras.

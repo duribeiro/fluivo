@@ -38,6 +38,6 @@ The size modifier is a class from the design system, not a Tailwind utility.
 {% elif workspace %}
 <div class="sidebar-logo-mark{% if px == "sm" %} sidebar-logo-mark-sm{% endif %}" aria-hidden="true">{{ workspace.name|make_list|first|upper }}</div>
 {% else %}
-<img src="{% static 'product/mark.webp' %}" alt="Fluivo" class="sidebar-logo-mark{% if px == "sm" %} sidebar-logo-mark-sm{% endif %}">
+<img src="{% static 'product/symbol.svg' %}" alt="Fluivo" class="sidebar-logo-mark{% if px == "sm" %} sidebar-logo-mark-sm{% endif %}">
 {% endif %}
 {% endwith %}

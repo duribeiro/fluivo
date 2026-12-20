@@ -41,22 +41,30 @@
    To rebrand: change ONLY the brand token values below.
    ═══════════════════════════════════════════════════════════════ */
 
+@font-face {
+  font-family: Inter;
+  src: url("/static/fonts/InterVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
-  /* Brand Tokens - confident blue */
-  --brand-50:  #F3F7FF;
+  /* Fluivo: espresso + tangerina (Figma). */
+  --brand-50:  #FFF5EF;
   /* Between 50 and 100: the redesign's active/selected tint. A touch stronger
      than --brand-50, which stays where it is because the auth pages and the
      flow-builder palette drawers are built on it. */
-  --brand-75:  #EDF3FF;
-  --brand-100: #E0EBFF;
-  --brand-200: #B7CFFF;
-  --brand-300: #86ACFF;
-  --brand-400: #5284EF;
-  --brand-500: #0850E2;
-  --brand-600: #0642BE;
-  --brand-700: #04359A;
-  --brand-800: #052971;
-  --brand-900: #061E56;
+  --brand-75:  #FFF0E5;
+  --brand-100: #FFE5D5;
+  --brand-200: #FFC4A5;
+  --brand-300: #FFA579;
+  --brand-400: #FF8D53;
+  --brand-500: #FF7638;
+  --brand-600: #FF7638;
+  --brand-700: #F06B2D;
+  --brand-800: #B84A1E;
+  --brand-900: #8A3617;
 
   /* Brand Tokens - BrightBean Green (the bean in the logo) — selection
      controls (checkboxes, toggle switches), and from the redesign onwards the
@@ -78,7 +86,7 @@
      property, so rgba() needs them spelled out. Studio references
      --primary-rgb from .btn-primary-tint but never defines it, so that
      utility silently falls back to a literal and stops white-labelling. */
-  --brand-500-rgb:   8, 80, 226;
+  --brand-500-rgb:   255, 118, 56;
   --error-500-rgb:   239, 68, 68;
   --success-500-rgb: 148, 164, 63;  /* = --brand-green-500 */
   --info-500-rgb:    59, 130, 246;
@@ -100,8 +108,8 @@
   --platform-sms:       #6366F1;
   --platform-email:     #57534E;
 
-  --brand-font-display: Georgia, 'Times New Roman', serif;
-  --brand-font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --brand-font-display: Inter, system-ui, sans-serif;
+  --brand-font-body: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --brand-font-mono: ui-monospace, SFMono-Regular, 'Cascadia Code', 'Consolas', monospace;
 
   /* Semantic Tokens */
@@ -115,34 +123,34 @@
      --flow-group-content-soft, so moving it would silently recolour the flow
      builder's content drawer along with every nav row. */
   --primary-tint:  var(--brand-75);
-  --primary-tint-border: #B8CFFF;
+  --primary-tint-border: #FFC4A5;
   /* Studio's .btn-primary-tint reads var(--primary-rgb, 249, 115, 22) with no
      definition anywhere, so the fallback always won and the tint stayed orange
      after a rebrand. Defined here, it tracks the brand ramp like everything else. */
   --primary-rgb:   var(--brand-500-rgb);
 
-  /* The colour roles (docs/design/HANDOFF.md §2.1). Orange is the signal for
-     ONE thing, the screen's primary action, and the only other place it may
-     appear is the focus ring. Everything that used to borrow it to say
-     "selected", "current" or "unread" says so in ink now: a second orange
-     control on a screen reads as a second call to action.
-
-     The CTA fills one step darker than --primary. White on --brand-500 is
-     above 4.5:1, with the darker CTA shade offering higher contrast for accessible button text.
-     apps/common/tests/test_colour_roles.py fails on any --primary or
-     --brand-* read outside the allowlisted rules, so a new orange control has
-     to be argued for there rather than slipping in. */
+  /* Orange marks primary actions, focus, and the selected row of the
+     espresso navigation. The Figma palette uses dark text on the orange fill.
+     Interior selections keep the shared ink and neutral roles. */
   --cta:          var(--brand-600);
   --cta-hover:    var(--brand-700);
   --ink:          var(--neutral-900);
+  --cta-text:     #0B0B0B;
+  --nav-surface:  #33221C;
+  --nav-text:     #FFFFFF;
+  --nav-muted:    #B6BEC9;
+  --nav-hover:    #49342B;
+  --nav-divider:  #5B4338;
+  --nav-active-fill: #FF7638;
+  --nav-active-text: #0B0B0B;
   --selected-fill: var(--neutral-150);
 
   /* Neutrals - warm stone */
   --neutral-950: #171412;
-  --neutral-900: #1C1917;
+  --neutral-900: #0B0B0B;
   --neutral-800: #292524;
   --neutral-700: #44403C;
-  --neutral-600: #57534E;
+  --neutral-600: #67574E;
   --neutral-500: #78716C;
   --neutral-400: #A8A29E;
   --neutral-300: #D6D3D1;
@@ -159,7 +167,7 @@
 
   /* Surfaces */
   --surface-0: #FFFFFF;
-  --surface-page: #F7F6F2;
+  --surface-page: #FFF8F2;
   --surface-1: var(--neutral-50);
   --surface-2: var(--neutral-100);
   --surface-3: var(--neutral-200);
@@ -341,8 +349,8 @@ body {
 }
 
 .sidebar {
-  background: var(--surface-0);
-  border-right: 1px solid var(--border);
+  background: var(--nav-surface);
+  border-right: 1px solid var(--nav-divider);
 }
 
 /* --- The workspace button ------------------------------------------------ */
@@ -356,13 +364,13 @@ body {
 }
 .sidebar-brand-wordmark {
   display: block;
-  width: 134px;
+  width: 118px;
   height: auto;
 }
 .sidebar-brand-symbol {
   display: none;
   width: 30px;
-  height: 30px;
+  height: auto;
 }
 @media (min-width: 1024px) {
   .sidebar-collapsed .sidebar-product-brand,
@@ -379,7 +387,7 @@ body {
     display: block;
   }
 }
-.sidebar-ws { border-bottom: 1px solid var(--divider); }
+.sidebar-ws { border-bottom: 1px solid var(--nav-divider); }
 .sidebar-ws-btn {
   display: flex;
   align-items: center;
@@ -398,12 +406,12 @@ body {
   cursor: pointer;
   transition: background var(--dur-fast) ease;
 }
-.sidebar-ws-btn:hover { background: rgba(var(--scrim-rgb), 0.04); }
+.sidebar-ws-btn:hover { background: var(--nav-hover); }
 /* The way out of settings, in the switcher's slot. Quieter than the workspace
    name it stands in for — it is a door, not a title — and its mark is sized
    like the logo mark so the rows below line up the same in both modes. */
-.sidebar-back { color: var(--text-secondary); }
-.sidebar-back:hover { color: var(--text-primary); }
+.sidebar-back { color: var(--nav-muted); }
+.sidebar-back:hover { color: var(--nav-text); }
 .sidebar-back .sidebar-ws-name { font-weight: 600; }
 /* The logo mark's box, with nothing in it but the arrow: that is what puts the
    arrow on the same x as the glyphs below and keeps the block the switcher's
@@ -423,14 +431,14 @@ body {
   font-size: var(--fs-body-lg);
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: var(--text-primary);
+  color: var(--nav-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .sidebar-ws-chevron {
   flex-shrink: 0;
-  color: var(--text-ghost);
+  color: var(--nav-muted);
   transition: transform var(--dur-fast) ease;
 }
 .sidebar-ws-chevron.open { transform: rotate(180deg); }
@@ -622,19 +630,19 @@ body {
      on every page. */
   font-size: var(--fs-body-lg);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--nav-text);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
   transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 .sidebar-nav-item:hover {
-  background: rgba(var(--scrim-rgb), 0.04);
-  color: var(--text-primary);
+  background: var(--nav-hover);
+  color: var(--nav-text);
 }
 .sidebar-nav-item.active {
-  background: var(--selected-fill);
-  color: var(--ink);
+  background: var(--nav-active-fill);
+  color: var(--nav-active-text);
   font-weight: 600;
 }
 .sidebar-nav-label {
@@ -648,7 +656,7 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--text-ghost);
+  color: var(--nav-muted);
   padding: 14px 10px 4px;
 }
 
@@ -679,15 +687,15 @@ body {
   height: 20px;
   margin-right: 6px;
   border-radius: var(--radius-sm);
-  color: var(--text-ghost);
+  color: var(--nav-muted);
   opacity: 0;
   transition: opacity var(--dur-fast) ease, color var(--dur-fast) ease, background var(--dur-fast) ease;
 }
 .sidebar-section-label-wrap:hover .sidebar-section-action,
 .sidebar-section-action:focus-visible { opacity: 1; }
 .sidebar-section-action:hover {
-  background: rgba(var(--scrim-rgb), 0.06);
-  color: var(--text-secondary);
+  background: var(--nav-hover);
+  color: var(--nav-text);
 }
 
 /* The 20px square every channel row starts with, and the anchor the two
@@ -722,7 +730,7 @@ body {
 .sidebar-nav-pinned {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid var(--divider);
+  border-top: 1px solid var(--nav-divider);
 }
 
 /* The offer sits under the workspace's own channels, and its heading's 14px
@@ -773,7 +781,7 @@ body {
 .sidebar-footer {
   flex-shrink: 0;
   padding: 12px;
-  border-top: 1px solid var(--divider);
+  border-top: 1px solid var(--nav-divider);
 }
 .sidebar-footer-expanded { display: flex; align-items: center; gap: 4px; }
 .sidebar-footer-collapsed { display: none; flex-direction: column; align-items: center; gap: 8px; }
@@ -791,18 +799,18 @@ body {
   cursor: pointer;
   transition: background var(--dur-fast) ease;
 }
-.sidebar-account:hover { background: rgba(var(--scrim-rgb), 0.04); }
+.sidebar-account:hover { background: var(--nav-hover); }
 .sidebar-account-name {
   font-size: var(--fs-body);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--nav-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .sidebar-account-meta {
   font-size: var(--fs-2xs);
-  color: var(--text-ghost);
+  color: var(--nav-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -817,11 +825,11 @@ body {
   border: none;
   background: transparent;
   border-radius: var(--radius-md);
-  color: var(--text-ghost);
+  color: var(--nav-muted);
   cursor: pointer;
   transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
 }
-.sidebar-toggle:hover { background: var(--surface-2); color: var(--text-secondary); }
+.sidebar-toggle:hover { background: var(--nav-hover); color: var(--nav-text); }
 
 /* The unread count.
    Kept under its old name on purpose. This class and the markup around it are
@@ -837,8 +845,8 @@ body {
   padding: 1px 6px;
   box-sizing: border-box;
   border-radius: var(--radius-full);
-  background: var(--ink);
-  color: var(--text-inverse);
+  background: var(--nav-muted);
+  color: var(--nav-surface);
   font-size: var(--fs-2xs);
   font-weight: 700;
   line-height: 1.4;
@@ -1057,7 +1065,7 @@ body {
   height: 30px;
   border-radius: var(--radius-md);
   background: var(--primary);
-  color: white;
+  color: var(--cta-text);
   font-size: 13px;
   font-weight: 700;
   display: flex;
@@ -1067,6 +1075,7 @@ body {
 }
 img.sidebar-logo-mark {
   background: transparent;
+  object-fit: contain;
 }
 /* Size modifier.
    It has to be a component class rather than a Tailwind `w-7 h-7` on the call
@@ -1203,7 +1212,7 @@ img.sidebar-logo-mark {
 }
 .btn-pill-primary {
   background: var(--cta);
-  color: var(--text-inverse);
+  color: var(--cta-text);
   border: none;
   box-shadow: var(--shadow-primary);
 }
@@ -1762,7 +1771,7 @@ img.sidebar-logo-mark {
   transition: all var(--dur-base) var(--ease-out);
   letter-spacing: 0.005em;
   background: var(--cta);
-  color: var(--text-inverse);
+  color: var(--cta-text);
   box-shadow: var(--shadow-primary);
   width: 100%;
 }
@@ -1949,7 +1958,7 @@ img.sidebar-logo-mark {
   border-radius: var(--radius-full);
   cursor: pointer;
   background: var(--cta);
-  color: var(--text-inverse);
+  color: var(--cta-text);
   box-shadow: var(--shadow-primary);
   transition: all var(--dur-base) var(--ease-out);
 }

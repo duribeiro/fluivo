@@ -1,7 +1,7 @@
 """The colour roles (docs/design/HANDOFF.md §2.1), held in place.
 
-Orange is the signal for one thing: the screen's primary action. The only other
-place it may appear is the focus ring. Everything that used to borrow it to say
+Orange marks the screen's primary action, focus, and the selected row in the
+espresso sidebar. Interior selections keep their neutral roles. Everything that used to borrow it to say
 "selected", "current", "unread" or "sending" says so in ink, green, amber, blue
 or red now, because a second orange control on a screen reads as a second call
 to action.
@@ -139,8 +139,7 @@ def test_the_parser_sees_rules_inside_at_rules_and_skips_comments():
 
 
 def test_the_primary_button_fills_with_the_contrast_safe_orange():
-    """White on --brand-500 is 2.8:1; on --brand-600 it is 3.6:1. The button
-    reads --cta, and --cta is the darker step."""
+    """The Fluivo primary action uses the Figma orange with dark ink."""
     css = STYLES.read_text()
     root = css[css.index(":root {") : css.index("}", css.index(":root {"))]
 
@@ -148,3 +147,13 @@ def test_the_primary_button_fills_with_the_contrast_safe_orange():
     assert any(prelude == ".btn-pill-primary" and "var(--cta)" in body for prelude, body in _rules(css)), (
         ".btn-pill-primary no longer fills with --cta"
     )
+
+def test_fluivo_primary_and_navigation_match_the_brand_roles():
+    css = STYLES.read_text()
+    assert "--brand-600: #FF7638;" in css
+    assert "--cta-text:     #0B0B0B;" in css
+    assert "--nav-surface:  #33221C;" in css
+    rules = dict(_rules(css))
+    assert "color: var(--cta-text)" in rules[".btn-pill-primary"]
+    assert "background: var(--nav-active-fill)" in rules[".sidebar-nav-item.active"]
+    assert "color: var(--nav-active-text)" in rules[".sidebar-nav-item.active"]
