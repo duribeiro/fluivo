@@ -40,6 +40,20 @@ Fluxos, Sequências, Modelos, Envios em massa (Broadcasts), Contatos (CRM) e Mé
 
 ## Identidade atualizada
 
-A referência de marca é a aplicação do produto em espresso e tangerina no [Figma](https://www.figma.com/design/xAQg7WJ2LIhFuVVm7FU3HO/Sem-titulo?node-id=36-52). A assinatura clara e a versão invertida foram exportadas dos vetores do próprio arquivo. O favicon em teste usa o símbolo oficial de dois balões com fundo e fluxo central vazados. A legibilidade do marrom diminui em abas escuras. A fonte Inter é servida pelo aplicativo com a licença OFL que acompanha o arquivo.
+A referência de marca é a aplicação do produto em espresso e tangerina no [Figma](https://www.figma.com/design/xAQg7WJ2LIhFuVVm7FU3HO/Sem-titulo?node-id=36-52). A assinatura clara e a versão invertida foram exportadas dos vetores do próprio arquivo. O favicon usa o balão tangerina extraído do vetor oficial, mantendo o recorte vazado do fluxo. Ocupa toda a largura disponível e é legível em abas claras e escuras. A fonte Inter é servida pelo aplicativo com a licença OFL que acompanha o arquivo.
 
 A paleta foi aplicada aos tokens existentes, preservando a estrutura e os controles do BrightBean. Os botões primários usam tangerina com texto escuro. Toggles, caixas de seleção e controles selecionados usam espresso. A navegação permanece branca, com seleção em tom neutro suave. Os indicadores de conclusão e progresso usam tangerina. As cores semânticas continuam reservadas aos estados. O menu de conta permite alternar a aparência clara e escura, com a preferência persistida no navegador e os mesmos tokens semânticos nos componentes.
+
+### Papéis das cores
+
+| Cor | Token e valor no tema claro | Aplicação |
+| --- | --- | --- |
+| Tangerina | `--brand-500` · `#FF7638` | Ações primárias, progresso, conclusão e foco |
+| Espresso | `--control-selected` · `#33221C` | Controles ativos, seleção, identidade e navegação |
+| Verde-oliva | `--success-500` · `#94A43F` | Publicado e ativo, conectado, entrega bem-sucedida |
+| Âmbar | `--warning-500` · `#EAB308` | Inativo, pausado, pendente e atenção |
+| Cinza | `--neutral-400` · `#A8A29E` | Rascunho, arquivado e estado neutro |
+| Azul | `--info-500` · `#3B82F6` | Informação, agendamento e operação em andamento |
+| Vermelho | `--error-500` · `#EF4444` | Erro, bloqueio e falha |
+
+As bolinhas e os rótulos de estado usam os mesmos tokens em cartões, cabeçalhos de grupo e linhas de Fluxos. Seu texto é legível independentemente da cor, usando os tokens de texto semântico. O tema escuro ajusta contraste e superfícies, mantendo os mesmos significados. Os indicadores dos grupos ficam centralizados verticalmente junto do título e da contagem em um único cabeçalho.

@@ -33,11 +33,11 @@ is what scrolls and a scroll event never bubbles out of it.
 {% endif %}
 {% else %}
 {% for group in groups %}
-<div class="flex items-center gap-2 mb-2.5">
+<h2 class="section-eyebrow flex items-center gap-2 mb-2.5">
     <span class="dot dot-{{ group.tone }}" aria-hidden="true"></span>
-    <h2 class="section-eyebrow">{{ group.label }}</h2>
-    <span class="section-eyebrow" style="color: var(--text-tertiary);">{{ group.flows|length }}</span>
-</div>
+    <span>{{ group.label }}</span>
+    <span style="color: var(--text-tertiary);">{{ group.flows|length }}</span>
+</h2>
 <div class="card overflow-hidden mb-6">
     {% for flow in group.flows %}
     <div class="list-row flex-wrap" x-data="{ ...bbRowMenu(), renaming: false }">
