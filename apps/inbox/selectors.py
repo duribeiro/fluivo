@@ -34,6 +34,7 @@ from uuid import UUID
 from django.db.models import Count, DateTimeField, Exists, F, Max, OuterRef, Q, QuerySet, Subquery, Value
 from django.db.models.functions import Coalesce
 
+from apps.common.platforms import Platform
 from apps.contacts.models import Contact
 from apps.inbox.models import (
     ConversationLabel,
@@ -59,6 +60,8 @@ __all__ = [
     "DRY_RUN_SAMPLE",
     "deferred_version",
     "dry_run",
+    "inbox_conversations",
+    "inbox_messages",
     "failed_replies_for",
     "label_usage",
     "labels_by_conversation",
@@ -107,6 +110,29 @@ LIST_LIMIT = 100
 MAX_SEARCH_CHARS = 100
 
 
+# Channels whose conversations support private messages. Public YouTube
+# comments are retained for contact activity and campaign analytics.
+INBOX_PLATFORMS = (Platform.TELEGRAM, Platform.INSTAGRAM, Platform.MESSENGER, Platform.WHATSAPP, Platform.SMS, Platform.EMAIL)
+
+
+def inbox_messages(workspace: Any) -> QuerySet[Message]:
+    """Private messages and internal notes, excluding public comment records."""
+    return Message.objects.for_workspace(workspace).filter(channel_connection__platform__in=INBOX_PLATFORMS).filter(
+        Q(body__external_context__public_comment__isnull=True) | ~Q(body__external_context__public_comment=True)
+    )
+
+
+def inbox_conversations(workspace: Any) -> QuerySet[Conversation]:
+    """Private channels, including empty threads opened before the first send."""
+    public = Message.objects.for_workspace(workspace).filter(
+        conversation_id=OuterRef("pk"), body__external_context__public_comment=True
+    )
+    private = inbox_messages(workspace).filter(conversation_id=OuterRef("pk"))
+    return Conversation.objects.for_workspace(workspace).filter(channel_connection__platform__in=INBOX_PLATFORMS).filter(
+        ~Exists(public) | Exists(private)
+    )
+
+
 def conversations_for(
     workspace: Any,
     *,
@@ -132,7 +158,7 @@ def conversations_for(
     polled every three seconds is a different cost, and a different feature.
     """
     rows = (
-        Conversation.objects.for_workspace(workspace)
+        inbox_conversations(workspace)
         .select_related("contact", "channel_connection", "assignee")
         .prefetch_related("contact__channel_identities")
         # nulls_last is not decoration. ``open_conversation`` creates a thread
@@ -156,7 +182,7 @@ def conversations_for(
         handle = term.lstrip("@").strip()
         if handle:
             identities = ContactChannelIdentity.objects.for_workspace(workspace).filter(
-                contact_id=OuterRef("contact_id"), platform__in=("instagram", "messenger", "youtube")
+                contact_id=OuterRef("contact_id"), platform__in=("instagram", "messenger")
             ).filter(
                 Q(platform_user_id__icontains=handle)
                 | Q(extra__username__icontains=handle)
@@ -234,7 +260,7 @@ def with_unread(rows: QuerySet[Conversation], *, workspace: Any, viewer: Any) ->
     other row.
     """
     cursor = ConversationRead.objects.for_workspace(workspace).filter(conversation=OuterRef("pk"), user=viewer)
-    inbound_since = Message.objects.for_workspace(workspace).filter(
+    inbound_since = inbox_messages(workspace).filter(
         conversation=OuterRef("pk"),
         direction=MessageDirection.IN,
         # ``read_cursor`` is annotated one step earlier so this OuterRef has
@@ -258,7 +284,7 @@ def unread_count_for(workspace: Any, viewer: Any) -> int:
     the workspace on every page load; the slice lets Postgres stop as soon as it
     has enough rows to fill a two-digit badge, which is all the badge can say.
     """
-    rows = Conversation.objects.for_workspace(workspace).filter(state=ConversationState.OPEN)
+    rows = inbox_conversations(workspace).filter(state=ConversationState.OPEN)
     # Q() rather than a keyword argument: ``unread`` is an annotation, and
     # django-stubs resolves keyword lookups against the model's real fields.
     unread = with_unread(rows, workspace=workspace, viewer=viewer).filter(Q(unread=True))
@@ -283,7 +309,7 @@ def last_messages_by_conversation(workspace: Any, conversations: list[Conversati
     if not ids:
         return {}
     rows = (
-        Message.objects.for_workspace(workspace)
+        inbox_messages(workspace)
         .filter(conversation_id__in=ids)
         .order_by("conversation_id", "-created_at", "-id")
         .distinct("conversation_id")
@@ -311,7 +337,7 @@ def thread_messages(workspace: Any, conversation: Conversation, *, limit: int) -
     backwards — then reversed in Python, which is free at these sizes and beats
     an ascending ``OFFSET`` on exactly the long threads this exists for.
     """
-    rows = Message.objects.for_workspace(workspace).filter(conversation=conversation)
+    rows = inbox_messages(workspace).filter(conversation=conversation)
     page = list(rows.order_by("-created_at", "-id")[: limit + 1])
     has_more = len(page) > limit
     page = page[:limit]
@@ -379,7 +405,7 @@ def conversation_version(workspace: Any, conversation: Conversation) -> tuple[An
     message row.
     """
     messages = (
-        Message.objects.for_workspace(workspace)
+        inbox_messages(workspace)
         .filter(conversation=conversation)
         .aggregate(latest=Max("updated_at"), total=Count("id"))
     )
@@ -429,7 +455,7 @@ def last_execution_for(workspace: Any, contact: Contact, conversation: Conversat
     # reaches directly — a long conversation's history is not rescanned on every
     # panel refresh to count one run's handful.
     sent = (
-        Message.objects.for_workspace(workspace)
+        inbox_messages(workspace)
         .filter(
             conversation=conversation,
             created_at__gte=execution.created_at,
@@ -597,7 +623,7 @@ def dry_run(workspace: Any, condition: dict[str, Any]) -> tuple[list[Message], i
     from apps.inbox.rules import RuleInput, compile_rule, matches_shallow
 
     sample = list(
-        Message.objects.for_workspace(workspace)
+        inbox_messages(workspace)
         .filter(direction=MessageDirection.IN, internal=False)
         .select_related("conversation", "conversation__contact", "channel_connection")
         .order_by("-created_at")[:DRY_RUN_SAMPLE]

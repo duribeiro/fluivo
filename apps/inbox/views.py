@@ -29,7 +29,7 @@ from typing import Any
 
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, HttpResponseNotModified
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -159,7 +159,7 @@ def _filters(request: WorkspaceRequest) -> dict[str, Any]:
 
 def _conversation(request: WorkspaceRequest, conversation_id: Any) -> Conversation:
     """One thread of this workspace, or 404 — never 403 (SECURITY-BASELINE §1)."""
-    return get_scoped_object_or_404(Conversation, request.workspace, pk=conversation_id)
+    return get_object_or_404(selectors.inbox_conversations(request.workspace), pk=conversation_id)
 
 
 def _rows_context(request: WorkspaceRequest) -> tuple[dict[str, Any], Any]:
@@ -227,7 +227,7 @@ def _row_preview(message: Message | None) -> str:
 
 
 def _connections(request: WorkspaceRequest) -> list[ChannelConnection]:
-    return list(ChannelConnection.objects.for_workspace(request.workspace).order_by("platform", "display_name"))
+    return list(ChannelConnection.objects.for_workspace(request.workspace).filter(platform__in=selectors.INBOX_PLATFORMS).order_by("platform", "display_name"))
 
 
 def _assignee_options(request: WorkspaceRequest) -> list[dict[str, str]]:
@@ -939,7 +939,7 @@ def retry(request: WorkspaceRequest, workspace_id: str, conversation_id: str, me
     reopened since.
     """
     conversation = _conversation(request, conversation_id)
-    original = get_scoped_object_or_404(Message, request.workspace, pk=message_id, conversation=conversation)
+    original = get_object_or_404(selectors.inbox_messages(request.workspace), pk=message_id, conversation=conversation)
     if (
         original.status != MessageStatus.FAILED
         or original.internal
@@ -1001,7 +1001,7 @@ def media(
     browser cache — so this composes the same two helpers under its own policy.
     """
     conversation = _conversation(request, conversation_id)
-    message = get_scoped_object_or_404(Message, request.workspace, pk=message_id, conversation=conversation)
+    message = get_object_or_404(selectors.inbox_messages(request.workspace), pk=message_id, conversation=conversation)
 
     body = message.body if isinstance(message.body, dict) else {}
     # SPEC §6.3: a message the platform asked us to retract. ``redacted_body()``
@@ -1236,7 +1236,7 @@ def bulk_label(request: WorkspaceRequest, workspace_id: str) -> HttpResponse:
     # rather than trusted from the DOM.
     wanted = request.POST.getlist("conversation")[: selectors.LIST_LIMIT]
     conversations = list(
-        Conversation.objects.for_workspace(request.workspace).filter(pk__in=[_uuid(v) for v in wanted if _uuid(v)])
+        selectors.inbox_conversations(request.workspace).filter(pk__in=[_uuid(v) for v in wanted if _uuid(v)])
     )
     removing = (request.POST.get("action") or "").strip() == "remove"
 

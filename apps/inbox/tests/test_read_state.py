@@ -12,15 +12,65 @@ from typing import Any
 import pytest
 from django.utils import timezone
 
+from apps.common.platforms import Platform
 from apps.contacts.models import Contact
+from apps.inbox import selectors
 from apps.inbox.models import ConversationRead
 from apps.inbox.selectors import unread_count_for
 from apps.inbox.services import mark_read
-from apps.messaging.models import Conversation
+from apps.messaging.models import Conversation, Message, MessageDirection, MessageStatus
 from apps.messaging.services import close_conversation, open_conversation
 from apps.messaging.tests.conftest import make_connection
 
 pytestmark = pytest.mark.django_db
+
+
+def test_inbox_keeps_public_comments_out_of_lists_threads_and_counts(tenancy, agent_client, url_for):
+    workspace = tenancy.workspace
+    instagram = make_connection(workspace, platform=Platform.INSTAGRAM)
+    messenger = make_connection(workspace, platform=Platform.MESSENGER)
+    youtube = make_connection(workspace, platform=Platform.YOUTUBE)
+
+    def thread(connection, name):
+        contact = Contact.objects.create(workspace=workspace, first_name=name)
+        return open_conversation(workspace=workspace, contact=contact, connection=connection)
+
+    def message(conversation, text, *, public=False):
+        body = {"blocks": [{"type": "text", "text": text}]}
+        if public:
+            body["external_context"] = {"public_comment": True}
+        return Message.objects.create(
+            conversation=conversation,
+            direction=MessageDirection.IN,
+            status=MessageStatus.DELIVERED,
+            body=body,
+            idempotency_key=text,
+        )
+
+    direct = thread(instagram, "DirectOnly")
+    mixed = thread(messenger, "MixedContact")
+    public_only = thread(instagram, "PublicInstagram")
+    public_youtube = thread(youtube, "PublicYouTube")
+    message(direct, "Private Instagram message")
+    message(mixed, "Private Messenger message")
+    message(mixed, "Public Facebook comment", public=True)
+    message(public_only, "Public Instagram comment", public=True)
+    message(public_youtube, "Public YouTube comment", public=True)
+
+    viewer = tenancy.user_for("agent")
+    assert set(selectors.conversations_for(workspace, viewer=viewer).values_list("pk", flat=True)) == {direct.pk, mixed.pk}
+    assert unread_count_for(workspace, viewer) == 2
+    response = agent_client.get(url_for("list"))
+    assert response.status_code == 200
+    assert response.context["views"][0]["count"] == 2
+    assert youtube not in response.context["connections"]
+    assert b"PublicYouTube" not in response.content and b"PublicInstagram" not in response.content
+    assert agent_client.get(url_for("thread", conversation_id=public_youtube.pk)).status_code == 404
+    assert agent_client.get(url_for("thread", conversation_id=public_only.pk)).status_code == 404
+    mixed_page = agent_client.get(url_for("thread", conversation_id=mixed.pk))
+    assert b"Private Messenger message" in mixed_page.content
+    assert b"Public Facebook comment" not in mixed_page.content
+    assert Message.objects.for_workspace(workspace).count() == 5
 
 
 class TestTheCursor:
