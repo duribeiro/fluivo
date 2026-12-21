@@ -42,18 +42,18 @@ from apps.api.routers import catalog, contacts, messages
 __all__ = ["api"]
 
 DESCRIPTION = """
-The BrightBean Chat public API. Authenticate with an API key issued from
-**Settings → Organization → API Keys**:
+API pública do Fluivo. Autentique-se com uma chave criada em
+**Configurações → Organização → Chaves de API**:
 
     Authorization: Bearer bb_...
 
-Every key is scoped to one workspace; there is no cross-workspace call. Rate
-limit is 10 requests per second per key. See `/api/v1/docs` for the full
-reference, including outbound-webhook signature verification.
+Cada chave tem acesso a um único espaço de trabalho. O limite é de 10
+requisições por segundo por chave. Consulte `/api/v1/docs` para a referência
+completa, incluindo a verificação de assinaturas dos webhooks enviados.
 """.strip()
 
 api = NinjaAPI(
-    title="BrightBean Chat API",
+    title="Fluivo API",
     version="1.0.0",
     description=DESCRIPTION,
     auth=ApiKeyAuth(),

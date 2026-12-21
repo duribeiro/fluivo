@@ -410,7 +410,7 @@ def send_test_event(webhook: Any) -> Any:
         webhook,
         delivery_id=str(uuid.uuid4()),
         event=_TEST_EVENT,
-        data={"message": "This is a test delivery from BrightBean Chat."},
+        data={"message": "Este é um envio de teste do Fluivo."},
         occurred_at=timezone.now().isoformat(),
         attempt=1,
         timeout=settings.API_WEBHOOK_TEST_TIMEOUT_SECONDS,

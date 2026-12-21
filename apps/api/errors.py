@@ -108,7 +108,7 @@ def register_exception_handlers(api: Any) -> None:
             "A valid API key is required.",
             status=401,
         )
-        response["WWW-Authenticate"] = 'Bearer realm="BrightBean Chat API"'
+        response["WWW-Authenticate"] = 'Bearer realm="Fluivo API"'
         return response
 
     @api.exception_handler(PermissionDenied)

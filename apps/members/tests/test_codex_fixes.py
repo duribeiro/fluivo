@@ -129,7 +129,7 @@ class TestOneOrganizationPerAccount:
     def test_accepting_into_a_second_org_is_refused(self, tenancy, other_tenancy):
         invitation = _invite(tenancy, email=other_tenancy.owner.email)
 
-        with pytest.raises(MembershipError, match="already belongs to"):
+        with pytest.raises(MembershipError, match="já pertence à organização"):
             accept_invitation(invitation, other_tenancy.owner)
 
     def test_no_membership_is_left_behind(self, tenancy, other_tenancy):
@@ -234,7 +234,7 @@ class TestWorkspaceAdminCanInvite:
     def test_the_form_is_offered_to_them(self, tenancy, client_for):
         content = client_for(tenancy.user_for("admin")).get("/organization/members/").content
 
-        assert b"Invite someone" in content
+        assert "Convidar alguém".encode() in content
 
     def test_they_cannot_invite_with_no_workspace(self, tenancy):
         with pytest.raises(MembershipError, match="at least one workspace"):
@@ -314,7 +314,7 @@ class TestRenamingOntoAnExistingName:
         )
 
         assert response.status_code == 200
-        assert b"already has that name" in response.content
+        assert "Já existe outro espaço de trabalho com esse nome".encode() in response.content
 
     def test_renaming_to_its_own_name_is_fine(self, tenancy, client_for):
         client_for(tenancy.user_for("admin")).post(

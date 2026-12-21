@@ -45,7 +45,7 @@ def shell_urls(tenancy):
 @pytest.mark.django_db
 class TestPublicEntryPoint:
     """CI boots the compose stack from a checkout with no .env and runs
-    `curl -fsSL / | grep -q "BrightBean Chat"`.
+    `curl -fsSL / | grep -q "Fluivo"`.
 
     Issue #31 made `/` a router that sends anonymous visitors to the login
     page, and added `-L` so the assertion follows that redirect. So the string
@@ -61,7 +61,7 @@ class TestPublicEntryPoint:
 
     def test_the_login_page_carries_the_product_name(self, client):
         """What CI's grep actually lands on after following the redirect."""
-        assert b"BrightBean Chat" in client.get("/accounts/login/").content
+        assert b"Fluivo" in client.get("/accounts/login/").content
 
     def test_following_the_redirect_reaches_a_200(self, client):
         """`curl -fsSL` fails on a non-2xx even after following."""
@@ -1273,7 +1273,7 @@ class TestErrorPages:
         response = client.get("/no-such-page")
 
         assert response.status_code == 404
-        assert b"404 Not Found" in response.content
+        assert "404 Página não encontrada".encode() in response.content
 
     @pytest.mark.parametrize("name", ["403.html", "404.html", "500.html"])
     def test_error_templates_render_standalone(self, name):
@@ -1284,11 +1284,11 @@ class TestErrorPages:
 
         html = get_template(name).render({})
 
-        assert "BrightBean Chat" in html
+        assert "Fluivo" in html
 
     @pytest.mark.parametrize(
         ("name", "heading"),
-        [("403.html", "403 Forbidden"), ("404.html", "404 Not Found"), ("500.html", "500 Server Error")],
+        [("403.html", "403 Acesso negado"), ("404.html", "404 Página não encontrada"), ("500.html", "500 Erro interno do servidor")],
     )
     def test_each_error_page_keeps_its_heading(self, name, heading):
         from django.template.loader import get_template

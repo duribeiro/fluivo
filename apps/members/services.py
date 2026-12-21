@@ -306,9 +306,9 @@ def accept_invitation(invitation: Invitation, user: Any, *, require_email_match:
     other = OrgMembership.objects.filter(user=user).exclude(organization=invitation.organization).first()
     if other is not None:
         raise MembershipError(
-            f"This account already belongs to {other.organization.name}. "
-            "BrightBean Chat supports one organization per account, so leave that one first "
-            "or accept this invitation from a different account."
+            f"Esta conta já pertence à organização {other.organization.name}. "
+            "O Fluivo permite uma organização por conta. Saia da organização atual "
+            "ou aceite este convite com outra conta."
         )
 
     OrgMembership.objects.get_or_create(
@@ -407,7 +407,7 @@ def send_invite_email(invitation: Invitation, token: str) -> None:
     }
     try:
         message = EmailMultiAlternatives(
-            subject=f"You have been invited to {invitation.organization.name} on BrightBean Chat",
+            subject=f"Você recebeu um convite para participar de {invitation.organization.name} no Fluivo",
             body=render_to_string("members/email/invite.txt", context),
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[invitation.email],

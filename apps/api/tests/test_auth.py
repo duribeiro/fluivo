@@ -54,7 +54,7 @@ class TestBearerResolution:
         assert response.json() == {
             "error": {"code": "unauthenticated", "message": "A valid API key is required.", "detail": {}}
         }
-        assert response["WWW-Authenticate"] == 'Bearer realm="BrightBean Chat API"'
+        assert response["WWW-Authenticate"] == 'Bearer realm="Fluivo API"'
 
     def test_a_revoked_key_stops_working_immediately(self, client, tenancy, api_key):
         key, plaintext = api_key

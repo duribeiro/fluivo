@@ -60,7 +60,7 @@ class TestRoot:
         response = client.get("/accounts/login/")
 
         assert response.status_code == 200
-        assert b"BrightBean Chat" in response.content
+        assert b"Fluivo" in response.content
 
 
 @pytest.mark.django_db
@@ -69,7 +69,7 @@ class TestErrorTemplates:
         response = client.get("/no-such-page")
 
         assert response.status_code == 404
-        assert b"404 Not Found" in response.content
+        assert "404 Página não encontrada".encode() in response.content
 
     @pytest.mark.parametrize("name", ["403.html", "404.html", "500.html"])
     def test_error_templates_exist(self, name):

@@ -1,4 +1,4 @@
-{{ invited_by.display_name|default:"Someone" }} convidou você para participar de {{ org_name }} no Fluivo.
+{{ invited_by.display_name|default:"Alguém" }} convidou você para participar de {{ org_name }} no Fluivo.
 
 Aceitar convite:
 {{ accept_url }}

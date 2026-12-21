@@ -23,7 +23,7 @@ class TestOpenApi:
 
         assert response.status_code == 200
         schema = json.loads(response.content)
-        assert schema["info"]["title"] == "BrightBean Chat API"
+        assert schema["info"]["title"] == "Fluivo API"
         assert schema["info"]["version"] == "1.0.0"
 
     def test_it_lists_every_documented_endpoint(self, client):

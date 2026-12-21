@@ -41,6 +41,7 @@ class TestCreateInvitation:
         assert invitation.email == "new.person@example.test"
         assert invitation.expires_at > timezone.now()
         assert len(mail.outbox) == 1
+        assert mail.outbox[0].subject == f"Você recebeu um convite para participar de {tenancy.organization.name} no Fluivo"
 
     def test_nobody_can_invite_an_owner(self, tenancy):
         with pytest.raises(MembershipError, match="organization owner"):
