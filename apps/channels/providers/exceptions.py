@@ -23,13 +23,14 @@ class AdapterError(Exception):
 class APIError(AdapterError):
     """A platform API rejected the request."""
 
-    def __init__(self, message: str, *, status_code: int | None = None, code: str = "", category: str = "") -> None:
+    def __init__(self, message: str, *, status_code: int | None = None, code: str = "", category: str = "", subcode: str = "") -> None:
         super().__init__(message)
         self.status_code = status_code
         #: The platform's own error code where it publishes one, e.g. Meta's
         #: ``error.code``. Empty when the platform gave nothing machine-readable.
         self.code = code
         self.category = category
+        self.subcode = subcode
 
     def __str__(self) -> str:
         detail = ", ".join(

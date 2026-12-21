@@ -8,10 +8,12 @@ a process loss after that reservation can never cause a second send.
 import hashlib
 import hmac
 import json
+import logging
 import re
 from datetime import timedelta
 from typing import Any
 
+import httpx
 from django.db import connection as database
 from django.db import transaction
 from django.db.models import Q
@@ -69,6 +71,27 @@ RECOVERY_KEYS = {
 }
 RECOVERY_TEXT = "Te enviei no Direct. Se não apareceu, dá uma olhada em Solicitações."
 RECOVERY_DEADLINE = timedelta(days=7)
+COMMENT_SEND_TIMEOUT = 12.0  # Background dispatch, matching the existing Instagram worker.
+logger = logging.getLogger(__name__)
+
+
+def _failure(error: Exception | None = None) -> dict[str, Any]:
+    """Keep machine-readable evidence, never the provider's raw response or message."""
+    if isinstance(error, APIError):
+        detail: dict[str, Any] = {"kind": "provider_error"}
+        if error.status_code is not None:
+            detail["http_status"] = error.status_code
+        else:
+            detail["kind"] = "timeout" if isinstance(error.__cause__, httpx.TimeoutException) else "transport_error"
+        for key, value in (("code", error.code), ("subcode", error.subcode)):
+            if isinstance(value, str) and re.fullmatch(r"[0-9]{1,20}", value):
+                detail[key] = value
+        if error.category == "private_reply_refused":
+            detail["category"] = error.category
+        return detail
+    if isinstance(error, (TimeoutError, httpx.TimeoutException)):
+        return {"kind": "timeout"}
+    return {"kind": "unexpected_error" if error else "unconfirmed_response"}
 
 
 def _payload(value: Any) -> dict[str, Any]:
@@ -236,7 +259,8 @@ def _reserve(data: dict[str, Any], phase: str) -> ExternalCampaignComment | None
 
 
 def _finish(
-    receipt: ExternalCampaignComment, phase: str, reply: dict[str, Any] | None, *, refused: bool = False
+    receipt: ExternalCampaignComment, phase: str, reply: dict[str, Any] | None, *, refused: bool = False,
+    failure: dict[str, Any] | None = None,
 ) -> None:
     with transaction.atomic():
         field = f"{phase}_state"
@@ -245,23 +269,29 @@ def _finish(
         if isinstance(reply, dict) and "error" not in reply:
             if phase == "private":
                 mid, recipient = reply.get("message_id"), reply.get("recipient_id")
-                confirmed = (
+                valid_mid = (
                     isinstance(mid, str)
                     and 0 < len(mid) <= 1024
                     and mid.isascii()
                     and mid.isprintable()
                     and not any(char.isspace() for char in mid)
-                    and isinstance(recipient, str)
+                )
+                valid_recipient = (
+                    isinstance(recipient, str)
                     and recipient.isascii()
                     and recipient.isdecimal()
                     and len(recipient) <= 30
                     and bool(recipient.lstrip("0"))
                     and recipient != receipt.comment.channel_connection.external_id
                 )
-                if confirmed:
+                if valid_mid:
                     receipt.provider_message_id = mid
+                    fields.append("provider_message_id")
+                if valid_recipient:
                     receipt.provider_recipient_id = recipient
-                    fields.extend(["provider_message_id", "provider_recipient_id"])
+                    fields.append("provider_recipient_id")
+                confirmed = valid_mid and valid_recipient
+                if confirmed:
                     guards.mark_private_reply_sent(receipt.comment)
             else:
                 reply_id = reply.get("id")
@@ -276,6 +306,11 @@ def _finish(
         state = ExternalCommentState.CONFIRMED if confirmed else ExternalCommentState.AMBIGUOUS
         if phase == "private" and refused:
             state = ExternalCommentState.REFUSED
+        if not confirmed:
+            detail = failure or _failure()
+            receipt.failure_detail = {**receipt.failure_detail, phase: detail}
+            fields.append("failure_detail")
+            logger.warning("Instagram comment receipt %s phase=%s state=%s failure=%s", receipt.pk, phase, state, detail)
         setattr(receipt, field, state)
         receipt.save(update_fields=fields)
 
@@ -292,22 +327,25 @@ def dispatch(payload: Any) -> dict[str, Any]:
         if receipt is None:
             continue
         refused = False
+        failure = None
         try:
             if phase == "private":
-                reply = instagram.call(token, "me/messages", _message(data), classify_privacy_refusal=True)
+                reply = instagram.call(token, f"{channel.external_id}/messages", _message(data), timeout=COMMENT_SEND_TIMEOUT, classify_privacy_refusal=True)
             else:
                 text = (
                     data["refusal_public_text"]
                     if receipt.private_state == ExternalCommentState.REFUSED
                     else data["public_text"]
                 )
-                reply = instagram.call(token, f"{data['comment_id']}/replies", {"message": text})
+                reply = instagram.call(token, f"{data['comment_id']}/replies", {"message": text}, timeout=COMMENT_SEND_TIMEOUT)
         except APIError as error:
             refused = phase == "private" and error.status_code == 400 and error.category == "private_reply_refused"
+            failure = _failure(error)
             reply = None
-        except Exception:  # A provider transport failure cannot prove that the reply did not happen.
+        except Exception as error:  # A provider transport failure cannot prove that the reply did not happen.
+            failure = _failure(error)
             reply = None
-        _finish(receipt, phase, reply, refused=refused)
+        _finish(receipt, phase, reply, refused=refused, failure=failure)
     receipt = _receipt(data)
     if receipt is None:
         raise HandoffRejectedError("Recibo do comentário indisponível.")
@@ -475,9 +513,11 @@ def recover(payload: Any) -> dict[str, Any]:
         receipt.recovery_state = ExternalCommentRecoveryState.PROCESSING
         receipt.save(update_fields=["recovery_state", "updated_at"])
     reply = None
+    failure = None
     try:
-        reply = instagram.call(token, f"{receipt.comment.comment_id}/replies", {"message": RECOVERY_TEXT})
-    except Exception:  # A timeout or exception cannot prove the public reminder was not posted.
+        reply = instagram.call(token, f"{receipt.comment.comment_id}/replies", {"message": RECOVERY_TEXT}, timeout=COMMENT_SEND_TIMEOUT)
+    except Exception as error:  # A timeout or exception cannot prove the public reminder was not posted.
+        failure = _failure(error)
         reply = None
     reply_id = reply.get("id") if isinstance(reply, dict) and "error" not in reply else None
     if (
@@ -491,5 +531,8 @@ def recover(payload: Any) -> dict[str, Any]:
         receipt.recovery_confirmed_at = timezone.now()
     else:
         receipt.recovery_state = ExternalCommentRecoveryState.AMBIGUOUS
-    receipt.save(update_fields=["recovery_state", "provider_recovery_reply_id", "recovery_confirmed_at", "updated_at"])
+        detail = failure or _failure()
+        receipt.failure_detail = {**receipt.failure_detail, "recovery": detail}
+        logger.warning("Instagram comment receipt %s phase=recovery state=ambiguous failure=%s", receipt.pk, detail)
+    receipt.save(update_fields=["recovery_state", "provider_recovery_reply_id", "recovery_confirmed_at", "failure_detail", "updated_at"])
     return _recovery_result(receipt)

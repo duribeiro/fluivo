@@ -115,6 +115,7 @@ def request_json(
             status_code=response.status_code,
             code=_error_code(response) if response.status_code >= httpx.codes.BAD_REQUEST else "",
             category=classify_error(response) if classify_error is not None else "",
+            subcode=_error_subcode(response),
         )
 
     try:
@@ -214,6 +215,17 @@ def _error_code(response: httpx.Response) -> str:
     if body.get("code") is not None:
         return str(body["code"])[:64]
     return ""
+
+
+def _error_subcode(response: httpx.Response) -> str:
+    """Read Meta's optional numeric subcode without exposing the provider response."""
+    try:
+        body = response.json()
+    except ValueError:
+        return ""
+    error = body.get("error") if isinstance(body, dict) else None
+    value = error.get("error_subcode") if isinstance(error, dict) else None
+    return str(value)[:20] if type(value) is int else ""
 
 
 class Adapter(ABC):

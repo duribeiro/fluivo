@@ -683,6 +683,7 @@ class ExternalCampaignComment(WorkspaceScopedModel):
     )
     provider_recovery_reply_id = models.CharField(max_length=30, blank=True)
     recovery_confirmed_at = models.DateTimeField(null=True, blank=True)
+    failure_detail = models.JSONField(default=dict, blank=True)
 
     class Meta:
         constraints = [
