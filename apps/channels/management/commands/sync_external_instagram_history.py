@@ -23,6 +23,9 @@ ACCOUNT_ID = re.compile(r"[0-9]{1,30}")
 THREAD_ID = re.compile(r"[A-Za-z0-9_=-]{1,200}")
 MESSAGE_FIELDS = "id,from,to,created_time,message,attachments"
 HISTORY_CURSOR = "instagram_history_cursor"
+HISTORY_PROGRESS = "instagram_history_progress"
+SNAPSHOT_CURSOR = "instagram_snapshot_cursor"
+RETRY_AFTER = "instagram_history_retry_after"
 LIVE_DELIVERY_GRACE = timedelta(minutes=15)
 
 
@@ -73,51 +76,79 @@ def _cursor(response):
     return cursor
 
 
-def _expand_messages(thread, token, counts):
-    ident = thread.get("id")
-    if not isinstance(ident, str) or not THREAD_ID.fullmatch(ident):
-        raise ValueError("Invalid conversation id")
-    result = thread.get("messages") or {}
-    messages = list(result.get("data") or [])
-    seen = set()
-    while cursor := _cursor(result):
-        if cursor in seen:
-            if not result.get("data"):
-                # Graph can expose the same next cursor on its final empty page.
-                break
-            raise ValueError("Repeated message cursor")
-        seen.add(cursor)
-        result = instagram.call(token, f"{ident}/messages", method="GET", params={"fields": MESSAGE_FIELDS, "after": cursor, "limit": 100}, timeout=30)
-        counts["message_pages"] += 1
-        messages.extend(result.get("data") or [])
-    return {**thread, "messages": {"data": messages}}
+def _project(connection, thread, result, counts, cutoff):
+    messages = []
+    for raw in result.get("data", []):
+        counts["messages_observed"] += 1
+        try:
+            occurred = datetime.fromisoformat(raw.get("created_time", ""))
+        except (ValueError, TypeError):
+            counts["messages_skipped"] += 1
+            continue
+        if timezone.is_naive(occurred):
+            counts["messages_skipped"] += 1
+            continue
+        if occurred >= cutoff:
+            # Give live dispatch and its provider receipt time to settle first.
+            counts["recent_deferred"] += 1
+            continue
+        messages.append(_normalize_message(raw))
+    project_thread(connection, {**thread, "messages": {"data": messages}}, counts, address_pattern=ACCOUNT_ID)
 
 
-def _checkpoint(connection, *, cursor, full_history, complete):
+def _checkpoint(connection, *, updates, remove=(), mark_synced=True):
     with transaction.atomic():
         current = ChannelConnection.objects.for_workspace(connection.workspace_id).select_for_update().get(pk=connection.pk)
         cache = dict(current.capabilities_cache or {})
-        cache["external_sync_at"] = timezone.now().isoformat()
-        if full_history:
-            if complete:
-                cache.pop(HISTORY_CURSOR, None)
-                cache["instagram_history_complete_at"] = timezone.now().isoformat()
-            else:
-                cache[HISTORY_CURSOR] = cursor
-                cache.pop("instagram_history_complete_at", None)
+        if mark_synced:
+            cache["external_sync_at"] = timezone.now().isoformat()
+        cache.update(updates)
+        for key in remove:
+            cache.pop(key, None)
         current.capabilities_cache = cache
         current.save(update_fields=["capabilities_cache", "updated_at"])
 
 
-def sync_history(connection, *, pages, full_history, restart=False, page_size=20):
+def _valid_thread(thread, account):
+    ident = thread.get("id")
+    people = (thread.get("participants") or {}).get("data", [])
+    participant_ids = [person.get("id") for person in people]
+    return (
+        isinstance(ident, str) and THREAD_ID.fullmatch(ident) is not None
+        and len(participant_ids) == 2 and account in participant_ids
+        and all(isinstance(value, str) and ACCOUNT_ID.fullmatch(value) for value in participant_ids)
+        and len(set(participant_ids)) == 2
+    )
+
+
+class RequestBudgetExhausted(Exception):
+    pass
+
+
+def sync_history(connection, *, pages, full_history, restart=False, page_size=20, snapshot=False, request_budget=20):
     if not ACCOUNT_ID.fullmatch(connection.external_id):
         raise ValueError("Invalid account")
     token = access_token(connection)
     if not token:
         raise ValueError("Missing provider credential")
     counts = Counter()
+    def read(path, params, timeout):
+        if counts["provider_requests"] >= request_budget:
+            raise RequestBudgetExhausted
+        counts["provider_requests"] += 1
+        return instagram.call(token, path, method="GET", params=params, timeout=timeout)
+
     cutoff = timezone.now() - LIVE_DELIVERY_GRACE
-    cursor = "" if restart or not full_history else (connection.capabilities_cache or {}).get(HISTORY_CURSOR, "")
+    cache = connection.capabilities_cache or {}
+    durable = full_history or snapshot
+    cursor_key = HISTORY_CURSOR if full_history else SNAPSHOT_CURSOR
+    completed_key = "instagram_history_complete_at" if full_history else "instagram_snapshot_complete_at"
+    if durable and cache.get(completed_key) and not restart:
+        return {"counts": {}, "complete": True, "error": None}
+    cursor = "" if restart or not durable else cache.get(cursor_key, "")
+    progress = cache.get(HISTORY_PROGRESS) if full_history and not restart else None
+    if restart and durable:
+        _checkpoint(connection, updates={}, remove=(cursor_key, completed_key, *((HISTORY_PROGRESS,) if full_history else ())))
     seen = {cursor} if cursor else set()
     error = None
     for _ in range(pages):
@@ -125,55 +156,71 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
         if cursor:
             params["after"] = cursor
         try:
-            response = instagram.call(token, f"{connection.external_id}/conversations", method="GET", params=params, timeout=45)
-            for thread in response.get("data", []):
-                # The original page is still useful if requesting older messages fails.
-                expansion_error = None
-                if full_history:
-                    try:
-                        thread = _expand_messages(thread, token, counts)
-                    except (APIError, ValueError) as exc:
-                        expansion_error = exc
-                messages = []
-                for raw in (thread.get("messages") or {}).get("data", []):
-                    counts["messages_observed"] += 1
-                    try:
-                        occurred = datetime.fromisoformat(raw.get("created_time", ""))
-                    except (ValueError, TypeError):
-                        counts["messages_skipped"] += 1
-                        continue
-                    if timezone.is_naive(occurred):
-                        counts["messages_skipped"] += 1
-                        continue
-                    if occurred >= cutoff:
-                        # Give live dispatch and its provider receipt time to settle first.
-                        counts["recent_deferred"] += 1
-                        continue
-                    messages.append(_normalize_message(raw))
+            if progress is None:
+                response = read(f"{connection.external_id}/conversations", params, 45)
+                next_cursor = _cursor(response)
+                if next_cursor and next_cursor in seen:
+                    if response.get("data"):
+                        raise ValueError("Repeated conversation cursor")
+                    next_cursor = ""
+                progress = {"next_cursor": next_cursor, "threads": []}
                 with transaction.atomic(), advisory_lock(f"external-instagram:{connection.pk}"):
-                    project_thread(connection, {**thread, "messages": {"data": messages}}, counts, address_pattern=ACCOUNT_ID)
-                if expansion_error is not None:
-                    raise expansion_error
-            next_cursor = _cursor(response)
-            if next_cursor and next_cursor in seen:
-                if response.get("data"):
-                    raise ValueError("Repeated conversation cursor")
-                next_cursor = ""
+                    for thread in response.get("data", []):
+                        if not _valid_thread(thread, connection.external_id):
+                            counts["threads_skipped"] += 1
+                            continue
+                        result = thread.get("messages") or {}
+                        _project(connection, thread, result, counts, cutoff)
+                        if full_history and (message_cursor := _cursor(result)):
+                            progress["threads"].append({"id": thread["id"], "participants": thread["participants"], "cursor": message_cursor, "seen": []})
+                    if full_history:
+                        _checkpoint(connection, updates={cursor_key: cursor, HISTORY_PROGRESS: progress})
+            while progress["threads"]:
+                thread = progress["threads"][0]
+                message_cursor = thread["cursor"]
+                result = read(f"{thread['id']}/messages", {"fields": MESSAGE_FIELDS, "after": message_cursor, "limit": 100}, 30)
+                counts["message_pages"] += 1
+                next_message_cursor = _cursor(result)
+                if next_message_cursor and next_message_cursor in (thread["seen"] + [message_cursor]):
+                    if result.get("data"):
+                        raise ValueError("Repeated message cursor")
+                    next_message_cursor = ""
+                with transaction.atomic(), advisory_lock(f"external-instagram:{connection.pk}"):
+                    _project(connection, thread, result, counts, cutoff)
+                    if next_message_cursor:
+                        thread["seen"].append(message_cursor)
+                        thread["cursor"] = next_message_cursor
+                    else:
+                        progress["threads"].pop(0)
+                    _checkpoint(connection, updates={cursor_key: cursor, HISTORY_PROGRESS: progress})
+            next_cursor = progress["next_cursor"]
         except APIError as exc:
             counts["provider_error"] += 1
             error = {"status": exc.status_code, "code": exc.code}
+            if exc.code in {"4", "17", "32", "613"} or exc.status_code == 429:
+                wait = max(3600, getattr(exc, "retry_after", None) or 0)
+                _checkpoint(connection, updates={RETRY_AFTER: (timezone.now() + timedelta(seconds=wait)).isoformat()}, mark_synced=False)
+            break
+        except RequestBudgetExhausted:
+            counts["budget_exhausted"] += 1
             break
         except ValueError:
             counts["pagination_error"] += 1
             break
         counts["pages"] += 1
         cursor = next_cursor
-        _checkpoint(connection, cursor=cursor, full_history=full_history, complete=not cursor)
+        progress = None
+        updates = {cursor_key: cursor} if durable and cursor else {}
+        remove = [HISTORY_PROGRESS] if full_history else []
+        if durable and not cursor:
+            updates[completed_key] = timezone.now().isoformat()
+            remove.append(cursor_key)
+        _checkpoint(connection, updates=updates, remove=remove)
         if not cursor:
             counts["exhausted"] += 1
             break
         seen.add(cursor)
-    return {"counts": dict(counts), "complete": bool(counts["exhausted"] and full_history), "error": error}
+    return {"counts": dict(counts), "complete": bool(counts["exhausted"] and durable), "error": error}
 
 
 class Command(BaseCommand):
@@ -184,15 +231,27 @@ class Command(BaseCommand):
         parser.add_argument("--channel", required=True, type=UUID)
         parser.add_argument("--pages", type=int, default=1)
         parser.add_argument("--page-size", type=int, default=20)
-        parser.add_argument("--full-history", action="store_true")
+        parser.add_argument("--requests", type=int, default=20)
+        mode = parser.add_mutually_exclusive_group()
+        mode.add_argument("--full-history", action="store_true")
+        mode.add_argument("--all-threads", action="store_true")
+        mode.add_argument("--auto", action="store_true")
         parser.add_argument("--restart", action="store_true")
 
     def handle(self, *args, **options):
         try:
-            if not 1 <= options["pages"] <= 200 or not 1 <= options["page_size"] <= 25:
+            if not 1 <= options["pages"] <= 200 or not 1 <= options["page_size"] <= 25 or not 1 <= options["requests"] <= 100:
                 raise ValueError("Invalid page range")
             connection = ChannelConnection.objects.for_workspace(options["workspace"]).get(pk=options["channel"], platform=Platform.INSTAGRAM, status=ConnectionStatus.ACTIVE)
-            result = sync_history(connection, pages=options["pages"], full_history=options["full_history"], restart=options["restart"], page_size=options["page_size"])
+            cache = connection.capabilities_cache or {}
+            retry_after = cache.get(RETRY_AFTER)
+            if retry_after and datetime.fromisoformat(retry_after) > timezone.now():
+                result = {"counts": {}, "complete": False, "deferred_until": retry_after}
+            else:
+                snapshot = options["all_threads"] or (options["auto"] and not cache.get("instagram_snapshot_complete_at"))
+                full_history = options["full_history"] or (options["auto"] and not snapshot and not cache.get("instagram_history_complete_at"))
+                pages = 1 if options["auto"] and not snapshot and not full_history else options["pages"]
+                result = sync_history(connection, pages=pages, full_history=full_history, restart=options["restart"], page_size=options["page_size"], snapshot=snapshot, request_budget=options["requests"])
         except Exception:
             raise CommandError("Sincronização do histórico do Instagram não concluída.") from None
         self.stdout.write(json.dumps(result, separators=(",", ":")))
