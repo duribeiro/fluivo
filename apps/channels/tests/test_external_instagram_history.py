@@ -8,7 +8,13 @@ from django.core.management import call_command
 from django.utils import timezone
 
 from apps.channels.instagram_oauth import store_credentials
-from apps.channels.management.commands.sync_external_instagram_history import HISTORY_CURSOR, HISTORY_PROGRESS, RETRY_AFTER, SNAPSHOT_CURSOR, sync_history
+from apps.channels.management.commands.sync_external_instagram_history import (
+    HISTORY_CURSOR,
+    HISTORY_PROGRESS,
+    RETRY_AFTER,
+    SNAPSHOT_CURSOR,
+    sync_history,
+)
 from apps.channels.models import ChannelConnection, ConnectionStatus
 from apps.channels.providers.exceptions import APIError
 from apps.common.platforms import Platform
@@ -145,6 +151,37 @@ def test_request_budget_stops_at_committed_checkpoint(connection):
         assert sync_history(connection, pages=10, full_history=True, request_budget=1)["complete"]
     assert provider.call_count == 2
     assert provider.call_args_list[1].kwargs["params"]["after"] == "a"
+
+
+@pytest.mark.django_db
+def test_graph_server_error_retries_same_cursor_with_smaller_page_within_budget(connection):
+    connection.capabilities_cache = {SNAPSHOT_CURSOR: "saved-thread"}
+    connection.save(update_fields=["capabilities_cache"])
+    failure = APIError("server error", status_code=500, code="1")
+    first = page([message("m1", "200", "Olá")], after="next-thread")
+    terminal = {"data": []}
+    with patch("apps.channels.providers.instagram.call", side_effect=[failure, failure, first, terminal]) as provider:
+        result = sync_history(connection, pages=2, full_history=False, snapshot=True, request_budget=4)
+    params = [call.kwargs["params"] for call in provider.call_args_list]
+    assert [item["limit"] for item in params] == [20, 10, 5, 5]
+    assert [item["after"] for item in params] == ["saved-thread", "saved-thread", "saved-thread", "next-thread"]
+    assert result["complete"] and result["counts"]["page_size_reductions"] == 2
+    assert result["counts"]["provider_requests"] == 4
+    assert result["counts"]["messages_created"] == 1
+
+
+@pytest.mark.django_db
+def test_graph_page_reduction_does_not_exceed_budget_or_advance_cursor(connection):
+    connection.capabilities_cache = {SNAPSHOT_CURSOR: "saved-thread"}
+    connection.save(update_fields=["capabilities_cache"])
+    failure = APIError("server error", status_code=500, code="1")
+    with patch("apps.channels.providers.instagram.call", side_effect=failure) as provider:
+        result = sync_history(connection, pages=2, full_history=False, snapshot=True, request_budget=1)
+    assert provider.call_count == 1
+    assert result["counts"]["budget_exhausted"] == 1
+    assert not result["complete"]
+    connection.refresh_from_db()
+    assert connection.capabilities_cache[SNAPSHOT_CURSOR] == "saved-thread"
 
 
 @pytest.mark.django_db

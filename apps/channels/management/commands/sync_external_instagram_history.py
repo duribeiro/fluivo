@@ -18,7 +18,6 @@ from apps.common.platforms import Platform
 from apps.messaging.external_history import project_thread
 from apps.queueing.locks import advisory_lock
 
-
 ACCOUNT_ID = re.compile(r"[0-9]{1,30}")
 THREAD_ID = re.compile(r"[A-Za-z0-9_=-]{1,200}")
 MESSAGE_FIELDS = "id,from,to,created_time,message,attachments"
@@ -121,7 +120,7 @@ def _valid_thread(thread, account):
     )
 
 
-class RequestBudgetExhausted(Exception):
+class RequestBudgetExhaustedError(Exception):
     pass
 
 
@@ -132,11 +131,25 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
     if not token:
         raise ValueError("Missing provider credential")
     counts = Counter()
+    effective_limits = {}
+
     def read(path, params, timeout):
-        if counts["provider_requests"] >= request_budget:
-            raise RequestBudgetExhausted
-        counts["provider_requests"] += 1
-        return instagram.call(token, path, method="GET", params=params, timeout=timeout)
+        endpoint = path.rsplit("/", 1)[-1]
+        limit = min(params["limit"], effective_limits.get(endpoint, params["limit"]))
+        while True:
+            if counts["provider_requests"] >= request_budget:
+                raise RequestBudgetExhaustedError
+            counts["provider_requests"] += 1
+            try:
+                return instagram.call(token, path, method="GET", params={**params, "limit": limit}, timeout=timeout)
+            except APIError as exc:
+                if exc.status_code != 500 or exc.code != "1" or limit == 1:
+                    raise
+                # Graph can reject a large page even when the same cursor works
+                # with a smaller limit. Keep the cursor and spend the same budget.
+                limit = max(1, limit // 2)
+                effective_limits[endpoint] = limit
+                counts["page_size_reductions"] += 1
 
     cutoff = timezone.now() - LIVE_DELIVERY_GRACE
     cache = connection.capabilities_cache or {}
@@ -201,7 +214,7 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
                 wait = max(3600, getattr(exc, "retry_after", None) or 0)
                 _checkpoint(connection, updates={RETRY_AFTER: (timezone.now() + timedelta(seconds=wait)).isoformat()}, mark_synced=False)
             break
-        except RequestBudgetExhausted:
+        except RequestBudgetExhaustedError:
             counts["budget_exhausted"] += 1
             break
         except ValueError:
