@@ -23,6 +23,8 @@ THREAD_ID = re.compile(r"[A-Za-z0-9_=-]{1,200}")
 MESSAGE_FIELDS = "id,from,to,created_time,message,attachments"
 HISTORY_CURSOR = "instagram_history_cursor"
 HISTORY_PROGRESS = "instagram_history_progress"
+HISTORY_DEFERRED = "instagram_history_deferred"
+HISTORY_SCAN_COMPLETE = "instagram_history_scan_complete_at"
 SNAPSHOT_CURSOR = "instagram_snapshot_cursor"
 RETRY_AFTER = "instagram_history_retry_after"
 LIVE_DELIVERY_GRACE = timedelta(minutes=15)
@@ -124,6 +126,47 @@ class RequestBudgetExhaustedError(Exception):
     pass
 
 
+def _retry_deferred(connection, deferred, read, counts, cutoff):
+    """Recover isolated conversations without preventing the main traversal."""
+    for ident, progress in list(deferred.items()):
+        try:
+            if not progress.get("participants"):
+                thread = read(ident, {"fields": f"id,participants,messages.limit(50){{{MESSAGE_FIELDS}}}"}, 45)
+                if thread.get("id") != ident or not _valid_thread(thread, connection.external_id):
+                    counts["deferred_unavailable"] += 1
+                    continue
+                result = thread.get("messages") or {}
+                with transaction.atomic(), advisory_lock(f"external-instagram:{connection.pk}"):
+                    _project(connection, thread, result, counts, cutoff)
+                    if message_cursor := _cursor(result):
+                        progress = {"participants": thread["participants"], "cursor": message_cursor, "seen": []}
+                        deferred[ident] = progress
+                    else:
+                        del deferred[ident]
+                    _checkpoint(connection, updates={HISTORY_DEFERRED: deferred})
+            while ident in deferred:
+                message_cursor = progress["cursor"]
+                result = read(f"{ident}/messages", {"fields": MESSAGE_FIELDS, "after": message_cursor, "limit": 100}, 30)
+                next_cursor = _cursor(result)
+                if next_cursor and next_cursor in [*progress["seen"], message_cursor]:
+                    if result.get("data"):
+                        raise ValueError("Repeated deferred message cursor")
+                    next_cursor = ""
+                with transaction.atomic(), advisory_lock(f"external-instagram:{connection.pk}"):
+                    _project(connection, progress, result, counts, cutoff)
+                    if next_cursor:
+                        progress["seen"].append(message_cursor)
+                        progress["cursor"] = next_cursor
+                    else:
+                        del deferred[ident]
+                    _checkpoint(connection, updates={HISTORY_DEFERRED: deferred})
+            counts["deferred_resolved"] += 1
+        except APIError as exc:
+            if exc.status_code != 500 or exc.code != "1":
+                raise
+            counts["deferred_unavailable"] += 1
+
+
 def sync_history(connection, *, pages, full_history, restart=False, page_size=20, snapshot=False, request_budget=20):
     if not ACCOUNT_ID.fullmatch(connection.external_id):
         raise ValueError("Invalid account")
@@ -135,15 +178,17 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
 
     def read(path, params, timeout):
         endpoint = path.rsplit("/", 1)[-1]
-        limit = min(params["limit"], effective_limits.get(endpoint, params["limit"]))
+        limit = params.get("limit")
+        if limit is not None:
+            limit = min(limit, effective_limits.get(endpoint, limit))
         while True:
             if counts["provider_requests"] >= request_budget:
                 raise RequestBudgetExhaustedError
             counts["provider_requests"] += 1
             try:
-                return instagram.call(token, path, method="GET", params={**params, "limit": limit}, timeout=timeout)
+                return instagram.call(token, path, method="GET", params={**params, "limit": limit} if limit is not None else params, timeout=timeout)
             except APIError as exc:
-                if exc.status_code != 500 or exc.code != "1" or limit == 1:
+                if exc.status_code != 500 or exc.code != "1" or limit in (None, 1):
                     raise
                 # Graph can reject a large page even when the same cursor works
                 # with a smaller limit. Keep the cursor and spend the same budget.
@@ -153,6 +198,7 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
 
     cutoff = timezone.now() - LIVE_DELIVERY_GRACE
     cache = connection.capabilities_cache or {}
+    deferred = dict(cache.get(HISTORY_DEFERRED) or {})
     durable = full_history or snapshot
     cursor_key = HISTORY_CURSOR if full_history else SNAPSHOT_CURSOR
     completed_key = "instagram_history_complete_at" if full_history else "instagram_snapshot_complete_at"
@@ -161,7 +207,25 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
     cursor = "" if restart or not durable else cache.get(cursor_key, "")
     progress = cache.get(HISTORY_PROGRESS) if full_history and not restart else None
     if restart and durable:
-        _checkpoint(connection, updates={}, remove=(cursor_key, completed_key, *((HISTORY_PROGRESS,) if full_history else ())))
+        _checkpoint(connection, updates={}, remove=(cursor_key, completed_key, *((HISTORY_PROGRESS, HISTORY_SCAN_COMPLETE) if full_history else ())))
+    if full_history and cache.get(HISTORY_SCAN_COMPLETE) and not restart:
+        error = None
+        try:
+            _retry_deferred(connection, deferred, read, counts, cutoff)
+        except APIError as exc:
+            error = {"status": exc.status_code, "code": exc.code}
+            counts["provider_error"] += 1
+            if exc.code in {"4", "17", "32", "613"} or exc.status_code == 429:
+                wait = max(3600, getattr(exc, "retry_after", None) or 0)
+                _checkpoint(connection, updates={RETRY_AFTER: (timezone.now() + timedelta(seconds=wait)).isoformat()}, mark_synced=False)
+        except RequestBudgetExhaustedError:
+            counts["budget_exhausted"] += 1
+        except ValueError:
+            counts["pagination_error"] += 1
+        counts["deferred_remaining"] = len(deferred)
+        if not deferred:
+            _checkpoint(connection, updates={completed_key: timezone.now().isoformat()}, remove=(HISTORY_DEFERRED,))
+        return {"counts": dict(counts), "complete": not deferred, "error": error}
     seen = {cursor} if cursor else set()
     error = None
     for _ in range(pages):
@@ -170,7 +234,21 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
             params["after"] = cursor
         try:
             if progress is None:
-                response = read(f"{connection.external_id}/conversations", params, 45)
+                endpoint = f"{connection.external_id}/conversations"
+                unreadable = None
+                try:
+                    response = read(endpoint, params, 45)
+                except APIError as exc:
+                    if not durable or exc.status_code != 500 or exc.code != "1":
+                        raise
+                    response = read(endpoint, {**params, "fields": "id", "limit": 1}, 45)
+                    items = response.get("data") or []
+                    if len(items) != 1 or not isinstance(items[0].get("id"), str) or not THREAD_ID.fullmatch(items[0]["id"]):
+                        raise exc
+                    unreadable = items[0]["id"]
+                    # Do not keep shrinking successful conversation queries
+                    # because one thread's expanded fields are unavailable.
+                    effective_limits.pop("conversations", None)
                 next_cursor = _cursor(response)
                 if next_cursor and next_cursor in seen:
                     if response.get("data"):
@@ -178,7 +256,10 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
                     next_cursor = ""
                 progress = {"next_cursor": next_cursor, "threads": []}
                 with transaction.atomic(), advisory_lock(f"external-instagram:{connection.pk}"):
-                    for thread in response.get("data", []):
+                    if unreadable:
+                        deferred.setdefault(unreadable, {})
+                        counts["threads_deferred"] += 1
+                    for thread in [] if unreadable else response.get("data", []):
                         if not _valid_thread(thread, connection.external_id):
                             counts["threads_skipped"] += 1
                             continue
@@ -186,12 +267,27 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
                         _project(connection, thread, result, counts, cutoff)
                         if full_history and (message_cursor := _cursor(result)):
                             progress["threads"].append({"id": thread["id"], "participants": thread["participants"], "cursor": message_cursor, "seen": []})
+                        elif full_history:
+                            deferred.pop(thread["id"], None)
                     if full_history:
-                        _checkpoint(connection, updates={cursor_key: cursor, HISTORY_PROGRESS: progress})
+                        _checkpoint(connection, updates={cursor_key: cursor, HISTORY_PROGRESS: progress, HISTORY_DEFERRED: deferred})
             while progress["threads"]:
                 thread = progress["threads"][0]
                 message_cursor = thread["cursor"]
-                result = read(f"{thread['id']}/messages", {"fields": MESSAGE_FIELDS, "after": message_cursor, "limit": 100}, 30)
+                try:
+                    result = read(f"{thread['id']}/messages", {"fields": MESSAGE_FIELDS, "after": message_cursor, "limit": 100}, 30)
+                except APIError as exc:
+                    if exc.status_code != 500 or exc.code != "1":
+                        raise
+                    # Keep the exact older-message cursor and continue the
+                    # remaining conversations before retrying this thread.
+                    with transaction.atomic(), advisory_lock(f"external-instagram:{connection.pk}"):
+                        deferred[thread["id"]] = thread
+                        progress["threads"].pop(0)
+                        _checkpoint(connection, updates={cursor_key: cursor, HISTORY_PROGRESS: progress, HISTORY_DEFERRED: deferred})
+                    effective_limits.pop("messages", None)
+                    counts["threads_deferred"] += 1
+                    continue
                 counts["message_pages"] += 1
                 next_message_cursor = _cursor(result)
                 if next_message_cursor and next_message_cursor in (thread["seen"] + [message_cursor]):
@@ -205,7 +301,8 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
                         thread["cursor"] = next_message_cursor
                     else:
                         progress["threads"].pop(0)
-                    _checkpoint(connection, updates={cursor_key: cursor, HISTORY_PROGRESS: progress})
+                        deferred.pop(thread["id"], None)
+                    _checkpoint(connection, updates={cursor_key: cursor, HISTORY_PROGRESS: progress, HISTORY_DEFERRED: deferred})
             next_cursor = progress["next_cursor"]
         except APIError as exc:
             counts["provider_error"] += 1
@@ -224,16 +321,25 @@ def sync_history(connection, *, pages, full_history, restart=False, page_size=20
         cursor = next_cursor
         progress = None
         updates = {cursor_key: cursor} if durable and cursor else {}
+        if durable and deferred:
+            updates[HISTORY_DEFERRED] = deferred
         remove = [HISTORY_PROGRESS] if full_history else []
         if durable and not cursor:
-            updates[completed_key] = timezone.now().isoformat()
+            if full_history:
+                updates[HISTORY_SCAN_COMPLETE] = timezone.now().isoformat()
+            if not full_history or not deferred:
+                updates[completed_key] = timezone.now().isoformat()
+            if full_history and not deferred:
+                remove.append(HISTORY_DEFERRED)
             remove.append(cursor_key)
         _checkpoint(connection, updates=updates, remove=remove)
         if not cursor:
             counts["exhausted"] += 1
             break
         seen.add(cursor)
-    return {"counts": dict(counts), "complete": bool(counts["exhausted"] and durable), "error": error}
+    if full_history and deferred:
+        counts["deferred_remaining"] = len(deferred)
+    return {"counts": dict(counts), "complete": bool(counts["exhausted"] and durable and (not full_history or not deferred)), "error": error}
 
 
 class Command(BaseCommand):

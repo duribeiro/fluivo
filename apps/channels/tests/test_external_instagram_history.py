@@ -10,7 +10,9 @@ from django.utils import timezone
 from apps.channels.instagram_oauth import store_credentials
 from apps.channels.management.commands.sync_external_instagram_history import (
     HISTORY_CURSOR,
+    HISTORY_DEFERRED,
     HISTORY_PROGRESS,
+    HISTORY_SCAN_COMPLETE,
     RETRY_AFTER,
     SNAPSHOT_CURSOR,
     sync_history,
@@ -182,6 +184,93 @@ def test_graph_page_reduction_does_not_exceed_budget_or_advance_cursor(connectio
     assert not result["complete"]
     connection.refresh_from_db()
     assert connection.capabilities_cache[SNAPSHOT_CURSOR] == "saved-thread"
+
+
+@pytest.mark.django_db
+def test_snapshot_preserves_unreadable_thread_and_advances_list_cursor(connection):
+    failure = APIError("server error", status_code=500, code="1")
+    id_only = {"data": [{"id": "blocked_thread"}], "paging": {"next": "ignored", "cursors": {"after": "next-thread"}}}
+    with patch("apps.channels.providers.instagram.call", side_effect=[failure, id_only]):
+        result = sync_history(connection, pages=1, full_history=False, snapshot=True, page_size=1, request_budget=2)
+    assert result["counts"]["threads_deferred"] == 1 and not result["complete"]
+    connection.refresh_from_db()
+    assert connection.capabilities_cache[SNAPSHOT_CURSOR] == "next-thread"
+    assert connection.capabilities_cache[HISTORY_DEFERRED] == {"blocked_thread": {}}
+    assert not Message.objects.for_workspace(connection.workspace_id).exists()
+
+
+@pytest.mark.django_db
+def test_unreadable_thread_is_deferred_until_after_full_traversal(connection):
+    failure = APIError("server error", status_code=500, code="1")
+    id_only = {"data": [{"id": "blocked_thread"}], "paging": {"next": "ignored", "cursors": {"after": "next-thread"}}}
+    terminal = page([message("m1", "200", "Olá")])
+    with patch("apps.channels.providers.instagram.call", side_effect=[failure, id_only, terminal]) as provider:
+        result = sync_history(connection, pages=2, full_history=True, page_size=1, request_budget=3)
+    assert result["counts"]["threads_deferred"] == 1 and result["counts"]["messages_created"] == 1
+    assert not result["complete"]
+    assert provider.call_args_list[1].kwargs["params"]["fields"] == "id"
+    connection.refresh_from_db()
+    assert connection.capabilities_cache[HISTORY_DEFERRED] == {"blocked_thread": {}}
+    assert connection.capabilities_cache[HISTORY_SCAN_COMPLETE]
+    assert not connection.capabilities_cache.get("instagram_history_complete_at")
+    with patch("apps.channels.providers.instagram.call", side_effect=failure):
+        result = sync_history(connection, pages=1, full_history=True, request_budget=1)
+    assert result["counts"]["deferred_remaining"] == 1 and not result["complete"]
+    repaired = page([message("m2", "200", "Mensagem antiga")])["data"][0]
+    repaired["id"] = "blocked_thread"
+    with patch("apps.channels.providers.instagram.call", return_value=repaired) as provider:
+        result = sync_history(connection, pages=1, full_history=True, request_budget=1)
+    assert provider.call_args.args[1] == "blocked_thread"
+    assert result["complete"] and result["counts"]["messages_created"] == 1
+    connection.refresh_from_db()
+    assert HISTORY_DEFERRED not in connection.capabilities_cache
+    assert connection.capabilities_cache.get("instagram_history_complete_at")
+
+
+@pytest.mark.django_db
+def test_deferred_thread_resumes_older_messages_after_budget_exhaustion(connection):
+    connection.capabilities_cache = {HISTORY_DEFERRED: {"thread_123": {}}, HISTORY_SCAN_COMPLETE: timezone.now().isoformat()}
+    connection.save(update_fields=["capabilities_cache"])
+    thread = page([message("m1", "200", "Olá")], message_after="old-message")["data"][0]
+    with patch("apps.channels.providers.instagram.call", return_value=thread):
+        result = sync_history(connection, pages=1, full_history=True, request_budget=1)
+    assert result["counts"]["budget_exhausted"] == 1 and not result["complete"]
+    connection.refresh_from_db()
+    assert connection.capabilities_cache[HISTORY_DEFERRED]["thread_123"]["cursor"] == "old-message"
+    with patch("apps.channels.providers.instagram.call", return_value={"data": [message("m2", "100", "Resposta antiga")]}) as provider:
+        result = sync_history(connection, pages=1, full_history=True, request_budget=1)
+    assert result["complete"] and result["counts"]["messages_created"] == 1
+    assert provider.call_args.kwargs["params"]["after"] == "old-message"
+    assert Message.objects.for_workspace(connection.workspace_id).count() == 2
+
+
+@pytest.mark.django_db
+def test_full_traversal_resolves_thread_previously_deferred_by_snapshot(connection):
+    connection.capabilities_cache = {HISTORY_DEFERRED: {"thread_123": {}}}
+    connection.save(update_fields=["capabilities_cache"])
+    first = page([message("m1", "200", "Olá")], message_after="old-message")
+    older = {"data": [message("m2", "100", "Resposta antiga")]}
+    with patch("apps.channels.providers.instagram.call", side_effect=[first, older]):
+        result = sync_history(connection, pages=1, full_history=True, request_budget=2)
+    assert result["complete"] and result["counts"]["messages_created"] == 2
+    connection.refresh_from_db()
+    assert HISTORY_DEFERRED not in connection.capabilities_cache
+
+
+@pytest.mark.django_db
+def test_full_traversal_defers_unreadable_older_message_page_and_keeps_cursor(connection):
+    first = page([message("m1", "200", "Olá")], after="next-thread", message_after="old-message")
+    failure = APIError("server error", status_code=500, code="1")
+    with patch("apps.channels.providers.instagram.call", side_effect=[first, *([failure] * 7), {"data": []}]):
+        result = sync_history(connection, pages=2, full_history=True, request_budget=9)
+    assert result["counts"]["threads_deferred"] == 1 and not result["complete"]
+    assert result["counts"]["provider_requests"] == 9
+    connection.refresh_from_db()
+    assert connection.capabilities_cache[HISTORY_DEFERRED]["thread_123"]["cursor"] == "old-message"
+    with patch("apps.channels.providers.instagram.call", return_value={"data": [message("m2", "100", "Resposta antiga")]}) as provider:
+        result = sync_history(connection, pages=1, full_history=True, request_budget=1)
+    assert result["complete"] and result["counts"]["messages_created"] == 1
+    assert provider.call_args.kwargs["params"]["after"] == "old-message"
 
 
 @pytest.mark.django_db
