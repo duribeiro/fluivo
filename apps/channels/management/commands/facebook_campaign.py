@@ -14,7 +14,7 @@ from apps.common.platforms import Platform
 
 class Command(BaseCommand):
     def add_arguments(self, parser):
-        parser.add_argument("action", choices=["prepare", "enable", "disable", "dispatch", "status"])
+        parser.add_argument("action", choices=["prepare", "enable", "disable", "dispatch", "select", "selection-enable", "selection-disable", "status"])
         parser.add_argument("--workspace", required=True)
         parser.add_argument("--channel", required=True)
 
@@ -30,9 +30,11 @@ class Command(BaseCommand):
         action = options["action"]
         channels = ChannelConnection.objects.for_workspace(workspace)
         campaigns = MessengerCampaign.objects.for_workspace(workspace)
-        if action == "dispatch":
+        if action in {"dispatch", "select"}:
             payload = json.loads(sys.stdin.read(1_500_001))
             campaign = campaigns.select_related("channel_connection").get(channel_connection_id=options["channel"])
+            if action == "select":
+                return messenger_campaign.select_events(campaign, payload)
             return messenger_campaign.dispatch(campaign, payload)
         with transaction.atomic():
             channel = channels.select_for_update().get(pk=options["channel"], platform=Platform.MESSENGER)
@@ -57,4 +59,7 @@ class Command(BaseCommand):
                 if action in {"enable", "disable"}:
                     campaign.enabled = action == "enable"
                     campaign.save(update_fields=["enabled", "updated_at"])
-            return {"enabled": campaign.enabled, "campaigns": len(campaign.config.get("campaigns", []))}
+                if action in {"selection-enable", "selection-disable"}:
+                    campaign.native_selection = action == "selection-enable"
+                    campaign.save(update_fields=["native_selection", "updated_at"])
+            return {"enabled": campaign.enabled, "native_selection": campaign.native_selection, "campaigns": len(campaign.config.get("campaigns", []))}

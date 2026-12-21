@@ -29,7 +29,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.db.models import Max
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.timesince import timesince
@@ -407,6 +407,27 @@ def connection_detail(request: WorkspaceRequest, workspace_id: str, connection_i
                 .order_by("-created_at")[:25]
             )
     return render(request, "channels/detail.html", context)
+
+
+@login_required
+@require_permission("manage_channels")
+@require_POST
+def messenger_campaign_status(request: WorkspaceRequest, workspace_id: str, connection_id: str) -> HttpResponse:
+    connection = get_scoped_object_or_404(ChannelConnection, request.workspace, pk=connection_id, platform=Platform.MESSENGER)
+    campaign = get_scoped_object_or_404(MessengerCampaign, request.workspace, channel_connection=connection, native_selection=True)
+    action = request.POST.get("action")
+    if action in ("pause", "resume"):
+        with transaction.atomic():
+            current = MessengerCampaign.objects.for_workspace(request.workspace).select_for_update().get(pk=campaign.pk)
+            if not current.native_selection:
+                raise Http404
+            if action == "resume" and current.channel_connection.status != ConnectionStatus.ACTIVE:
+                messages.error(request, "Reconecte o canal antes de retomar as campanhas.")
+            else:
+                current.enabled = action == "resume"
+                current.save(update_fields=["enabled", "updated_at"])
+                messages.success(request, "Campanhas retomadas." if current.enabled else "Campanhas pausadas.")
+    return redirect("channels:detail", workspace_id=workspace_id, connection_id=connection_id)
 
 
 @login_required

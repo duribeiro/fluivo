@@ -55,6 +55,7 @@ __all__ = [
     "FlowPreviewLink",
     "SmsSettings",
     "MessengerCampaign",
+    "MessengerCampaignAdmission",
     "MessengerCampaignReceipt",
     "WebhookEventLog",
     "WebhookEventStatus",
@@ -280,12 +281,31 @@ class MessengerCampaign(WorkspaceScopedModel):
     channel_connection = models.OneToOneField(ChannelConnection, on_delete=models.CASCADE, related_name="messenger_campaign")
     config = models.JSONField(default=dict)
     enabled = models.BooleanField(default=False)
+    native_selection = models.BooleanField(default=False)
 
     class Meta:
         db_table = "channels_messenger_campaign"
 
     def save(self, *args, **kwargs):
         self.workspace_id = self.channel_connection.workspace_id
+        return super().save(*args, **kwargs)
+
+
+class MessengerCampaignAdmission(WorkspaceScopedModel):
+    """A signed event admitted, or expired immediately when received paused."""
+
+    campaign = models.ForeignKey(MessengerCampaign, on_delete=models.CASCADE, related_name="admissions")
+    kind = models.CharField(max_length=16, choices=[("comment", "Comment"), ("postback", "Postback")])
+    event_key = models.CharField(max_length=200)
+    config = models.JSONField(default=dict)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "channels_messenger_campaign_admission"
+        constraints = [models.UniqueConstraint(fields=["campaign", "kind", "event_key"], name="messenger_campaign_unique_admission")]
+
+    def save(self, *args, **kwargs):
+        self.workspace_id = self.campaign.workspace_id
         return super().save(*args, **kwargs)
 
 

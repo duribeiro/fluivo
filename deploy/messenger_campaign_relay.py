@@ -40,7 +40,7 @@ def serve(args):
                     return
                 raw = self.rfile.read(length)
                 request = json.loads(raw)
-                if not isinstance(request, dict) or request.get("phase") not in {"private", "public", "postback"}:
+                if not isinstance(request, dict) or request.get("phase") not in {"select", "private", "public", "postback"}:
                     self.reply(400, {"error": "invalid_request"})
                     return
             except (ValueError, OSError):
@@ -50,9 +50,10 @@ def serve(args):
                 self.reply(503, {"error": "relay_busy"})
                 return
             try:
+                action = "select" if request["phase"] == "select" else "dispatch"
                 completed = subprocess.run(
                     ["/usr/bin/docker", "exec", "-i", args.container, "python", "manage.py",
-                     "facebook_campaign", "dispatch", "--workspace", args.workspace,
+                     "facebook_campaign", action, "--workspace", args.workspace,
                      "--channel", args.channel],
                     input=raw, capture_output=True, timeout=55, check=False,
                 )

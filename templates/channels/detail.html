@@ -60,7 +60,15 @@ Never renders the webhook secret — see the views module docstring.
     <section class="card p-6 mb-5">
         <div class="flex items-center justify-between gap-3 mb-4">
             <h2 class="section-title">Campanhas</h2>
-            <span class="health health-{% if messenger_campaign.enabled %}ok{% else %}off{% endif %}"><span class="health-dot"></span>{% if messenger_campaign.enabled %}Ativas{% else %}Pausadas{% endif %}</span>
+            <div class="flex items-center gap-3">
+                <span class="health health-{% if messenger_campaign.enabled %}ok{% else %}off{% endif %}"><span class="health-dot"></span>{% if messenger_campaign.enabled %}Ativas{% else %}Pausadas{% endif %}</span>
+                {% if messenger_campaign.native_selection %}
+                <form method="post" action="{% url 'channels:messenger_campaign_status' workspace_id=request.workspace.id connection_id=connection.id %}">
+                    {% csrf_token %}
+                    <button type="submit" name="action" value="{% if messenger_campaign.enabled %}pause{% else %}resume{% endif %}" class="btn-pill-secondary">{% if messenger_campaign.enabled %}Pausar{% else %}Retomar{% endif %}</button>
+                </form>
+                {% endif %}
+            </div>
         </div>
         {% for campaign in messenger_campaign.config.campaigns %}
         <div class="card-row flex flex-wrap items-center justify-between gap-3 py-3">

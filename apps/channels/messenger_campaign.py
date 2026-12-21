@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from django.db import transaction
 from django.utils import timezone
 
-from apps.channels.models import MessengerCampaign, MessengerCampaignReceipt, ConnectionStatus
+from apps.channels.models import MessengerCampaign, MessengerCampaignAdmission, MessengerCampaignReceipt, ConnectionStatus
 from apps.channels.events import Button, OutboundMessage, TextBlock
 from apps.channels.providers import messenger
 from apps.channels.security import verify_signature_header
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 def words(text):
     text = unicodedata.normalize("NFD", text.lower())
-    return re.findall(r"\w+", "".join(char for char in text if not unicodedata.combining(char)))
+    return re.findall(r"\w+", "".join(char for char in text if not unicodedata.category(char).startswith("M")))
 
 
 def validate_config(config, page_id):
@@ -52,7 +52,7 @@ def validate_config(config, page_id):
     return config
 
 
-def signed_event(connection, config, request):
+def _signed_payload(connection, request):
     encoded = request["raw_base64"]
     if len(encoded) > 1_400_000:
         raise ValueError("Oversized event")
@@ -62,47 +62,108 @@ def signed_event(connection, config, request):
     payload = json.loads(raw)
     if payload.get("object") != "page":
         raise ValueError("Invalid object")
-    phase = request["phase"]
-    event_key = request["event_key"]
+    return payload
+
+
+def _first_name(name):
+    first = name.split()[0] if name.split() else ""
+    if 1 <= len(first) <= 40 and unicodedata.category(first[0])[0] in ("L", "M") and all(unicodedata.category(char)[0] in ("L", "M") or char in "'’-" for char in first):
+        return first
+    return ""
+
+
+def _comment_events(payload, config):
     page_id = config["page_id"]
     by_post = {item["post_id"].split("_")[-1]: item for item in config["campaigns"]}
     for entry in payload.get("entry", []):
         if str(entry.get("id")) != page_id:
             continue
-        if phase in {"private", "public"}:
-            for change in entry.get("changes", []):
-                value = change.get("value", {})
-                if change.get("field") != "feed" or value.get("item") != "comment" or value.get("verb") != "add":
-                    continue
-                comment_id = str(value.get("comment_id", ""))
-                post = str(value.get("post_id", "")).split("_")[-1]
-                campaign = by_post.get(post)
-                parent = str(value.get("parent_id") or post).split("_")[-1]
-                author = value.get("from") or {}
-                author_id = str(author.get("id", ""))
-                if comment_id != event_key or not COMPOSITE_ID.fullmatch(comment_id) or comment_id.split("_")[0] != post:
-                    continue
-                message = value.get("message")
-                if not campaign or parent != post or author_id == page_id or not isinstance(message, str) or campaign["keyword"] not in words(message):
-                    continue
-                return campaign, comment_id, str(author.get("name", ""))
-        elif phase == "postback":
-            for event in entry.get("messaging", []):
-                postback = event.get("postback") or {}
-                sender = str((event.get("sender") or {}).get("id", ""))
-                recipient = str((event.get("recipient") or {}).get("id", ""))
-                post_id = config["legacy_post_id"]
-                expected = "GUIA_SONO:" + post_id
-                if not ID.fullmatch(sender) or sender == page_id or recipient != page_id or postback.get("payload") != expected:
-                    continue
-                timestamp = event.get("timestamp")
-                event_hash = hashlib.sha256(json.dumps([page_id, sender, expected, timestamp, postback.get("mid")], separators=(",", ":")).encode()).hexdigest()
-                if event_hash != event_key or not isinstance(timestamp, (int, float)):
-                    continue
-                occurred = datetime.fromtimestamp(timestamp / 1000 if timestamp >= 10**12 else timestamp, UTC)
-                if timezone.now() - timedelta(hours=24) <= occurred <= timezone.now():
-                    return by_post[post_id.split("_")[-1]], sender, ""
+        for change in entry.get("changes", []):
+            value = change.get("value", {})
+            if change.get("field") != "feed" or value.get("item") != "comment" or value.get("verb") != "add":
+                continue
+            comment_id = str(value.get("comment_id", ""))
+            post = str(value.get("post_id", "")).split("_")[-1]
+            campaign = by_post.get(post)
+            parent = str(value.get("parent_id") or post).split("_")[-1]
+            author = value.get("from") or {}
+            author_id = str(author.get("id") or "")
+            if not COMPOSITE_ID.fullmatch(comment_id) or comment_id.split("_")[0] != post:
+                continue
+            message = value.get("message")
+            if not campaign or parent != post or author_id == page_id or not isinstance(message, str) or campaign["keyword"] not in words(message):
+                continue
+            yield campaign, comment_id, _first_name(str(author.get("name") or "")), author_id or comment_id.split("_")[-1]
+
+
+def _postback_events(payload, config):
+    page_id = config["page_id"]
+    post_id = config["legacy_post_id"]
+    expected = "GUIA_SONO:" + post_id
+    campaign = next(item for item in config["campaigns"] if item["post_id"] == post_id)
+    for entry in payload.get("entry", []):
+        if str(entry.get("id")) != page_id:
+            continue
+        for event in entry.get("messaging", []):
+            postback = event.get("postback") or {}
+            sender = str((event.get("sender") or {}).get("id", ""))
+            recipient = str((event.get("recipient") or {}).get("id", ""))
+            if not ID.fullmatch(sender) or sender == page_id or recipient != page_id or postback.get("payload") != expected:
+                continue
+            timestamp = event.get("timestamp")
+            if not isinstance(timestamp, (int, float)):
+                continue
+            event_hash = hashlib.sha256(json.dumps([page_id, sender, expected, timestamp, postback.get("mid")], separators=(",", ":")).encode()).hexdigest()
+            occurred = datetime.fromtimestamp(timestamp / 1000 if timestamp >= 10**12 else timestamp, UTC)
+            if timezone.now() - timedelta(hours=24) <= occurred <= timezone.now():
+                yield campaign, sender, event_hash, occurred
+
+
+def signed_event(connection, config, request):
+    payload = _signed_payload(connection, request)
+    event_key = request["event_key"]
+    if request["phase"] in {"private", "public"}:
+        for campaign, comment_id, name, _ in _comment_events(payload, config):
+            if comment_id == event_key:
+                return campaign, comment_id, name
+    elif request["phase"] == "postback":
+        for campaign, sender, event_hash, _ in _postback_events(payload, config):
+            if event_hash == event_key:
+                return campaign, sender, ""
     raise ValueError("No eligible signed event")
+
+
+@transaction.atomic
+def select_events(campaign, request):
+    payload = _signed_payload(campaign.channel_connection, request)
+    locked = MessengerCampaign.objects.for_workspace(campaign.workspace_id).select_for_update().get(pk=campaign.pk)
+    config = locked.config
+    page_id = config["page_id"]
+    legacy = next(item for item in config["campaigns"] if item["post_id"] == config["legacy_post_id"])
+    result = {"legacy": {**legacy, "page_id": page_id}, "comments": [], "postbacks": []}
+    if campaign.channel_connection.status != ConnectionStatus.ACTIVE:
+        return result
+    admissions = MessengerCampaignAdmission.objects.for_workspace(campaign.workspace_id)
+    now = timezone.now()
+    seen = set()
+    for selected, comment_id, name, tracking_recipient in _comment_events(payload, config):
+        if comment_id in seen:
+            continue
+        seen.add(comment_id)
+        expires = now + timedelta(days=7) if locked.enabled else now
+        admission, _ = admissions.get_or_create(campaign=locked, kind="comment", event_key=comment_id, defaults={"workspace_id": campaign.workspace_id, "config": config, "expires_at": expires})
+        if locked.enabled and admission.expires_at > now and admission.config == config:
+            result["comments"].append({"comment_id": comment_id, "key": f"{page_id}:{comment_id}", "first_name": name, "tracking_recipient": tracking_recipient, "campaign": {**selected, "page_id": page_id}})
+    recipients = set()
+    for _, sender, event_hash, occurred in _postback_events(payload, config):
+        if sender in recipients:
+            continue
+        recipients.add(sender)
+        expires = occurred + timedelta(hours=24) if locked.enabled else now
+        admission, _ = admissions.get_or_create(campaign=locked, kind="postback", event_key=event_hash, defaults={"workspace_id": campaign.workspace_id, "config": config, "expires_at": expires})
+        if locked.enabled and admission.expires_at > now and admission.config == config:
+            result["postbacks"].append({"key": f"{page_id}:guia:{config['legacy_post_id']}:{sender}:{event_hash}"})
+    return result
 
 
 def delivery_body(config, campaign, phase, recipient, name, tracking_link):
@@ -116,9 +177,8 @@ def delivery_body(config, campaign, phase, recipient, name, tracking_link):
         {"type": "web_url", "title": "Seguir a página", "url": "https://www.facebook.com/" + config["page_id"] + "/"},
     ]
     if phase == "private":
-        first_name = name.split()[0] if name.split() else ""
-        valid_name = 1 <= len(first_name) <= 40 and first_name[0].isalpha() and all(char.isalpha() or unicodedata.category(char).startswith("M") or char in "'’-" for char in first_name)
-        greeting = "Oi, " + first_name if valid_name else "Oi"
+        first_name = _first_name(name)
+        greeting = "Oi, " + first_name if first_name else "Oi"
         text = f"{greeting}!\n\nAqui está o link de acesso ao {campaign['title']} 💛\n\nToque em “Abrir meu guia” para acessar a página do material. E, se quiser acompanhar os próximos conteúdos, o link da página está logo abaixo."
         envelope = {"recipient": {"comment_id": recipient}}
     else:
@@ -138,18 +198,26 @@ def _ack(receipt):
 
 def dispatch(campaign, request):
     connection = campaign.channel_connection
-    config = campaign.config
-    if not campaign.enabled or connection.status != ConnectionStatus.ACTIVE:
+    if connection.status != ConnectionStatus.ACTIVE:
         return {"error": "campaign_disabled"}
     phase = request["phase"]
+    key = request["event_key"]
+    kind = "postback" if phase == "postback" else "comment"
+    admission = MessengerCampaignAdmission.objects.for_workspace(campaign.workspace_id).filter(campaign=campaign, kind=kind, event_key=key).first()
+    if campaign.native_selection and admission is None:
+        return {"error": "event_not_admitted"}
+    if not campaign.native_selection and not campaign.enabled:
+        return {"error": "campaign_disabled"}
+    config = admission.config if admission else campaign.config
     selected, recipient, name = signed_event(connection, config, request)
     body = delivery_body(config, selected, phase, recipient, name, request.get("tracking_link"))
-    key = request["event_key"]
     fingerprint = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     receipts = MessengerCampaignReceipt.objects.for_workspace(campaign.workspace_id)
     previous = receipts.filter(campaign=campaign, phase=phase, event_key=key).first()
     if previous:
         return _ack(previous) if previous.fingerprint == fingerprint else {"error": "event_conflict"}
+    if admission and admission.expires_at <= timezone.now():
+        return {"error": "event_expired"}
     token = messenger.page_token(connection)
     if phase == "private":
         eligibility = messenger.graph_call(token, "GET", recipient, params={"fields": "id,created_time,can_reply_privately"}, timeout=20)
@@ -158,7 +226,9 @@ def dispatch(campaign, request):
             return {"error": "ineligible_comment"}
     with transaction.atomic():
         locked = MessengerCampaign.objects.for_workspace(campaign.workspace_id).select_for_update().get(pk=campaign.pk)
-        if not locked.enabled or locked.config != config:
+        if locked.native_selection and admission is None:
+            return {"error": "event_not_admitted"}
+        if not locked.native_selection and (not locked.enabled or locked.config != config):
             return {"error": "campaign_changed"}
         previous = receipts.filter(campaign=locked, phase=phase, event_key=key).first()
         if previous:
