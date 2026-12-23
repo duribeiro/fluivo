@@ -267,6 +267,8 @@ def _querystring(query: ContactQuery, *, page: int = 0) -> str:
         params["tag"] = list(query.tags)
     if query.subscriptions:
         params["subscription"] = list(query.subscriptions)
+    if query.interactions:
+        params["interaction"] = list(query.interactions)
     if query.sort != DEFAULT_SORT:
         params["sort"] = query.sort
     if page > 1:
@@ -296,6 +298,7 @@ def _facet_context(workspace: Any, query: ContactQuery) -> dict[str, Any]:
             "channel": list(query.channels),
             "tag": list(query.tags),
             "subscription": list(query.subscriptions),
+            "interaction": list(query.interactions),
         },
         "filter_groups": [
             {"key": "channel", "label": "Canal", "options": channels},
@@ -305,6 +308,7 @@ def _facet_context(workspace: Any, query: ContactQuery) -> dict[str, Any]:
                 "options": [(t.pk, t.name) for t in Tag.objects.for_workspace(workspace).order_by("name")],
             },
             {"key": "subscription", "label": "Status", "options": list(filters.SUBSCRIPTIONS.items())},
+            {"key": "interaction", "label": "Interação", "options": list(filters.INTERACTIONS.items())},
         ],
     }
 

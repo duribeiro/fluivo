@@ -234,6 +234,58 @@ class TestListSearchAndSort:
 
 @pytest.mark.django_db
 class TestListFiltering:
+    def test_interaction_facets_preserve_public_and_private_history(self, tenancy, client_for):
+        from apps.channels.models import MessengerCampaign, MessengerCampaignReceipt
+        from apps.flows.models import HandledComment
+        from apps.messaging.models import ContactChannelIdentity, Conversation, Message
+        from tests.support import make_connection
+
+        workspace = tenancy.workspace
+        instagram = make_connection(workspace, platform="instagram")
+        youtube = make_connection(workspace, platform="youtube")
+        facebook = make_connection(workspace, platform="messenger")
+        private = services.create_contact(workspace, first_name="PrivateOnly")
+        public = services.create_contact(workspace, first_name="PublicOnly")
+        both = services.create_contact(workspace, first_name="BothKinds")
+        fb = services.create_contact(workspace, first_name="FacebookCommenter")
+        empty = services.create_contact(workspace, first_name="UnknownKind")
+
+        for contact, connection, body in (
+            (private, instagram, {}),
+            (public, youtube, {"external_context": {"public_comment": True}}),
+            (both, instagram, {}),
+        ):
+            conversation = Conversation.objects.create(contact=contact, channel_connection=connection)
+            Message.objects.create(
+                workspace=workspace, conversation=conversation, channel_connection=connection,
+                direction="in", status="delivered", body=body,
+            )
+        HandledComment.objects.create(
+            workspace=workspace, channel_connection=instagram, contact=both,
+            comment_id="1", post_id="2", commenter_ref="3", commented_at=timezone.now(),
+        )
+        ContactChannelIdentity.objects.create(
+            contact=fb, platform="messenger", channel_connection=facebook, platform_user_id="123",
+        )
+        campaign = MessengerCampaign.objects.create(channel_connection=facebook)
+        MessengerCampaignReceipt.objects.create(
+            campaign=campaign, phase="private", event_key="comment", fingerprint="a" * 64,
+            status="sent", recipient_id="123",
+        )
+        Conversation.objects.create(contact=empty, channel_connection=instagram)
+
+        client = client_for(tenancy.owner)
+        for selected, expected in (
+            ([], {private.pk, public.pk, both.pk, fb.pk, empty.pk}),
+            (["private"], {private.pk, both.pk}),
+            (["public"], {public.pk, both.pk, fb.pk}),
+            (["private", "public"], {private.pk, public.pk, both.pk, fb.pk}),
+        ):
+            response = client.get(url(tenancy, "contacts/"), {"interaction": selected})
+            assert response.status_code == 200
+            assert {contact.pk for contact in response.context["page"].object_list} == expected
+            assert response.context["filters"]["interaction"] == sorted(selected)
+
     def _tagged(self, tenancy, tag, name):
         contact = services.create_contact(tenancy.workspace, first_name=name)
         services.add_tag(contact, tag)

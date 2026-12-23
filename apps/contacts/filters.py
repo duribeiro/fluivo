@@ -19,9 +19,8 @@ Three narrowings, and why only one of them is the condition engine's
   scale badly and re-implement the operator semantics the engine owns.
 * ``?segment=`` names a saved filter. It is the same document, fetched from a
   row instead of the query string.
-* ``?channel=``, ``?tag=`` and ``?subscription=`` are the Filter popover's
-  facets (docs/design/HANDOFF.md, "Contacts"): the three questions people ask
-  of a contact list most, answerable without opening the rule builder. They
+* ``?channel=``, ``?tag=``, ``?subscription=`` and ``?interaction=`` are the Filter popover's
+  facets (docs/design/HANDOFF.md, "Contacts"), answerable without opening the rule builder. They
   narrow whatever the document or segment selects, and like search they are
   not written into a saved segment — a facet is how a list is read, the
   builder is how a segment is made.
@@ -97,6 +96,7 @@ DEFAULT_SORT = "recent"
 #: are independent — consented on Telegram, opted out on SMS — so a contact can
 #: match both, and picking both means either.
 SUBSCRIPTIONS: dict[str, str] = {"subscribed": "Inscrito", "opted_out": "Inscrição cancelada"}
+INTERACTIONS: dict[str, str] = {"private": "Conversa privada", "public": "Interação pública"}
 
 #: Cap on the search box. Longer than any name and short enough that the ILIKE
 #: it becomes cannot be used to hand Postgres a megabyte to compare per row.
@@ -124,6 +124,7 @@ class ContactQuery:
     channels: tuple[str, ...] = ()
     tags: tuple[str, ...] = ()
     subscriptions: tuple[str, ...] = ()
+    interactions: tuple[str, ...] = ()
 
     @property
     def is_filtered(self) -> bool:
@@ -131,7 +132,7 @@ class ContactQuery:
 
     @property
     def has_facets(self) -> bool:
-        return bool(self.channels or self.tags or self.subscriptions)
+        return bool(self.channels or self.tags or self.subscriptions or self.interactions)
 
     @property
     def raw_filter(self) -> str:
@@ -229,6 +230,7 @@ def resolve_query(request: Any, workspace: Any) -> ContactQuery:
         "channels": tuple(str(pk) for pk in multi(params, "channel", parse=parse_uuid)),
         "tags": tuple(str(pk) for pk in multi(params, "tag", parse=parse_uuid)),
         "subscriptions": tuple(multi(params, "subscription", allowed=SUBSCRIPTIONS)),
+        "interactions": tuple(multi(params, "interaction", allowed=INTERACTIONS)),
     }
 
     segment: Segment | None = None
@@ -273,6 +275,33 @@ def _with_facets(rows: QuerySet[Contact], workspace: Any, query: ContactQuery) -
             either |= Q(Exists(scoped.filter(opt_in=True, opted_out_at__isnull=True)))
         if "opted_out" in query.subscriptions:
             either |= Q(Exists(scoped.filter(opted_out_at__isnull=False)))
+        rows = rows.filter(either)
+    if query.interactions:
+        from apps.channels.models import MessengerCampaignReceipt
+        from apps.flows.models import HandledComment
+        from apps.inbox.selectors import inbox_messages
+        from apps.messaging.models import Message, MessageStatus
+
+        either = Q()
+        if "private" in query.interactions:
+            messages = inbox_messages(workspace).filter(conversation__contact_id=OuterRef("pk"), internal=False)
+            messages = messages.exclude(status__in=(MessageStatus.QUEUED, MessageStatus.FAILED))
+            either |= Q(Exists(messages))
+        if "public" in query.interactions:
+            comments = Message.objects.for_workspace(workspace).filter(
+                conversation__contact_id=OuterRef("pk"), body__external_context__public_comment=True, internal=False
+            )
+            handled = HandledComment.objects.for_workspace(workspace).filter(contact_id=OuterRef("pk"))
+            either |= Q(Exists(comments)) | Q(Exists(handled))
+            if identity is not None:
+                receipts = MessengerCampaignReceipt.objects.for_workspace(workspace).filter(
+                    phase="private", status="sent", campaign__channel_connection_id=OuterRef("channel_connection_id"),
+                    recipient_id=OuterRef("platform_user_id"),
+                ).exclude(recipient_id="")
+                commenters = identity.objects.for_workspace(workspace).filter(contact_id=OuterRef("pk")).filter(
+                    Exists(receipts)
+                )
+                either |= Q(Exists(commenters))
         rows = rows.filter(either)
     return rows
 
